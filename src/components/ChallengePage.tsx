@@ -1,0 +1,147 @@
+import { useState } from 'react'
+import type { Challenge } from '../content/challenges'
+import { progress, useProgress } from '../lib/store'
+import { DIAGRAMS } from './Diagrams'
+import { ChTags, Lock } from './ui'
+import CodeWorkspace, { FILES } from './CodeWorkspace'
+import LabWorkspace from './LabWorkspace'
+import Investigate from './Investigate'
+
+type Tab = 'learn' | 'task' | 'hints' | 'flip' | 'industry' | 'editorial'
+const TABS: [Tab, string][] = [
+  ['learn', 'Learn'],
+  ['task', 'Task'],
+  ['hints', 'Hints'],
+  ['flip', 'Flip side'],
+  ['industry', 'In industry'],
+  ['editorial', 'Editorial'],
+]
+
+export default function ChallengePage({ c }: { c: Challenge }) {
+  const [tab, setTab] = useState<Tab>('learn')
+  const p = useProgress()
+  const solved = !!p.solved[c.slug]
+
+  if (!c.live) {
+    return (
+      <div className="wrap">
+        <div className="ch-head"><a className="back" href="#problems">Problems</a><h1>{c.title}</h1><ChTags c={c} /></div>
+        <div className="empty" style={{ margin: '24px 0 60px' }}>This challenge is being written. It joins the {c.track} track soon; try a live one from <a href="#problems">Problems</a> meanwhile.</div>
+      </div>
+    )
+  }
+
+  const Fig = c.hood ? DIAGRAMS[c.hood.diagram] : null
+  return (
+    <>
+      <div className="ch-head">
+        <a className="back" href="#problems">Problems</a>
+        <h1>{c.title}</h1>
+        <ChTags c={c} />
+      </div>
+      <div className="bench">
+        <section className="learn" aria-label="Lesson">
+          <div className="tabs" role="tablist">
+            {TABS.map(([k, l]) => (
+              <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
+                {l}{k === 'editorial' && !solved && <Lock />}
+              </button>
+            ))}
+          </div>
+          <div className="prose" role="tabpanel">
+            {tab === 'learn' && (
+              <>
+                <h2>What it is and why it matters</h2>
+                {c.lesson?.map((t, i) => <p key={i}>{t}</p>)}
+                {c.hood && Fig && (
+                  <>
+                    <h3>Under the hood</h3>
+                    <figure className="fig" style={{ margin: '8px 0 14px' }}><Fig /></figure>
+                    {c.hood.text.map((t, i) => <p key={i}>{t}</p>)}
+                  </>
+                )}
+                <p><button className="btn small" onClick={() => setTab('task')}>Read the task</button></p>
+              </>
+            )}
+            {tab === 'task' && c.task && (
+              <>
+                <h2>Task</h2>
+                {c.task.statement.map((t, i) => <p key={i}>{t}</p>)}
+                {c.task.example && (<><h3>Example</h3><pre>{c.task.example}</pre></>)}
+                <h3>Rules</h3>
+                <ul>{c.task.rules.map((r) => <li key={r}>{r}</li>)}</ul>
+              </>
+            )}
+            {tab === 'hints' && <Hints c={c} solved={solved} />}
+            {tab === 'flip' && c.flip && (
+              <>
+                <h2>{c.flip.title}</h2>
+                <ul>{c.flip.points.map((x) => <li key={x}>{x}</li>)}</ul>
+              </>
+            )}
+            {tab === 'industry' && c.industry && (
+              <>
+                <h2>In industry today</h2>
+                <p><b>MITRE ATT&CK:</b> <a href={c.attack.url} target="_blank" rel="noreferrer">{c.attack.label}</a>{c.owasp && <><br /><b>OWASP:</b> {c.owasp}</>}</p>
+                {c.industry.incidents.map((x) => (
+                  <div key={x.name}>
+                    <h3>{x.name}, {x.year}</h3>
+                    <p>{x.text} {x.url && <a href={x.url} target="_blank" rel="noreferrer">Source</a>}</p>
+                  </div>
+                ))}
+                <h3>Tools teams use</h3>
+                <div className="chips">{c.industry.tools.map((t) => <span key={t}>{t}</span>)}</div>
+                <h3>Read more</h3>
+                <div className="refs">{c.industry.refs.map((r) => <a key={r.url} href={r.url} target="_blank" rel="noreferrer">{r.label}</a>)}</div>
+              </>
+            )}
+            {tab === 'editorial' &&
+              (solved ? (
+                <>
+                  <h2>Editorial</h2>
+                  {c.editorial?.map((t, i) => <p key={i}>{t}</p>)}
+                  {FILES[`../content/${c.slug}/solution.py`] && (<><h3>Reference solution</h3><pre>{FILES[`../content/${c.slug}/solution.py`]}</pre></>)}
+                </>
+              ) : (
+                <div className="locked"><Lock /><b>Solve the challenge to unlock the editorial.</b><span>It walks through the model solution and the mistakes most people make.</span></div>
+              ))}
+          </div>
+        </section>
+        <section className="work" aria-label="Workspace">
+          {(c.kind === 'code' || c.kind === 'patch') && <CodeWorkspace c={c} onSolved={() => setTab('editorial')} />}
+          {c.kind === 'lab' && <LabWorkspace c={c} onSolved={() => setTab('editorial')} />}
+          {c.kind === 'investigate' && <Investigate c={c} onSolved={() => setTab('editorial')} />}
+        </section>
+      </div>
+    </>
+  )
+}
+
+function Hints({ c, solved }: { c: Challenge; solved: boolean }) {
+  const p = useProgress()
+  const used = solved ? 3 : p.hints[c.slug] || 0
+  const names = ['Nudge', 'Approach', 'Near-solution']
+  return (
+    <>
+      <h2>Hints</h2>
+      <p className="muted">Each hint you open before solving takes 15% off this challenge's points.</p>
+      {c.hints?.map((h, i) => {
+        const open = i < used
+        const canOpen = i === used
+        return (
+          <div className="hint" key={i}>
+            <button
+              onClick={() => canOpen && progress.useHint(c.slug, i + 1)}
+              disabled={!open && !canOpen}
+              aria-expanded={open}
+            >
+              <span>{names[i]}</span>
+              <span className="muted">{open ? 'Shown' : canOpen ? 'Show (−15%)' : 'Open the previous hint first'}</span>
+            </button>
+            {open && <div>{h}</div>}
+          </div>
+        )
+      })}
+    </>
+  )
+}
