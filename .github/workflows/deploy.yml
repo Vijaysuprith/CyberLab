@@ -27,6 +27,8 @@ jobs:
       - run: npm ci
       - name: Validate challenges (solution passes, starter fails)
         run: npm run check
+      - name: Database permission tests (PGlite)
+        run: npm run test:db
       - run: npm run typecheck
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3

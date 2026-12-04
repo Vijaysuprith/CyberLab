@@ -1,0 +1,132 @@
+// Database permission tests: runs the real migration in PGlite (Postgres in WebAssembly)
+// and checks every rule in docs/ROLES.md from the point of view of each role.
+// Run: npm run test:db
+import { PGlite } from '@electric-sql/pglite'
+import { readFileSync } from 'node:fs'
+
+const root = new URL('../supabase/', import.meta.url)
+const db = new PGlite()
+await db.exec(readFileSync(new URL('local_bootstrap.sql', root), 'utf8'))
+try { await db.exec(readFileSync(new URL('migrations/0001_community.sql', root), 'utf8')) }
+catch (e) { console.error('Migration failed:', e.message); process.exit(1) }
+
+let pass = 0, fail = 0
+const ok = (name, cond) => { cond ? pass++ : fail++; console.log(`${cond ? 'ok  ' : 'FAIL'} ${name}`) }
+
+async function as(uid, sql, params = []) {
+  await db.exec('reset role')
+  await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [uid || ''])
+  await db.exec(uid === 'anon' ? 'set role anon' : 'set role authenticated')
+  try { return await db.query(sql, params) } finally { await db.exec('reset role') }
+}
+async function rejects(name, uid, sql, params, match) {
+  try { await as(uid, sql, params); ok(`${name} (expected an error, got none)`, false) }
+  catch (e) { ok(name, !match || new RegExp(match, 'i').test(e.message)); if (match && !new RegExp(match, 'i').test(e.message)) console.log('     got:', e.message) }
+}
+const call = async (uid, fn, args = '') => (await as(uid, `select public.${fn}(${args}) as r`)).rows[0].r
+const user = async (name) => (await db.query(`insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id`, [`${name}@test.local`, { display_name: name }])).rows[0].id
+
+const SUPER = await user('Vijay'), ADMIN = await user('Meera'), DEV = await user('Rahul'), S1 = await user('Asha'), S2 = await user('Kiran')
+await db.query(`update public.profiles set role = 'super_admin' where id = $1`, [SUPER])
+await db.query(`update public.profiles set role = 'admin' where id = $1`, [ADMIN])
+await db.query(`update public.profiles set role = 'developer' where id = $1`, [DEV])
+
+// accounts and roles
+ok('new sign-ups become students', (await call(S1, 'get_me')).role === 'student')
+await rejects('student cannot raise own role by update', S1, `update public.profiles set role = 'super_admin' where id = $1`, [S1], 'permission denied')
+await as(S1, `update public.profiles set display_name = 'Asha R' where id = $1`, [S1])
+ok('student can rename themselves', (await call(S1, 'get_me')).display_name === 'Asha R')
+await as(S1, `update public.profiles set display_name = 'hacked' where id = $1`, [S2])
+ok("student cannot rename someone else", (await call(S2, 'get_me')).display_name === 'Kiran')
+await rejects('student cannot call set_user_role', S1, `select public.set_user_role($1, 'developer')`, [S2], 'only admins')
+await rejects('anonymous visitors cannot read profiles', 'anon', `select * from public.profiles`, [], 'permission denied')
+
+await as(S2, `insert into public.developer_applications (note) values ('I write detection rules for fun')`)
+ok('admin sees developer applications', (await call(ADMIN, 'list_applications')).length === 1)
+await rejects('student cannot list users', S1, `select public.list_users('')`, [], 'admin role')
+ok('admin can list users', (await call(ADMIN, 'list_users', "''")).length === 5)
+await call(ADMIN, 'decide_application', `'${S2}', true`)
+ok('approving an application makes a developer', (await call(S2, 'get_me')).role === 'developer')
+await rejects('admin cannot create admins', ADMIN, `select public.set_user_role($1, 'admin')`, [S1], 'super admin')
+await rejects('admin cannot demote another admin or super admin', ADMIN, `select public.set_user_role($1, 'student')`, [SUPER], 'super admin')
+await rejects('nobody can change their own role', SUPER, `select public.set_user_role($1, 'student')`, [SUPER], 'own role')
+await call(SUPER, 'set_user_role', `'${S2}', 'student'`)
+ok('super admin can change roles', (await call(S2, 'get_me')).role === 'student')
+ok('role changes are audited', (await call(SUPER, 'list_audit')).filter((a) => a.action === 'role.change').length === 2)
+ok('students cannot read the audit log', (await call(S1, 'list_audit')).length === 0)
+ok('admins see only their own audit entries', (await call(ADMIN, 'list_audit')).every((a) => a.actor === 'Meera'))
+
+// proposals
+await as(S1, `insert into public.proposals (title, body, side, track) values ('Detect DNS tunnelling', 'Give students a pcap with dnscat2 traffic and ask them to find the tunnel.', 'forensics', 'Forensics')`)
+const P = (await call(S1, 'list_proposals'))[0]
+ok('students can post proposals', P && P.status === 'open')
+await rejects('students cannot post an already-adopted proposal', S1, `insert into public.proposals (title, body, side, track, status) values ('Sneaky idea!', 'This tries to skip the review queue entirely.', 'attack', 'Web security', 'adopted')`, [], 'permission denied')
+await rejects('authors cannot change proposal status', S1, `update public.proposals set status = 'adopted' where id = $1`, [P.id], 'permission denied')
+await rejects('students cannot adopt proposals', S1, `select public.adopt_proposal($1, 'dns-tunnel')`, [P.id], 'developer role')
+await as(S2, `insert into public.proposal_votes (proposal_id) values ($1)`, [P.id])
+await as(S2, `insert into public.comments (target_kind, target_id, body) values ('proposal', $1, 'Yes please, with a hint about TXT records')`, [String(P.id)])
+const P2 = await call(S2, 'get_proposal', P.id)
+ok('votes and comments show on the proposal', P2.votes === 1 && P2.voted && P2.comments.length === 1)
+const adopted = await call(DEV, 'adopt_proposal', `${P.id}, 'dns-tunnel-hunt'`)
+ok('developer adopts a proposal into a draft', adopted.ok && (await call(S1, 'get_proposal', P.id)).status === 'adopted')
+await rejects('students cannot create drafts', S1, `insert into public.drafts (slug, title) values ('x-draft', 'My own draft')`, [], 'row-level security')
+await call(DEV, 'submit_draft', adopted.draft)
+await rejects('developers cannot publish', DEV, `select public.review_draft($1, true)`, [adopted.draft], 'admin role')
+await call(ADMIN, 'review_draft', `${adopted.draft}, true, 'Nice one'`)
+ok('admin publishes a draft', (await call(S1, 'get_proposal', P.id)).draft.status === 'published')
+
+// reviews need an attempt
+await rejects('cannot review a challenge you never attempted', S2, `insert into public.reviews (slug, rating, difficulty) values ('salted-passwords', 1, 'too hard')`, [], 'row-level security')
+await call(S2, 'record_submission', `'salted-passwords', 3, 8, array['Uses at least 100,000 iterations']`)
+await as(S2, `insert into public.reviews (slug, rating, difficulty, body) values ('salted-passwords', 4, 'about right', 'Great intro')`)
+ok('review after an attempt works', (await call(S1, 'list_reviews', "'salted-passwords'")).length === 1)
+ok('rating summary', (await call(S1, 'rating_summary'))['salted-passwords'].avg == 4)
+await rejects('students cannot see challenge stats', S1, `select public.challenge_stats()`, [], 'developer role')
+ok('developers see stats with most-failed test', (await call(DEV, 'challenge_stats'))['salted-passwords'].most_failed === 'Uses at least 100,000 iterations')
+
+// chat: spoiler guard, DMs, rate limit, mute, reports, moderation
+const ch = (await call(S1, 'challenge_channel', `'salted-passwords', 'Store passwords with salted PBKDF2'`)).id
+await call(S1, 'record_submission', `'salted-passwords', 8, 8`)
+await as(S1, `insert into public.messages (channel_id, body) values ($1, 'Stuck? Think about where the salt is stored.')`, [ch])
+await as(S1, 'insert into public.messages (channel_id, body) values ($1, $2)', [ch, 'My answer:\n```python\nsalt = os.urandom(16)\n```'])
+let seen = await call(S2, 'list_messages', ch)
+ok('code is hidden from people who have not solved it', seen.messages.length === 1 && seen.hidden_code === 1)
+ok('developers can see code to help', (await call(DEV, 'list_messages', ch)).messages.length === 2)
+await call(S2, 'record_submission', `'salted-passwords', 8, 8`)
+ok('code appears once you solve it', (await call(S2, 'list_messages', ch)).messages.length === 2)
+
+const dm = (await call(S1, 'open_dm', `'${S2}'`)).id
+await as(S1, `insert into public.messages (channel_id, body) values ($1, 'hey, want to pair on the lab?')`, [dm])
+ok('both people see the DM', (await call(S2, 'list_messages', dm)).messages.length === 1)
+ok('others cannot see the DM', (await call(DEV, 'list_messages', dm)).messages.length === 0)
+await rejects('outsiders cannot post into a DM', DEV, `insert into public.messages (channel_id, body) values ($1, 'hi')`, [dm], 'row-level security')
+await as(S2, `insert into public.blocks (blocked) values ($1)`, [S1])
+await rejects('blocked users cannot message', S1, `insert into public.messages (channel_id, body) values ($1, 'hello?')`, [dm], 'cannot message')
+
+const gen = (await as(S1, `select id from public.channels where key = 'track:general'`)).rows[0].id
+for (let i = 0; i < 7; i++) await as(S1, `insert into public.messages (channel_id, body) values ($1, $2)`, [gen, `msg ${i}`])
+await rejects('rate limit: 11th message in a minute is refused', S1, `insert into public.messages (channel_id, body) values ($1, 'one too many')`, [gen], 'slow down')
+
+const bad = (await as(DEV, `insert into public.messages (channel_id, body) values ($1, 'rude message') returning id`, [gen])).rows[0].id
+await as(S2, `insert into public.reports (target_kind, target_id, reason) values ('message', $1, 'Rude to beginners')`, [String(bad)])
+const reps = await call(ADMIN, 'list_reports', "'open'")
+ok('reports reach admins with a snapshot', reps.length === 1 && reps[0].snapshot === 'rude message')
+ok('students cannot see others\' reports', (await call(S1, 'list_reports', "'open'")).length === 0)
+await call(ADMIN, 'moderate', `'message', '${bad}', true`)
+ok('hidden message disappears for students', !(await call(S2, 'list_messages', gen)).messages.some((m) => m.id == bad))
+ok('admins still see hidden content', (await call(ADMIN, 'list_messages', gen)).messages.some((m) => m.id == bad && m.hidden))
+await call(ADMIN, 'resolve_report', `${reps[0].id}, 'Hidden and warned'`)
+await call(ADMIN, 'mute_user', `'${S2}', 60`)
+await rejects('muted users cannot post', S2, `insert into public.messages (channel_id, body) values ($1, 'hi')`, [gen], 'row-level security')
+await rejects('admins cannot mute admins', ADMIN, `select public.mute_user($1, 60)`, [SUPER], 'super admin')
+
+// settings
+await rejects('admins cannot change platform settings', ADMIN, `select public.set_setting('chat_enabled', 'false')`, [], 'super_admin role')
+await call(SUPER, 'set_setting', `'signups_enabled', 'false'`)
+let blocked = false
+try { await user('Late') } catch (e) { blocked = /closed/.test(e.message) }
+ok('super admin can close sign-ups', blocked)
+ok('platform stats for admins', (await call(ADMIN, 'platform_stats')).users.student === 2)
+
+console.log(`\n${pass} passed, ${fail} failed`)
+process.exit(fail ? 1 : 0)
