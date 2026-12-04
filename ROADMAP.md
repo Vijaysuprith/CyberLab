@@ -43,6 +43,16 @@ row-level-security policies, never only by hiding buttons. See docs/ROLES.md for
 - [ ] In-app challenge editor: drafts hold full lesson, hints and tests, edited in the developer dashboard; `npm run check` style validation runs
       before an admin can publish
 
+## Phase 2b: friendly extras (a practice community, not a course: no certificates, marks or exam claims)
+
+- [ ] Solutions tab: after solving, read other people's solutions, upvote and comment (reuses comments and votes)
+- [ ] Weekly contest: 4 challenges in 90 minutes with a live scoreboard, just for fun; results never called a grade
+- [ ] Fun badges (first solve, 7-day streak, helped 10 people in chat, idea adopted), shown on a public profile;
+      clearly labelled as community badges, not certificates
+- [ ] Notifications: daily challenge reminder, replies to you, your idea was adopted
+- [ ] Skill map: challenges grouped by topic with suggested order and what each one unlocks
+- [ ] Installable phone app (PWA) with lessons readable offline
+
 ## Phase 3: more content (2 challenges per run, each with lesson, diagram, hints, flip side, industry, editorial)
 
 - [ ] Self-host Pyodide as a fallback when cdn.jsdelivr.net is blocked (college networks); show load progress in MB
@@ -57,6 +67,7 @@ row-level-security policies, never only by hiding buttons. See docs/ROLES.md for
 - [ ] File carving (forensics, investigate): find JPEG headers/footers in a hex dump and recover files
 - [ ] Hidden process in memory (forensics, investigate): compare pslist vs psscan style output
 - [ ] Adopted student proposals get built first, crediting the proposer on the challenge page
+- [ ] Cloud & IoT forensics track: CloudTrail log investigation, misconfigured storage bucket, MQTT smart-device traffic, strings in firmware
 
 ## Phase 4: real judge and live feed
 
