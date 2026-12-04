@@ -11,12 +11,43 @@ Live site: https://vijaysuprith.github.io/CyberLab/ (deploys on every push to `m
 - [x] Frontend prototype: home, problems, challenge pages, 3 code challenges, SQLi lab, DNS exfil investigation (2026-12-03)
 - [x] `npm run check`: every solution passes, every starter fails; GitHub Actions check + Pages deploy (2026-12-03)
 - [ ] **(needs Vijay)** Turn on GitHub Pages: repo Settings > Pages > Source: GitHub Actions
+
+## Phase 2: accounts, roles and community (top priority)
+
+Stack: **Supabase** (free tier) for login, PostgreSQL, row-level security and realtime chat, called straight from the
+React app, so the site stays on GitHub Pages with no server to run. Roles are enforced in the database by
+row-level-security policies, never only by hiding buttons. See docs/ROLES.md for the full permission table.
+
+- [ ] **(needs Vijay)** Create a free Supabase project; in repo Settings > Secrets and variables > Actions add variables
+      `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`; enable GitHub and email login in Supabase Auth
+- [ ] Database migration (supabase/migrations): profiles(role), submissions, progress, reviews, proposals,
+      proposal_votes, comments, channels, channel_members, messages, reports, audit_log + RLS policies for every table;
+      SQL tests proving a student cannot read or change other users' data or raise their own role
+- [ ] Login and sign-up pages (email + GitHub); every new account is a student; role-aware route guard; app works
+      logged-out in demo mode; first login copies localStorage progress to the account
+- [ ] Role management: admins promote students to developer and handle developer applications; super admins
+      create and remove admins; every role change written to audit_log; no one can change their own role
+- [ ] Student dashboard: progress, streak, recommended next challenge, my proposals and their status, unread messages
+- [ ] Challenge reviews: 1-5 rating, difficulty vote and short review after an attempt; average shown on the problem list
+- [ ] Problem proposals board: students post a problem idea (title, scenario, side, track, example), others comment
+      and upvote; status open > under review > adopted (linked to the draft challenge) or declined with a reason
+- [ ] Live chat: a discussion channel per challenge, a study room per track, and direct messages; realtime via
+      Supabase Realtime; spoiler guard hides code in a challenge channel from users who have not solved it;
+      report button, rate limit, profanity filter
+- [ ] Developer dashboard: proposal queue sorted by votes with "adopt into draft"; my challenges (draft, in review,
+      published); per-challenge stats (attempts, solve rate, most-failed test, ratings and reviews)
+- [ ] Admin dashboard: moderation queue (reported messages, comments, reviews) with hide / warn / mute; drafts
+      waiting for approval to publish; user list with search and role changes; daily active users and submissions
+- [ ] Super admin dashboard: manage admins, full audit log, platform settings (daily challenge, sign-ups on/off,
+      chat on/off), system health
+- [ ] Challenges stored in the database, edited in the developer dashboard; `npm run check` style validation runs
+      before an admin can publish
+
+## Phase 3: more content (2 challenges per run, each with lesson, diagram, hints, flip side, industry, editorial)
+
 - [ ] Self-host Pyodide as a fallback when cdn.jsdelivr.net is blocked (college networks); show load progress in MB
 - [ ] Mobile pass on the challenge page: editor and lesson as two tabs under 980px
 - [ ] Unit tests for `src/lib/minisql.ts` and `src/lib/store.ts` with Vitest, run in CI
-
-## Phase 2: more content (2 challenges per run, each with lesson, diagram, hints, flip side, industry, editorial)
-
 - [ ] Port scan detector (defence, code): flag sources hitting 20+ ports in 10 s from firewall logs
 - [ ] Read a TCP handshake (forensics, investigate): packet table, questions on SYN/SYN-ACK/ACK, flags, seq numbers
 - [ ] ARP spoofing detector (defence, code): detect one MAC claiming many IPs / IP-MAC flips in an ARP table log
@@ -25,19 +56,18 @@ Live site: https://vijaysuprith.github.io/CyberLab/ (deploys on every push to `m
 - [ ] JWT alg:none forgery (attack, lab): decode, edit and re-sign tokens in the page
 - [ ] File carving (forensics, investigate): find JPEG headers/footers in a hex dump and recover files
 - [ ] Hidden process in memory (forensics, investigate): compare pslist vs psscan style output
-- [ ] Track pages show a recommended order and "next up" after each solve
+- [ ] Adopted student proposals get built first, crediting the proposer on the challenge page
 
-## Phase 3: backend and real judge
+## Phase 4: real judge and live feed
 
-- [ ] `backend/` FastAPI app: /health, /challenges (served from src/content), pytest, Dockerfile, docker-compose with PostgreSQL
-- [ ] Judge: POST /submit runs code in a throwaway Docker container (no network, 256 MB, 1 CPU, 10 s, read-only FS, non-root); tests in pytest
-- [ ] Frontend uses the API judge when `VITE_API_URL` is set, Pyodide otherwise; hidden tests move server-side
-- [ ] Accounts: GitHub OAuth + JWT; users, submissions, progress tables; migrate localStorage progress on first login
-- [ ] Leaderboard and per-college boards
+- [ ] `judge/` FastAPI service: POST /submit runs code in a throwaway Docker container (no network, 256 MB, 1 CPU,
+      10 s, read-only FS, non-root); verifies the Supabase login token; hidden tests stay server-side
+- [ ] Frontend uses the judge when `VITE_JUDGE_URL` is set, Pyodide otherwise
+- [ ] **(needs Vijay)** Pick judge hosting (Render, Railway or Fly.io) and add its deploy secret
+- [ ] Leaderboards: global and per college
 - [ ] Industry Pulse live feed from the CISA KEV JSON catalogue, refreshed daily, each item linked to a challenge
-- [ ] **(needs Vijay)** Pick backend hosting (Render, Railway or Fly.io free tier) and add the deploy secret to the repo
 
-## Phase 4: labs at scale
+## Phase 5: labs at scale
 
 - [ ] Lab orchestrator: per-user Docker network, xterm.js web terminal, per-user flags, auto-expiry after 60 min
 - [ ] First container lab: DVWA-style SQLi on a real database
