@@ -8,7 +8,7 @@ const root = new URL('../supabase/', import.meta.url)
 const db = new PGlite()
 await db.exec(readFileSync(new URL('local_bootstrap.sql', root), 'utf8'))
 try {
-  for (const m of ['0001_community.sql', '0002_profiles_solutions.sql']) await db.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))
+  for (const m of ['0001_community.sql', '0002_profiles_solutions.sql', '0003_fields.sql']) await db.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))
 }
 catch (e) { console.error('Migration failed:', e.message); process.exit(1) }
 
@@ -154,6 +154,15 @@ const sneaky = (await db.query(`insert into auth.users (email, raw_user_meta_dat
 ok('sign-ups with reserved names get a neutral name', (await call(sneaky, 'get_me')).display_name.startsWith('learner-'))
 for (let i = 0; i < 6; i++) await as(late, `insert into public.comments (target_kind, target_id, body) values ('challenge', 'salted-passwords', $1)`, [`c${i}`])
 await rejects('comment rate limit', late, `insert into public.comments (target_kind, target_id, body) values ('challenge', 'salted-passwords', 'spam')`, [], 'slow down')
+
+// 0003: fields
+await call(S1, 'record_submission', `'data-clean-marks', 6, 6`)
+const lbData = await call(late, 'leaderboard', `p_domain => 'data'`)
+ok('per-field leaderboard counts only that field', lbData.length === 1 && lbData[0].points === 100)
+await as(S1, `insert into public.proposals (title, body, side, track, domain) values ('Predict bus delays', 'Give students BMTC style arrival logs and ask them to predict delays with a regression model.', 'ml', 'Machine learning', 'data')`)
+ok('ideas filter by field', (await call(S1, 'list_proposals', `p_domain => 'data'`)).every((p) => p.domain === 'data'))
+ok('profile solves carry their field', (await call(late, 'public_profile', `'${S1}'`)).solved.some((x) => x.domain === 'data'))
+await rejects('new brand name is reserved', S1, `update public.profiles set display_name = 'SkillDeck Team' where id = $1`, [S1], 'reserved')
 
 console.log(`\n${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

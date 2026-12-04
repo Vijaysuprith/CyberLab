@@ -1,7 +1,9 @@
+import { DATA_CHALLENGES } from './data'
 // All challenge content lives here and in the per-challenge folders
 // (starter.py / tests.py / solution.py). Later this moves to the Git content repo.
 
-export type Side = 'attack' | 'defence' | 'forensics'
+export type Domain = 'cyber' | 'data' | 'cloud'
+export type Side = 'attack' | 'defence' | 'forensics' | 'analysis' | 'ml' | 'cloud'
 export type Kind = 'code' | 'patch' | 'lab' | 'investigate'
 export type Level = 'Easy' | 'Medium' | 'Hard'
 
@@ -11,18 +13,19 @@ export interface Incident { name: string; year: string; text: string; url?: stri
 export interface Challenge {
   slug: string
   title: string
+  domain: Domain
   side: Side
   kind: Kind
   track: string
   level: Level
   points: number
   minutes: number
-  attack: Ref // MITRE ATT&CK technique
+  attack?: Ref // MITRE ATT&CK technique (security challenges only)
   owasp?: string
   live: boolean
   summary: string
   lesson?: string[]
-  hood?: { diagram: 'hashing' | 'ssh' | 'sqli' | 'exfil'; text: string[] }
+  hood?: { diagram?: 'hashing' | 'ssh' | 'sqli' | 'exfil'; text: string[] }
   task?: { statement: string[]; example?: string; rules: string[] }
   hints?: string[]
   flip?: { title: string; points: string[] }
@@ -30,26 +33,42 @@ export interface Challenge {
   editorial?: string[]
 }
 
-export const SIDES: Record<Side, string> = { attack: 'Attack', defence: 'Defence', forensics: 'Forensics' }
+export const SIDES: Record<Side, string> = {
+  attack: 'Attack', defence: 'Defence', forensics: 'Forensics', analysis: 'Data analysis', ml: 'Machine learning', cloud: 'Cloud',
+}
+
+export const DOMAINS: { id: Domain; name: string; short: string; blurb: string; live: boolean; sides: Side[]; daily: string }[] = [
+  { id: 'cyber', name: 'Cybersecurity', short: 'Security', blurb: 'Attack sandboxed labs, write detections and investigate evidence.', live: true, sides: ['attack', 'defence', 'forensics'], daily: 'brute-force-detector' },
+  { id: 'data', name: 'Data Science & ML', short: 'Data & ML', blurb: 'Clean real-looking data, find what it says and train models that hold up.', live: true, sides: ['analysis', 'ml'], daily: 'ml-spam-filter' },
+  { id: 'cloud', name: 'Cloud Computing', short: 'Cloud', blurb: 'Lock down access policies, fix configs and keep the bill in check.', live: false, sides: ['cloud'], daily: '' },
+]
+export const domainOf = (id: string) => DOMAINS.find((d) => d.id === id) ?? DOMAINS[0]
 export const KINDS: Record<Kind, string> = {
-  code: 'Code the defence',
-  patch: 'Patch it',
+  code: 'Write code',
+  patch: 'Fix the code',
   lab: 'Exploit the lab',
   investigate: 'Investigate',
 }
 
-export const TRACKS = [
-  { name: 'Networking basics', blurb: 'Packets, ports, handshakes: what every attack rides on.' },
-  { name: 'Web security', blurb: 'Injection, sessions and the OWASP Top 10, from both sides.' },
-  { name: 'Crypto & auth', blurb: 'Hashing, salting, keys and logins done right.' },
-  { name: 'Detection & logs', blurb: 'Turn raw logs into alerts a SOC can act on.' },
-  { name: 'Forensics', blurb: 'Disks, memory and network captures: reconstruct what happened.' },
+export const TRACKS: { name: string; domain: Domain; blurb: string }[] = [
+  { name: 'Networking basics', domain: 'cyber', blurb: 'Packets, ports, handshakes: what every attack rides on.' },
+  { name: 'Web security', domain: 'cyber', blurb: 'Injection, sessions and the OWASP Top 10, from both sides.' },
+  { name: 'Crypto & auth', domain: 'cyber', blurb: 'Hashing, salting, keys and logins done right.' },
+  { name: 'Detection & logs', domain: 'cyber', blurb: 'Turn raw logs into alerts a SOC can act on.' },
+  { name: 'Forensics', domain: 'cyber', blurb: 'Disks, memory and network captures: reconstruct what happened.' },
+  { name: 'Data wrangling', domain: 'data', blurb: 'Messy sheets in, tidy tables out, with pandas.' },
+  { name: 'Statistics', domain: 'data', blurb: 'Averages, spread and outliers: what the numbers really say.' },
+  { name: 'Machine learning', domain: 'data', blurb: 'Train, evaluate and understand models, from scratch and with scikit-learn.' },
+  { name: 'Identity & access', domain: 'cloud', blurb: 'Least privilege, roles and policies.' },
+  { name: 'Infrastructure as code', domain: 'cloud', blurb: 'Configs that deploy the same way every time.' },
+  { name: 'Cost & scale', domain: 'cloud', blurb: 'Right-size resources and read the bill.' },
 ]
 
 export const CHALLENGES: Challenge[] = [
   {
     slug: 'brute-force-detector',
     title: 'Catch an SSH brute-force attack',
+    domain: 'cyber',
     side: 'defence',
     kind: 'code',
     track: 'Detection & logs',
@@ -120,6 +139,7 @@ export const CHALLENGES: Challenge[] = [
   {
     slug: 'salted-passwords',
     title: 'Store passwords with salted PBKDF2',
+    domain: 'cyber',
     side: 'defence',
     kind: 'code',
     track: 'Crypto & auth',
@@ -189,6 +209,7 @@ export const CHALLENGES: Challenge[] = [
   {
     slug: 'fix-sql-injection',
     title: 'Patch a SQL injection',
+    domain: 'cyber',
     side: 'defence',
     kind: 'patch',
     track: 'Web security',
@@ -254,6 +275,7 @@ export const CHALLENGES: Challenge[] = [
   {
     slug: 'sqli-login-bypass',
     title: 'Log in as admin without the password',
+    domain: 'cyber',
     side: 'attack',
     kind: 'lab',
     track: 'Web security',
@@ -315,6 +337,7 @@ export const CHALLENGES: Challenge[] = [
   {
     slug: 'dns-exfil-hunt',
     title: 'Find the data leaving over DNS',
+    domain: 'cyber',
     side: 'forensics',
     kind: 'investigate',
     track: 'Forensics',
@@ -366,6 +389,7 @@ export const CHALLENGES: Challenge[] = [
     ],
   },
   // Planned challenges: listed so students can see the path ahead.
+  ...DATA_CHALLENGES,
   ...([
     ['xss-comment-wall', 'Steal a session with stored XSS', 'attack', 'lab', 'Web security', 'Medium'],
     ['arp-spoof-detect', 'Detect ARP spoofing on a LAN', 'defence', 'code', 'Networking basics', 'Medium'],
@@ -375,16 +399,24 @@ export const CHALLENGES: Challenge[] = [
     ['yara-first-rule', 'Write your first YARA rule', 'defence', 'code', 'Detection & logs', 'Easy'],
     ['file-carving', 'Carve deleted JPEGs from a disk image', 'forensics', 'investigate', 'Forensics', 'Medium'],
     ['volatility-pslist', 'Find a hidden process in a memory dump', 'forensics', 'investigate', 'Forensics', 'Hard'],
+    ['data-join-sales', 'Join two tables without losing rows', 'analysis', 'code', 'Data wrangling', 'Easy'],
+    ['data-ab-test', 'Decide if an A/B test really won', 'analysis', 'code', 'Statistics', 'Medium'],
+    ['ml-overfitting', 'Catch a model that memorised the data', 'ml', 'investigate', 'Machine learning', 'Medium'],
+    ['ml-kmeans-scratch', 'Write k-means from scratch', 'ml', 'code', 'Machine learning', 'Hard'],
+    ['cloud-iam-least-privilege', 'Shrink an over-permissive access policy', 'cloud', 'patch', 'Identity & access', 'Easy'],
+    ['cloud-public-bucket', 'Find the storage bucket open to the world', 'cloud', 'investigate', 'Identity & access', 'Easy'],
+    ['cloud-k8s-deployment', 'Write a deployment that passes checks', 'cloud', 'code', 'Infrastructure as code', 'Medium'],
+    ['cloud-bill-estimate', 'Estimate a monthly cloud bill', 'cloud', 'code', 'Cost & scale', 'Easy'],
   ] as const).map(([slug, title, side, kind, track, level]) => ({
     slug,
     title,
+    domain: (side === 'cloud' ? 'cloud' : side === 'analysis' || side === 'ml' ? 'data' : 'cyber') as Domain,
     side,
     kind,
     track,
     level,
     points: level === 'Easy' ? 100 : level === 'Medium' ? 200 : 300,
     minutes: 0,
-    attack: { label: '', url: '' },
     live: false,
     summary: '',
   })),

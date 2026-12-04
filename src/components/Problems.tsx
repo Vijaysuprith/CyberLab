@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { CHALLENGES, KINDS, SIDES, TRACKS, type Kind, type Side } from '../content/challenges'
+import { CHALLENGES, KINDS, SIDES, TRACKS, domainOf, type Kind, type Side } from '../content/challenges'
+import { useField } from '../lib/field'
 import { go } from '../lib/route'
 import { useProgress } from '../lib/store'
 import { Check, SideTag } from './ui'
@@ -8,6 +9,8 @@ import { Stars, useRatings } from './community/Reviews'
 export default function Problems() {
   const p = useProgress()
   const ratings = useRatings()
+  const f = useField()
+  const dom = domainOf(f)
   const [q, setQ] = useState('')
   const [side, setSide] = useState<Side | 'all'>('all')
   const [kind, setKind] = useState<Kind | 'all'>('all')
@@ -18,26 +21,28 @@ export default function Problems() {
     () =>
       CHALLENGES.filter(
         (c) =>
+          c.domain === f &&
           (side === 'all' || c.side === side) &&
           (kind === 'all' || c.kind === kind) &&
           (track === 'all' || c.track === track) &&
           (level === 'all' || c.level === level) &&
           c.title.toLowerCase().includes(q.toLowerCase()),
       ).sort((a, b) => Number(b.live) - Number(a.live)),
-    [q, side, kind, track, level],
+    [q, side, kind, track, level, f],
   )
-  const solved = CHALLENGES.filter((c) => p.solved[c.slug]).length
+  const mine = CHALLENGES.filter((c) => c.domain === f)
+  const solved = mine.filter((c) => p.solved[c.slug]).length
 
   return (
     <div className="wrap">
       <div className="page-h">
-        <h1>Problems</h1>
-        <p>{solved} of {CHALLENGES.filter((c) => c.live).length} live challenges solved. Each one teaches the idea first, then you code it, patch it, attack a lab or investigate evidence.</p>
+        <h1>{dom.name} problems</h1>
+        <p>{solved} of {mine.filter((c) => c.live).length} live challenges solved. Each one teaches the idea first, then you write code that hidden tests judge.</p>
       </div>
       <div className="filters">
         <input type="search" placeholder="Search problems" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search problems" />
         <div className="seg" role="group" aria-label="Side">
-          {(['all', 'attack', 'defence', 'forensics'] as const).map((s) => (
+          {(['all', ...dom.sides] as const).map((s) => (
             <button key={s} aria-pressed={side === s} onClick={() => setSide(s)}>{s === 'all' ? 'All' : SIDES[s]}</button>
           ))}
         </div>
@@ -47,7 +52,7 @@ export default function Problems() {
         </select>
         <select value={track} onChange={(e) => setTrack(e.target.value)} aria-label="Track">
           <option value="all">Any track</option>
-          {TRACKS.map((t) => <option key={t.name}>{t.name}</option>)}
+          {TRACKS.filter((t) => t.domain === f).map((t) => <option key={t.name}>{t.name}</option>)}
         </select>
         <select value={level} onChange={(e) => setLevel(e.target.value)} aria-label="Difficulty">
           <option value="all">Any level</option>

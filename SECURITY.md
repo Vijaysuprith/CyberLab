@@ -1,6 +1,6 @@
 # Security
 
-CyberCode is a practice platform used by many people, so it is built to be safe by default.
+SkillDeck is a practice platform used by many people, so it is built to be safe by default.
 
 ## How the platform protects users
 

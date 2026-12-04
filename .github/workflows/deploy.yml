@@ -27,6 +27,11 @@ jobs:
       - run: npm ci
       - name: Dependency audit
         run: npm audit --audit-level=high
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Python libraries the data challenges use
+        run: pip install 'pandas>=2.2' 'scikit-learn>=1.4' 'numpy>=1.26'
       - name: Validate challenges (solution passes, starter fails)
         run: npm run check
       - name: Database permission tests (PGlite)

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { TRACKS, SIDES, type Side } from '../../content/challenges'
+import { TRACKS, SIDES, DOMAINS, domainOf, type Domain, type Side } from '../../content/challenges'
+import { useField } from '../../lib/field'
 import { api, atLeast, useSession } from '../../lib/backend'
 import { go } from '../../lib/route'
 import { ago, ErrorLine, MembersOnly, ReportButton, RichText, RoleBadge, useAction, useRpc, UserLink } from './shared'
@@ -32,12 +33,13 @@ export function IdeasPage() {
 
 function IdeasList() {
   const [filter, setFilter] = useState<'all' | IdeaRow['status']>('all')
-  const { data, error, reload } = useRpc<IdeaRow[]>('list_proposals', filter === 'all' ? {} : { p_status: filter }, [filter])
+  const field = useField()
+  const { data, error, reload } = useRpc<IdeaRow[]>('list_proposals', filter === 'all' ? { p_domain: field } : { p_status: filter, p_domain: field }, [filter, field])
   return (
     <div className="wrap">
       <div className="page-h row-h">
         <div>
-          <h1>Problem ideas</h1>
+          <h1>{domainOf(field).name} ideas</h1>
           <p>Suggest a challenge you wish existed. The community upvotes and discusses; developers adopt the best ones and credit you when they ship.</p>
         </div>
         <a className="btn primary" href="#new-idea">Share an idea</a>
@@ -79,14 +81,15 @@ export function NewIdeaPage() {
 }
 
 function NewIdea() {
-  const [f, setF] = useState({ title: '', side: 'defence' as Side, track: TRACKS[0].name, body: '', example: '' })
+  const field = useField()
+  const [f, setF] = useState({ domain: field as Domain, title: '', side: domainOf(field).sides[0] as Side, track: TRACKS.find((t) => t.domain === field)!.name, body: '', example: '' })
   const a = useAction()
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
   const submit = (e: FormEvent) => {
     e.preventDefault()
     a.run(async () => {
       const b = await api()
-      await b.insert('proposals', { title: f.title.trim(), side: f.side, track: f.track, body: f.body.trim(), example: f.example.trim() })
+      await b.insert('proposals', { domain: f.domain, title: f.title.trim(), side: f.side, track: f.track, body: f.body.trim(), example: f.example.trim() })
       const mine = await b.rpc<IdeaRow[]>('list_proposals')
       const me = await b.rpc<{ id: string }>('get_me')
       const id = mine.filter((p) => p.author_id === me.id).sort((x, y) => y.id - x.id)[0]?.id
@@ -102,11 +105,15 @@ function NewIdea() {
         <label htmlFor="it">Title</label>
         <input id="it" value={f.title} onChange={set('title')} maxLength={120} placeholder="Find the phishing email in an inbox export" />
         <span className="hint-line">{f.title.trim().length}/120, at least 5</span>
+        <label htmlFor="idom">Field</label>
+        <select id="idom" value={f.domain} onChange={(e) => { const d = e.target.value as Domain; setF({ ...f, domain: d, side: domainOf(d).sides[0], track: TRACKS.find((t) => t.domain === d)!.name }) }}>
+          {DOMAINS.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+        </select>
         <div className="two">
-          <div><label htmlFor="is">Side</label>
-            <select id="is" value={f.side} onChange={set('side')}>{Object.entries(SIDES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+          <div><label htmlFor="is">Kind</label>
+            <select id="is" value={f.side} onChange={set('side')}>{domainOf(f.domain).sides.map((k) => <option key={k} value={k}>{SIDES[k]}</option>)}</select></div>
           <div><label htmlFor="itr">Track</label>
-            <select id="itr" value={f.track} onChange={set('track')}>{TRACKS.map((t) => <option key={t.name}>{t.name}</option>)}</select></div>
+            <select id="itr" value={f.track} onChange={set('track')}>{TRACKS.filter((t) => t.domain === f.domain).map((t) => <option key={t.name}>{t.name}</option>)}</select></div>
         </div>
         <label htmlFor="ib">Scenario and task</label>
         <textarea id="ib" rows={6} value={f.body} onChange={set('body')} maxLength={4000} placeholder="What is the student given, what do they have to do, how do we know they got it right?" />

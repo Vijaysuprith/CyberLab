@@ -15,6 +15,8 @@ import { ChatPage } from './components/community/Chat'
 import { DashboardPage } from './components/community/Dashboard'
 import { LeaderboardPage, ProfilePage } from './components/community/Profile'
 import { useRpc } from './components/community/shared'
+import { FieldPicker, FieldSwitch } from './components/Fields'
+import { useField } from './lib/field'
 
 const NAV = [
   ['home', 'Today'],
@@ -37,6 +39,7 @@ export default function App() {
   const route = useRoute()
   const p = useProgress()
   const session = useSession()
+  const field = useField()
   useEffect(() => { startSession() }, [])
   useEffect(() => { if (session.me) syncProgress() }, [session.me])
   const pts = Object.entries(p.solved).reduce((s, [slug, v]) => s + earned(bySlug(slug)?.points || 0, v.hints), 0)
@@ -58,6 +61,7 @@ export default function App() {
   else if (route.startsWith('idea-') && num('idea-')) view = <IdeaPage key={route} id={num('idea-')!} />
   else if (route === 'chat' || route.startsWith('chat-')) view = <ChatPage id={num('chat-')} />
   else if (route === 'leaderboard') view = <LeaderboardPage />
+  else if (route === 'fields') view = <FieldPicker />
   else if (/^u-[0-9a-f-]{36}$/.test(route)) view = <ProfilePage key={route} id={route.slice(2)} />
   else view = <Home />
 
@@ -65,12 +69,13 @@ export default function App() {
     <>
       <header className="top">
         <div className="wrap">
-          <a className="brand" href="#home" aria-label="CyberCode home">
+          <a className="brand" href="#home" aria-label="SkillDeck home">
             <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="var(--cobalt)" /><path d="M9 11l-4 5 4 5M23 11l4 5-4 5M18 8l-4 16" stroke="#fff" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
-            <span>CyberCode</span>
+            <span>SkillDeck</span>
           </a>
+          <FieldSwitch />
           <nav className="nav" aria-label="Main">
-            {NAV.map(([r, l]) => <a key={r} href={`#${r}`} aria-current={section === r ? 'page' : undefined}>{l}</a>)}
+            {NAV.filter(([r]) => r !== 'pulse' || field === 'cyber').map(([r, l]) => <a key={r} href={`#${r}`} aria-current={section === r ? 'page' : undefined}>{l}</a>)}
             {session.me && <a href="#dashboard" aria-current={section === 'dashboard' ? 'page' : undefined}>Dashboard</a>}
           </nav>
           <div className="me">
@@ -84,7 +89,7 @@ export default function App() {
       <Announcement />
       <main>{view}</main>
       <footer className="foot">
-        <div className="wrap">CyberCode prototype: {CHALLENGES.filter((c) => c.live).length} live challenges. Python runs in your browser for now; progress syncs to your account when you sign in. Practise attacks only on lab targets and systems you are authorised to test.</div>
+        <div className="wrap">SkillDeck: {CHALLENGES.filter((c) => c.live).length} live challenges across cybersecurity and data science. <a href="#fields">Switch field</a>. Code runs in your browser; progress syncs to your account when you sign in. Practise attacks only on lab targets and systems you are authorised to test.</div>
       </footer>
       <Toaster />
     </>

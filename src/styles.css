@@ -22,6 +22,9 @@ LAYOUT   full-width cobalt band, then two-column bench: learn on the left, work 
   --attack: light-dark(#e8490f, #ff7a45);
   --defence: var(--cobalt);
   --forensics: light-dark(#6d32dc, #a77dff);
+  --analysis: light-dark(#0b7285, #4fd1e6);
+  --ml: light-dark(#b0287f, #f27ac4);
+  --cloudc: light-dark(#0b6e4f, #43d39e);
   --good: light-dark(#0a7d45, #3fd68a);
   --bad: light-dark(#c62828, #ff6b6b);
   --code-bg: light-dark(#f7f8fc, #0d1231);
@@ -81,6 +84,9 @@ pre { overflow-x: auto; background: var(--code-bg); border: 1px solid var(--rule
 .tag.attack { color: var(--attack); background: color-mix(in srgb, var(--attack) 12%, transparent) }
 .tag.defence { color: var(--defence); background: color-mix(in srgb, var(--defence) 12%, transparent) }
 .tag.forensics { color: var(--forensics); background: color-mix(in srgb, var(--forensics) 12%, transparent) }
+.tag.analysis { color: var(--analysis); background: color-mix(in srgb, var(--analysis) 12%, transparent) }
+.tag.ml { color: var(--ml); background: color-mix(in srgb, var(--ml) 12%, transparent) }
+.tag.cloud { color: var(--cloudc); background: color-mix(in srgb, var(--cloudc) 12%, transparent) }
 .lvl-Easy { color: var(--good) } .lvl-Medium { color: light-dark(#b26a00, #ffb547) } .lvl-Hard { color: var(--bad) }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
 
@@ -247,6 +253,8 @@ table.log tr.big td { background: color-mix(in srgb, var(--forensics) 9%, transp
 .tcard li a:hover { color: var(--cobalt) }
 .bars .b { display: grid; grid-template-columns: 90px minmax(0, 1fr) 54px; gap: 10px; align-items: center; margin-bottom: 10px; font-size: 15px }
 .bars .b .meter > span.attack { background: var(--attack) } .bars .b .meter > span.forensics { background: var(--forensics) }
+.bars .b .meter > span.analysis { background: var(--analysis) } .bars .b .meter > span.ml { background: var(--ml) }
+.bars .b { grid-template-columns: 130px minmax(0, 1fr) 54px }
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 9px; font-weight: 500; z-index: 50 }
 footer.foot { border-top: 1px solid var(--rule); padding-block: 22px; color: var(--ink-2); font-size: 14px }
 
@@ -420,5 +428,32 @@ table.lb tr.me-row td { background: color-mix(in srgb, var(--cobalt) 8%, transpa
 .solution { padding: 14px 0; border-bottom: 1px solid var(--rule) } .solution p { margin: 6px 0 }
 .vote.inline { display: inline-flex; grid-template-columns: none; width: auto; min-height: 30px; padding: 2px 8px; gap: 4px; align-items: center }
 .review-form label { display: grid; gap: 4px; font-size: 14px; font-weight: 600 }
+
+/* fields */
+.c-cyber { color: var(--cobalt) } .c-data { color: var(--ml) } .c-cloud { color: var(--cloudc) }
+.fields { padding-block: clamp(32px, 5vw, 64px) }
+.fields.compact { padding-block: 28px 48px; border-top: 1px solid var(--rule) }
+.fields-h { max-width: 760px; margin-bottom: 28px }
+.fields-h h1 { font-size: clamp(32px, 5vw, 54px); margin-bottom: 14px }
+.fields-h p { font-size: 18px; color: var(--ink-2) }
+.field-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px }
+@media (max-width: 860px) { .field-grid { grid-template-columns: 1fr } }
+.field-card { --fc: var(--cobalt); display: grid; gap: 8px; align-content: start; text-align: left; padding: 22px; min-height: 220px; border-radius: 14px; border: 1.5px solid var(--rule); background: var(--bg); color: var(--ink); cursor: pointer; position: relative; overflow: hidden }
+.field-card.f-data { --fc: var(--ml) } .field-card.f-cloud { --fc: var(--cloudc) }
+.field-card::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 6px; background: var(--fc) }
+.field-card:hover:not(:disabled) { border-color: var(--fc); transform: translateY(-2px); transition: transform .15s }
+.field-card.on { border-color: var(--fc); box-shadow: inset 0 0 0 1px var(--fc) }
+.field-card:disabled { cursor: default; opacity: .7 }
+.field-card .fm { color: var(--fc) }
+.field-card b { font-family: var(--display); font-stretch: 110%; font-size: 22px; font-weight: 800 }
+.field-card .fb { color: var(--ink-2) }
+.field-card .fc { margin-top: auto; font-size: 14px; font-weight: 600; color: var(--fc) }
+.compact .field-card { min-height: 0; padding: 16px 18px }
+.compact .field-card .fb { display: none }
+.field-switch { display: inline-flex; align-items: center; gap: 6px; background: var(--panel); border-radius: 99px; padding: 0 4px 0 12px; flex: none }
+.field-switch select { border: 0; background: transparent; font-weight: 600; font-size: 14.5px; min-height: 34px; padding-right: 6px; cursor: pointer }
+.fdot { width: 9px; height: 9px; border-radius: 50%; background: var(--cobalt) } .fdot.f-data { background: var(--ml) } .fdot.f-cloud { background: var(--cloudc) }
+.hero.data { background: light-dark(#5a1670, #3d0f4d) }
+@media (max-width: 720px) { .field-switch select { max-width: 92px } }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }

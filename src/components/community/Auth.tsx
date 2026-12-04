@@ -17,7 +17,7 @@ export function LoginPage() {
   return (
     <div className="wrap login">
       <div className="page-h">
-        <h1>{MODE === 'demo' ? 'Try every role' : 'Sign in to CyberCode'}</h1>
+        <h1>{MODE === 'demo' ? 'Try every role' : 'Sign in to SkillDeck'}</h1>
         <p>{MODE === 'demo'
           ? 'Accounts are not connected to a server yet, so this is demo mode: the real database rules run inside your browser, with sample accounts for each role. Nothing you do here leaves this device.'
           : 'New accounts start as students. Developers, admins and super admins are granted by the team.'}</p>
@@ -110,7 +110,7 @@ function LiveForm() {
       </form>
       {note && <p className="ok-line">{note}</p>}
       <ErrorLine msg={a.error} />
-      <p className="muted small">By joining you agree to practise attacks only in CyberCode's labs and on systems you are allowed to test.</p>
+      <p className="muted small">By joining you agree to practise attacks only in SkillDeck's labs and on systems you are allowed to test.</p>
     </div>
   )
 }

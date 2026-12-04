@@ -40,7 +40,7 @@ export default function ChallengePage({ c }: { c: Challenge }) {
     )
   }
 
-  const Fig = c.hood ? DIAGRAMS[c.hood.diagram] : null
+  const Fig = c.hood?.diagram ? DIAGRAMS[c.hood.diagram] : null
   return (
     <>
       <div className="ch-head">
@@ -53,7 +53,7 @@ export default function ChallengePage({ c }: { c: Challenge }) {
           <div className="tabs" role="tablist">
             {TABS.map(([k, l]) => (
               <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
-                {l}{k === 'editorial' && !solved && <Lock />}
+                {k === 'flip' && c.domain !== 'cyber' ? 'Pitfalls' : l}{k === 'editorial' && !solved && <Lock />}
               </button>
             ))}
           </div>
@@ -62,10 +62,10 @@ export default function ChallengePage({ c }: { c: Challenge }) {
               <>
                 <h2>What it is and why it matters</h2>
                 {c.lesson?.map((t, i) => <p key={i}>{t}</p>)}
-                {c.hood && Fig && (
+                {c.hood && (
                   <>
                     <h3>Under the hood</h3>
-                    <figure className="fig" style={{ margin: '8px 0 14px' }}><Fig /></figure>
+                    {Fig && <figure className="fig" style={{ margin: '8px 0 14px' }}><Fig /></figure>}
                     {c.hood.text.map((t, i) => <p key={i}>{t}</p>)}
                   </>
                 )}
@@ -91,13 +91,14 @@ export default function ChallengePage({ c }: { c: Challenge }) {
             {tab === 'industry' && c.industry && (
               <>
                 <h2>In industry today</h2>
-                <p><b>MITRE ATT&CK:</b> <a href={c.attack.url} target="_blank" rel="noreferrer">{c.attack.label}</a>{c.owasp && <><br /><b>OWASP:</b> {c.owasp}</>}</p>
+                {c.attack && <p><b>MITRE ATT&CK:</b> <a href={c.attack.url} target="_blank" rel="noreferrer">{c.attack.label}</a>{c.owasp && <><br /><b>OWASP:</b> {c.owasp}</>}</p>}
                 {c.industry.incidents.map((x) => (
                   <div key={x.name}>
                     <h3>{x.name}, {x.year}</h3>
                     <p>{x.text} {x.url && <a href={x.url} target="_blank" rel="noreferrer">Source</a>}</p>
                   </div>
                 ))}
+                {c.industry.incidents.length === 0 && !c.attack && <p className="muted">Where you will meet this at work, and the tools teams use for it.</p>}
                 <h3>Tools teams use</h3>
                 <div className="chips">{c.industry.tools.map((t) => <span key={t}>{t}</span>)}</div>
                 <h3>Read more</h3>

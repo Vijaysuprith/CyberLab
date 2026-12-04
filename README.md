@@ -1,6 +1,8 @@
-# CyberCode
+# SkillDeck
 
-A LeetCode-style platform for cybersecurity: learn the concept, then code the defence, patch vulnerable code, attack a sandboxed lab, or investigate evidence. Auto-graded.
+A LeetCode-style practice platform for several fields of computer science. Each challenge teaches the idea, then you write code that hidden tests judge, right in the browser.
+
+Fields: **Cybersecurity** (code the defence, patch vulnerable code, attack a sandboxed lab, investigate evidence), **Data Science & ML** (pandas, numpy and scikit-learn challenges) and **Cloud Computing** (coming soon).
 
 What's in it:
 

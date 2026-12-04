@@ -93,3 +93,11 @@ insert into public.solutions (user_id, slug, code, explanation, created_at) valu
    'One deque of timestamps per IP. Drop anything older than the window, then check the length. Each line is handled once, so it stays fast on huge logs.', now() - interval '18 hours'),
   ('00000000-0000-4000-8000-000000000004', 'salted-passwords', E'salt = os.urandom(16)\ndk = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, ITERATIONS)\nreturn f"pbkdf2_sha256${ITERATIONS}${salt.hex()}${dk.hex()}"',
    'The key insight: store the salt and iteration count inside the string, so verify can rebuild the exact same hash.', now() - interval '3 days');
+
+insert into public.proposals (author_id, title, body, side, track, domain, created_at) values
+  ('00000000-0000-4000-8000-000000000004', 'Predict BMTC bus delays',
+   'Give us a month of bus arrival logs (route, stop, scheduled and actual time, weather) and ask for a model that predicts the delay at the next stop. Score on mean absolute error.',
+   'ml', 'Machine learning', 'data', now() - interval '5 hours');
+insert into public.messages (channel_id, author_id, body, created_at)
+  select c.id, '00000000-0000-4000-8000-000000000005', 'Is TF-IDF or plain word counts better for the spam challenge?', now() - interval '50 minutes'
+  from public.channels c where c.key = 'track:machine-learning';

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { bySlug, SIDES, type Side } from '../../content/challenges'
+import { bySlug, DOMAINS, SIDES, domainOf, type Domain, type Side } from '../../content/challenges'
+import { useField } from '../../lib/field'
 import { api, useSession, type Role } from '../../lib/backend'
 import { go } from '../../lib/route'
 import { Heatmap } from '../Home'
@@ -9,7 +10,7 @@ import { StatusPill, type IdeaRow } from './Ideas'
 interface PublicProfile {
   id: string; display_name: string; college: string | null; role: Role; created_at: string; dms_open: boolean
   points: number; rank: number; members: number
-  solved: { slug: string; at: string; side: Side }[]; days: string[]
+  solved: { slug: string; at: string; side: Side; domain?: Domain; points?: number }[]; days: string[]
   attempts: number; reviews: number; chat_messages: number
   ideas: { id: number; title: string; status: IdeaRow['status'] }[]
   solutions_shared: number; solution_votes: number
@@ -17,11 +18,11 @@ interface PublicProfile {
 
 // Fun community badges. Not certificates: they only celebrate activity on this site.
 function badges(p: PublicProfile, streakBest: number) {
-  const sides = new Set(p.solved.map((s) => s.side))
+  const fields = new Set(p.solved.map((s) => s.domain ?? 'cyber'))
   const list: [boolean, string, string][] = [
     [p.solved.length >= 1, 'First blood', 'Solved a first challenge'],
     [p.solved.length >= 5, 'High five', 'Solved 5 challenges'],
-    [sides.size === 3, 'All-rounder', 'Solved attack, defence and forensics challenges'],
+    [fields.size >= 2, 'All-rounder', 'Solved challenges in two different fields'],
     [streakBest >= 3, 'On a roll', 'Solved on 3 days in a row'],
     [streakBest >= 7, 'Week warrior', 'Solved on 7 days in a row'],
     [p.chat_messages >= 10, 'Helper', 'Sent 10 messages in study rooms and challenge chats'],
@@ -59,7 +60,7 @@ function Profile({ id }: { id: string }) {
   const me = s.me?.id === p.id
   const streakBest = bestStreak(p.days)
   const bs = badges(p, streakBest)
-  const bySide = (side: Side) => p.solved.filter((x) => x.side === side).length
+  const inField = (d: Domain) => p.solved.filter((x) => (x.domain ?? 'cyber') === d)
   return (
     <div className="wrap profile">
       <section className="prof-head">
@@ -83,8 +84,8 @@ function Profile({ id }: { id: string }) {
       <div className="cols">
         <div>
           <div className="stats">
-            {(['attack', 'defence', 'forensics'] as Side[]).map((sd) => (
-              <div className="stat" key={sd}><b className={`c-${sd}`}>{bySide(sd)}</b><span>{SIDES[sd]} solved</span></div>
+            {DOMAINS.filter((d) => d.live).map((d) => (
+              <div className="stat" key={d.id}><b className={`c-${d.id}`}>{inField(d.id).length}</b><span>{d.short} solved, {inField(d.id).reduce((s, x) => s + (x.points ?? 0), 0)} pts</span></div>
             ))}
           </div>
           <h3 className="sub">Activity</h3>
@@ -110,7 +111,7 @@ function Profile({ id }: { id: string }) {
         </div>
         <div>
           <h3 className="sub" style={{ marginTop: 0 }}>Badges</h3>
-          <p className="muted small">Just for fun: they celebrate activity on CyberCode and are not certificates.</p>
+          <p className="muted small">Just for fun: they celebrate activity on SkillDeck and are not certificates.</p>
           <div className="badges">
             {bs.map(([got, name, how]) => (
               <div key={name} className={`badge ${got ? 'got' : ''}`} title={how}>
@@ -133,14 +134,23 @@ export function LeaderboardPage() {
 
 function Leaderboard() {
   const s = useSession()
+  const field = useField()
+  const [scope, setScope] = useState<'field' | 'all'>('field')
   const [college, setCollege] = useState('')
   const [q, setQ] = useState('')
-  const { data, error } = useRpc<Row[]>('leaderboard', q ? { p_college: q } : {}, [q])
+  const args: Record<string, unknown> = {}
+  if (q) args.p_college = q
+  if (scope === 'field') args.p_domain = field
+  const { data, error } = useRpc<Row[]>('leaderboard', args, [q, scope, field])
   return (
     <div className="wrap" style={{ paddingBottom: 48 }}>
       <div className="page-h">
         <h1>Leaderboard</h1>
         <p>Points from challenges solved, a friendly ranking. Ties go to whoever got there first.</p>
+      </div>
+      <div className="seg" role="group" aria-label="Scope" style={{ marginTop: 14 }}>
+        <button aria-pressed={scope === 'field'} onClick={() => setScope('field')}>{domainOf(field).name}</button>
+        <button aria-pressed={scope === 'all'} onClick={() => setScope('all')}>All fields</button>
       </div>
       <form className="filters" onSubmit={(e) => { e.preventDefault(); setQ(college.trim()) }}>
         <input type="search" placeholder="Filter by college, for example RVCE" value={college} onChange={(e) => setCollege(e.target.value)} aria-label="College" />

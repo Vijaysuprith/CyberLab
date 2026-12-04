@@ -1,6 +1,6 @@
 # Roles, dashboards and community
 
-CyberCode has four roles. Every account starts as **Student**. Higher roles are granted, never self-selected,
+SkillDeck has four roles. Every account starts as **Student**. Higher roles are granted, never self-selected,
 and every grant is recorded in the audit log. Permissions are enforced in the database with row-level security,
 so a modified browser cannot do anything its role does not allow.
 

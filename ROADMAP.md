@@ -1,4 +1,4 @@
-# CyberCode roadmap
+# SkillDeck roadmap
 
 The daily build task works through this list top to bottom: one item per approved run.
 Tick an item (`- [x]`) in the same commit that finishes it, and add the date.

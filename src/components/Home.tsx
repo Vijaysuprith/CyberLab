@@ -1,4 +1,6 @@
-import { CHALLENGES, DAILY_SLUG, TRACKS, bySlug } from '../content/challenges'
+import { CHALLENGES, TRACKS, bySlug, domainOf } from '../content/challenges'
+import { useChosenField, useField } from '../lib/field'
+import { DataScene, FieldPicker } from './Fields'
 import { PULSE } from '../content/extras'
 import { earned, streak, today, useProgress } from '../lib/store'
 import { BruteForceScene } from './Diagrams'
@@ -21,9 +23,10 @@ export function Heatmap({ days, weeks = 16 }: { days: string[]; weeks?: number }
 
 export function TrackRows() {
   const p = useProgress()
+  const f = useField()
   return (
     <div>
-      {TRACKS.map((t) => {
+      {TRACKS.filter((t) => t.domain === f).map((t) => {
         const all = CHALLENGES.filter((c) => c.track === t.name)
         const done = all.filter((c) => p.solved[c.slug]).length
         return (
@@ -44,20 +47,28 @@ export function TrackRows() {
 }
 
 export default function Home() {
+  const chosen = useChosenField()
+  if (!chosen) return <FieldPicker />
+  return <FieldHome />
+}
+
+function FieldHome() {
   const p = useProgress()
-  const c = bySlug(DAILY_SLUG)!
+  const f = useField()
+  const dom = domainOf(f)
+  const c = bySlug(dom.daily)!
   const solved = !!p.solved[c.slug]
   const date = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })
   const pts = Object.entries(p.solved).reduce((s, [slug, v]) => s + earned(bySlug(slug)?.points || 0, v.hints), 0)
 
   return (
     <>
-      <section className="hero">
+      <section className={`hero ${f}`}>
         <div className="wrap">
           <div>
-            <p className="kicker">Daily challenge for {date}</p>
+            <p className="kicker">{dom.name}: daily challenge for {date}</p>
             <h1>{c.title}</h1>
-            <p className="sum">{c.summary} You write the detector; hidden tests replay real attack patterns against it.</p>
+            <p className="sum">{c.summary}</p>
             <div className="facts">
               <span><b>{c.points}</b>points</span>
               <span><b>{c.minutes}</b>minutes</span>
@@ -68,7 +79,7 @@ export default function Home() {
               <a className="btn" href="#problems">Browse all problems</a>
             </div>
           </div>
-          <BruteForceScene />
+          {f === 'data' ? <DataScene /> : <BruteForceScene />}
         </div>
       </section>
 
@@ -91,7 +102,8 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="band">
+      {f !== 'cyber' && <FieldPicker compact />}
+      {f === 'cyber' && <section className="band">
         <div className="wrap">
           <div className="sec-h"><h2>Learn from real incidents</h2><a href="#pulse">All incidents</a></div>
           {PULSE.slice(0, 3).map((x) => (
@@ -105,7 +117,8 @@ export default function Home() {
             </div>
           ))}
         </div>
-      </section>
+      </section>}
+      {f === 'cyber' && <FieldPicker compact />}
     </>
   )
 }

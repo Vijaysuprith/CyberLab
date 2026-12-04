@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { CHALLENGES, SIDES, TRACKS, bySlug, type Side } from '../content/challenges'
+import { CHALLENGES, DOMAINS, SIDES, TRACKS, bySlug, domainOf, type Side } from '../content/challenges'
+import { useField } from '../lib/field'
 import { PULSE } from '../content/extras'
 import { earned, progress, streak, useProgress } from '../lib/store'
 import { Heatmap } from './Home'
@@ -7,14 +8,15 @@ import { Check, SideTag } from './ui'
 
 export function TracksPage() {
   const p = useProgress()
+  const f = useField()
   return (
     <div className="wrap">
       <div className="page-h">
-        <h1>Learning tracks</h1>
+        <h1>{domainOf(f).name} tracks</h1>
         <p>Each track runs from fundamentals to real-world technique. Work through it in order, or jump in where the daily challenge takes you.</p>
       </div>
       <div className="tgrid">
-        {TRACKS.map((t) => {
+        {TRACKS.filter((t) => t.domain === f).map((t) => {
           const list = CHALLENGES.filter((c) => c.track === t.name).sort((a, b) => Number(b.live) - Number(a.live))
           const done = list.filter((c) => p.solved[c.slug]).length
           return (
@@ -73,7 +75,7 @@ export function ProgressPage() {
   const solved = Object.entries(p.solved)
   const pts = solved.reduce((s, [slug, v]) => s + earned(bySlug(slug)?.points || 0, v.hints), 0)
   const live = CHALLENGES.filter((c) => c.live)
-  const sides: Side[] = ['attack', 'defence', 'forensics']
+  const sides: Side[] = DOMAINS.filter((d) => d.live).flatMap((d) => d.sides)
   return (
     <div className="wrap" style={{ paddingBottom: 48 }}>
       <div className="page-h"><h1>My progress</h1><p>Saved in this browser. Accounts and a shared leaderboard come with the backend.</p></div>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { CHALLENGES, DAILY_SLUG, bySlug } from '../../content/challenges'
+import { CHALLENGES, bySlug, domainOf } from '../../content/challenges'
+import { useField } from '../../lib/field'
 import { api, atLeast, MODE, RANK, refreshMe, ROLE_LABEL, useSession, type Me, type Role } from '../../lib/backend'
 import { earned, streak, useProgress } from '../../lib/store'
 import { Heatmap } from '../Home'
@@ -58,8 +59,9 @@ function Dashboard() {
 function Overview({ me }: { me: Me }) {
   const p = useProgress()
   const pts = Object.entries(p.solved).reduce((s, [slug, v]) => s + earned(bySlug(slug)?.points || 0, v.hints), 0)
-  const next = CHALLENGES.find((c) => c.live && !p.solved[c.slug])
-  const daily = bySlug(DAILY_SLUG)!
+  const f = useField()
+  const next = CHALLENGES.find((c) => c.live && c.domain === f && !p.solved[c.slug])
+  const daily = bySlug(domainOf(f).daily)!
   const { data: ideas, reload } = useRpc<IdeaRow[]>('list_proposals')
   const mine = ideas?.filter((i) => i.author_id === me.id) ?? []
   const { data: chans } = useRpc<{ id: number; kind: string; title: string }[]>('list_channels')
@@ -413,9 +415,12 @@ function Settings() {
           <Toggle on={data.chat_enabled !== false} onChange={(v) => set('chat_enabled', v)} /></div>
         <div className="setting"><div><b>New sign-ups</b><p className="muted small">Close registration, for example during an exam.</p></div>
           <Toggle on={data.signups_enabled !== false} onChange={(v) => set('signups_enabled', v)} /></div>
-        <div className="setting"><div><b>Daily challenge</b><p className="muted small">Shown on everyone's Today page.</p></div>
-          <select value={String(data.daily_challenge)} onChange={(e) => set('daily_challenge', e.target.value)} aria-label="Daily challenge">
-            {CHALLENGES.filter((c) => c.live).map((c) => <option key={c.slug} value={c.slug}>{c.title}</option>)}</select></div>
+        <div className="setting"><div><b>Daily challenge: Cybersecurity</b><p className="muted small">Shown on the Today page for that field.</p></div>
+          <select value={String(data.daily_challenge)} onChange={(e) => set('daily_challenge', e.target.value)} aria-label="Daily cybersecurity challenge">
+            {CHALLENGES.filter((c) => c.live && c.domain === 'cyber').map((c) => <option key={c.slug} value={c.slug}>{c.title}</option>)}</select></div>
+        <div className="setting"><div><b>Daily challenge: Data Science & ML</b><p className="muted small">Shown on the Today page for that field.</p></div>
+          <select value={String(data.daily_challenge_data ?? 'ml-spam-filter')} onChange={(e) => set('daily_challenge_data', e.target.value)} aria-label="Daily data challenge">
+            {CHALLENGES.filter((c) => c.live && c.domain === 'data').map((c) => <option key={c.slug} value={c.slug}>{c.title}</option>)}</select></div>
         <div className="setting col"><b>Announcement banner</b>
           <input value={ann ?? String(data.announcement ?? '')} onChange={(e) => setAnn(e.target.value)} maxLength={200} placeholder="Shown at the top of every page; leave empty for none" aria-label="Announcement" />
           <div><button className="btn small" onClick={() => set('announcement', (ann ?? '').trim())}>Save announcement</button></div></div>

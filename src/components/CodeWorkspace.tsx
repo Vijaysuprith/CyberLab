@@ -5,7 +5,7 @@ import { EditorView } from '@codemirror/view'
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { tags as t } from '@lezer/highlight'
 import type { Challenge } from '../content/challenges'
-import { runPython, runtime, type RunResult } from '../lib/python'
+import { runPython, runtime, type Phase, type RunResult } from '../lib/python'
 import { earned, progress, useProgress } from '../lib/store'
 import { Check, copy } from './ui'
 import { recordAttempt } from '../lib/sync'
@@ -39,6 +39,7 @@ export default function CodeWorkspace({ c, onSolved }: { c: Challenge; onSolved:
   const p = useProgress()
   const [code, setCode] = useState(() => p.drafts[c.slug] ?? starter)
   const [busy, setBusy] = useState<'' | 'run' | 'submit'>('')
+  const [phase, setPhase] = useState<Phase | ''>('')
   const [res, setRes] = useState<(RunResult & { mode: 'run' | 'submit' }) | null>(null)
   const [rt, setRt] = useState<RtStatus>(runtime.status())
   const ext = useMemo(() => [python(), theme, hl, EditorView.lineWrapping], [])
@@ -52,7 +53,9 @@ export default function CodeWorkspace({ c, onSolved }: { c: Challenge; onSolved:
 
   const exec = async (mode: 'run' | 'submit') => {
     setBusy(mode)
-    const r = await runPython(code, tests, mode === 'submit')
+    setPhase('')
+    const r = await runPython(code, tests, mode === 'submit', setPhase)
+    setPhase('')
     setRes({ ...r, mode })
     setBusy('')
     if (mode === 'submit') {
@@ -88,7 +91,7 @@ export default function CodeWorkspace({ c, onSolved }: { c: Challenge; onSolved:
       </div>
       <p className="rt">
         <span className={`dot ${rt}`} />
-        {rt === 'ready' && 'Python 3 ready. Your code runs in this browser tab.'}
+        {rt === 'ready' && (busy && phase === 'packages' ? 'Loading the libraries your code imports (pandas or scikit-learn can take a little while the first time)…' : 'Python 3 ready. Your code runs in this browser tab.')}
         {rt === 'loading' && 'Loading Python 3 (about 10 MB, first time only)…'}
         {rt === 'idle' && 'Python starts when you run your code.'}
         {rt === 'failed' && `Python could not load here: ${runtime.failMsg()}. Check your connection and reload.`}
@@ -132,7 +135,7 @@ export function Win({ c, onSolved }: { c: Challenge; onSolved: () => void }) {
   const solved = p.solved[c.slug]
   if (!solved) return null
   const how = c.kind === 'lab' ? 'Exploited it in a sandboxed lab' : c.kind === 'investigate' ? 'Worked through the evidence myself' : 'Solved it in Python against hidden tests'
-  const share = `Today's cybersecurity practice: "${c.title}". ${c.summary} ${how}, then studied the other side (${c.attack.label}). #CyberSecurity #LearningInPublic`
+  const share = `Today's cybersecurity practice: "${c.title}". ${c.summary} ${how}, then studied ${c.attack ? `the other side (${c.attack.label})` : 'where it goes wrong in practice'}. ${c.domain === 'cyber' ? '#CyberSecurity' : '#DataScience #MachineLearning'} #LearningInPublic`
   return (
     <div className="win">
       <h3>Solved. +{earned(c.points, solved.hints)} points</h3>
