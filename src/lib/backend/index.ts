@@ -31,6 +31,7 @@ export interface Backend {
   signIn(email: string, password: string): Promise<void>
   signUp(email: string, password: string, name: string): Promise<'signed-in' | 'check-email'>
   signInWith(provider: 'google' | 'github'): Promise<void>
+  providers(): Promise<{ google: boolean; github: boolean; email: boolean }>
   signOut(): Promise<void>
   // demo only
   demoAccounts?(): Promise<{ id: string; display_name: string; role: Role; college: string | null }[]>

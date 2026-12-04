@@ -88,6 +88,7 @@ export async function createDemo(): Promise<Backend> {
     async signUp() { throw new Error('Demo mode: use "Create a demo student" below.') },
     async signInWith() { throw new Error('Google and GitHub sign-in work once real accounts are connected. In demo mode, pick an account below.') },
     async signOut() { persist(null) },
+    async providers() { return { google: false, github: false, email: false } },
     async demoAccounts() {
       return (await db.query<{ id: string; display_name: string; role: Role; college: string | null }>(
         `select id, display_name, role, college from public.profiles order by role desc, created_at`)).rows
