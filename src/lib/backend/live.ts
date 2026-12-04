@@ -1,0 +1,47 @@
+// Live backend: Supabase. The anon key is public by design; row-level security in
+// supabase/migrations decides what each signed-in user can read and change.
+import { createClient } from '@supabase/supabase-js'
+import type { Backend } from './index'
+
+export function createLive(url: string, key: string): Backend {
+  const sb = createClient(url, key, { auth: { persistSession: true, detectSessionInUrl: true } })
+  const fail = (error: { message: string } | null) => { if (error) throw new Error(error.message) }
+  const match = <Q extends { eq: (k: string, v: unknown) => Q }>(q: Q, m: Record<string, unknown>) =>
+    Object.entries(m).reduce((acc, [k, v]) => acc.eq(k, v), q)
+
+  return {
+    mode: 'live',
+    async init() {
+      const { data } = await sb.auth.getSession()
+      sb.auth.onAuthStateChange((event) => {
+        if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') location.reload()
+      })
+      return data.session?.user.id ?? null
+    },
+    async rpc<T>(fn: string, args: Record<string, unknown> = {}) {
+      const { data, error } = await sb.rpc(fn, args)
+      fail(error)
+      return data as T
+    },
+    async insert(table, row) { fail((await sb.from(table).insert(row)).error) },
+    async update(table, m, patch) { fail((await match(sb.from(table).update(patch), m)).error) },
+    async remove(table, m) { fail((await match(sb.from(table).delete(), m)).error) },
+    subscribe(channelId, onChange) {
+      const ch = sb.channel(`messages-${channelId}`)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `channel_id=eq.${channelId}` }, onChange)
+        .subscribe()
+      return () => { sb.removeChannel(ch) }
+    },
+    notify() { /* Supabase Realtime pushes new rows to every subscriber */ },
+    async signIn(email, password) { fail((await sb.auth.signInWithPassword({ email, password })).error) },
+    async signUp(email, password, name) {
+      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { display_name: name }, emailRedirectTo: location.origin + location.pathname } })
+      fail(error)
+      return data.session ? 'signed-in' : 'check-email'
+    },
+    async signInWithGitHub() {
+      fail((await sb.auth.signInWithOAuth({ provider: 'github', options: { redirectTo: location.origin + location.pathname } })).error)
+    },
+    async signOut() { await sb.auth.signOut() },
+  }
+}

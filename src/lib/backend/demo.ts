@@ -1,0 +1,105 @@
+// Demo backend: the real Supabase migration running in PGlite (Postgres compiled to WebAssembly)
+// inside this browser tab. Row-level security and every permission check run exactly as they
+// would on Supabase. Accounts are sample accounts anyone can switch between; data is stored in
+// this browser's IndexedDB only.
+import { PGlite } from '@electric-sql/pglite'
+import bootstrap from '../../../supabase/local_bootstrap.sql?raw'
+import migration from '../../../supabase/migrations/0001_community.sql?raw'
+import seed from './demo_seed.sql?raw'
+import type { Backend, Role } from './index'
+
+const DB_NAME = 'idb://cybercode-demo-v1'
+const USER_KEY = 'cybercode.demo.user'
+const ident = (s: string) => { if (!/^[a-z_]+$/.test(s)) throw new Error('bad identifier'); return s }
+
+export async function createDemo(): Promise<Backend> {
+  let db: PGlite
+  try {
+    db = await PGlite.create(DB_NAME)
+  } catch {
+    db = await PGlite.create() // private browsing: memory only
+  }
+  const fresh = !(await db.query<{ r: string | null }>(`select to_regclass('public.profiles')::text as r`)).rows[0].r
+  if (fresh) {
+    await db.exec(bootstrap)
+    await db.exec(migration)
+    await db.exec(seed)
+  }
+
+  let uid: string | null = null
+  try { uid = localStorage.getItem(USER_KEY) } catch { /* ignore */ }
+
+  // run each call as the signed-in user, one at a time, so role switches never interleave
+  let chain: Promise<unknown> = Promise.resolve()
+  function as<T>(fn: () => Promise<T>): Promise<T> {
+    const run = chain.then(async () => {
+      await db.exec('reset role')
+      await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [uid || ''])
+      await db.exec(uid ? 'set role authenticated' : 'set role anon')
+      try { return await fn() } finally { await db.exec('reset role') }
+    })
+    chain = run.catch(() => undefined)
+    return run
+  }
+
+  const bc = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('cybercode-demo-chat') : null
+  const listeners = new Map<number, Set<() => void>>()
+  bc?.addEventListener('message', (e) => listeners.get(e.data)?.forEach((f) => f()))
+
+  const persist = (id: string | null) => { uid = id; try { id ? localStorage.setItem(USER_KEY, id) : localStorage.removeItem(USER_KEY) } catch { /* ignore */ } }
+  const where = (m: Record<string, unknown>, start: number) => Object.keys(m).map((k, i) => `${ident(k)} = $${start + i}`).join(' and ')
+
+  return {
+    mode: 'demo',
+    async init() {
+      if (uid && !(await db.query(`select 1 from public.profiles where id = $1`, [uid])).rows.length) persist(null)
+      return uid
+    },
+    rpc<T>(fn: string, args: Record<string, unknown> = {}) {
+      const keys = Object.keys(args)
+      const sql = `select public.${ident(fn)}(${keys.map((k, i) => `${ident(k)} => $${i + 1}`).join(', ')}) as r`
+      return as(async () => (await db.query<{ r: T }>(sql, keys.map((k) => args[k]))).rows[0].r)
+    },
+    async insert(table, row) {
+      const keys = Object.keys(row)
+      await as(() => db.query(`insert into public.${ident(table)} (${keys.map(ident).join(', ')}) values (${keys.map((_, i) => `$${i + 1}`).join(', ')})`, keys.map((k) => row[k])))
+    },
+    async update(table, match, patch) {
+      const pk = Object.keys(patch)
+      const sql = `update public.${ident(table)} set ${pk.map((k, i) => `${ident(k)} = $${i + 1}`).join(', ')} where ${where(match, pk.length + 1)}`
+      await as(() => db.query(sql, [...pk.map((k) => patch[k]), ...Object.values(match)]))
+    },
+    async remove(table, match) {
+      await as(() => db.query(`delete from public.${ident(table)} where ${where(match, 1)}`, Object.values(match)))
+    },
+    subscribe(channelId, onChange) {
+      if (!listeners.has(channelId)) listeners.set(channelId, new Set())
+      listeners.get(channelId)!.add(onChange)
+      const t = setInterval(onChange, 4000) // other tabs in this browser
+      return () => { listeners.get(channelId)?.delete(onChange); clearInterval(t) }
+    },
+    notify(channelId) {
+      listeners.get(channelId)?.forEach((f) => f())
+      bc?.postMessage(channelId)
+    },
+    async signIn() { throw new Error('Demo mode has no passwords. Pick an account below.') },
+    async signUp() { throw new Error('Demo mode: use "Create a demo student" below.') },
+    async signInWithGitHub() { throw new Error('GitHub sign-in works once Supabase is connected.') },
+    async signOut() { persist(null) },
+    async demoAccounts() {
+      return (await db.query<{ id: string; display_name: string; role: Role; college: string | null }>(
+        `select id, display_name, role, college from public.profiles order by role desc, created_at`)).rows
+    },
+    async demoSwitch(id) { persist(id) },
+    async demoCreate(name) {
+      const r = await db.query<{ id: string }>(`insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id`,
+        [`${crypto.randomUUID().slice(0, 8)}@demo.local`, { display_name: name }])
+      persist(r.rows[0].id)
+    },
+    async demoReset() {
+      persist(null)
+      await db.close()
+      await new Promise((res) => { const r = indexedDB.deleteDatabase('/pglite/cybercode-demo-v1'); r.onsuccess = r.onerror = r.onblocked = () => res(null) })
+    },
+  }
+}

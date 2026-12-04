@@ -1,0 +1,444 @@
+import { useState } from 'react'
+import { CHALLENGES, DAILY_SLUG, bySlug } from '../../content/challenges'
+import { api, atLeast, MODE, RANK, refreshMe, ROLE_LABEL, useSession, type Me, type Role } from '../../lib/backend'
+import { earned, streak, useProgress } from '../../lib/store'
+import { Heatmap } from '../Home'
+import { ago, ErrorLine, MembersOnly, RoleBadge, useAction, useRpc } from './shared'
+import { StatusPill, VoteButton, type IdeaRow } from './Ideas'
+
+type Tab = 'overview' | 'ideas' | 'drafts' | 'stats' | 'moderation' | 'people' | 'audit' | 'settings'
+const TABS: [Tab, string, Role][] = [
+  ['overview', 'Overview', 'student'],
+  ['ideas', 'Idea queue', 'developer'],
+  ['drafts', 'Drafts', 'developer'],
+  ['stats', 'Challenge stats', 'developer'],
+  ['moderation', 'Moderation', 'admin'],
+  ['people', 'People', 'admin'],
+  ['audit', 'Audit log', 'admin'],
+  ['settings', 'Settings', 'super_admin'],
+]
+
+export function DashboardPage() {
+  return <MembersOnly what="see your dashboard"><Dashboard /></MembersOnly>
+}
+
+function Dashboard() {
+  const me = useSession().me!
+  const tabs = TABS.filter(([, , r]) => RANK[me.role] >= RANK[r])
+  const [tab, setTab] = useState<Tab>('overview')
+  const title: Record<Role, string> = { student: 'Your dashboard', developer: 'Developer dashboard', admin: 'Admin dashboard', super_admin: 'Super admin dashboard' }
+  return (
+    <div className="wrap dash">
+      <div className="page-h row-h">
+        <div>
+          <h1>{title[me.role]}</h1>
+          <p>Signed in as <b>{me.display_name}</b> <RoleBadge role={me.role} />{me.college && <span className="muted"> {me.college}</span>}</p>
+        </div>
+      </div>
+      {tabs.length > 1 && (
+        <div className="dtabs" role="tablist">
+          {tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}
+        </div>
+      )}
+      <div className="dbody">
+        {tab === 'overview' && <Overview me={me} />}
+        {tab === 'ideas' && <IdeaQueue />}
+        {tab === 'drafts' && <Drafts me={me} />}
+        {tab === 'stats' && <Stats />}
+        {tab === 'moderation' && <Moderation />}
+        {tab === 'people' && <People me={me} />}
+        {tab === 'audit' && <Audit me={me} />}
+        {tab === 'settings' && <Settings />}
+      </div>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- overview (every role)
+function Overview({ me }: { me: Me }) {
+  const p = useProgress()
+  const pts = Object.entries(p.solved).reduce((s, [slug, v]) => s + earned(bySlug(slug)?.points || 0, v.hints), 0)
+  const next = CHALLENGES.find((c) => c.live && !p.solved[c.slug])
+  const daily = bySlug(DAILY_SLUG)!
+  const { data: ideas, reload } = useRpc<IdeaRow[]>('list_proposals')
+  const mine = ideas?.filter((i) => i.author_id === me.id) ?? []
+  const { data: chans } = useRpc<{ id: number; kind: string; title: string }[]>('list_channels')
+  const dms = chans?.filter((c) => c.kind === 'dm') ?? []
+  return (
+    <div className="cols">
+      <div>
+        <div className="stats">
+          <div className="stat"><b>{streak(p.days)}</b><span>day streak</span></div>
+          <div className="stat"><b>{Object.keys(p.solved).length}</b><span>solved</span></div>
+          <div className="stat"><b>{pts}</b><span>points</span></div>
+        </div>
+        <div className="next-up">
+          <div><span className="muted small">Today's challenge</span><a className="t" href={`#c-${daily.slug}`}>{daily.title}</a></div>
+          {p.solved[daily.slug] ? <span className="status st-adopted">Solved</span> : <a className="btn small primary" href={`#c-${daily.slug}`}>Start</a>}
+        </div>
+        {next && next.slug !== daily.slug && (
+          <div className="next-up"><div><span className="muted small">Next up for you</span><a className="t" href={`#c-${next.slug}`}>{next.title}</a></div><a className="btn small" href={`#c-${next.slug}`}>Open</a></div>
+        )}
+        <h3 className="sub">Activity, last 16 weeks</h3>
+        <Heatmap days={p.days} />
+        <h3 className="sub">Your ideas</h3>
+        {mine.length === 0 ? <div className="empty">You have not shared an idea yet. <a href="#new-idea">Suggest a challenge</a>; if a developer adopts it, you get credited.</div> : (
+          <div className="ideas compact">
+            {mine.map((i) => (
+              <a key={i.id} href={`#idea-${i.id}`} className="idea">
+                <VoteButton id={i.id} votes={i.votes} voted={i.voted} onDone={reload} />
+                <div className="idea-main"><span className="t">{i.title}</span><div className="meta"><span>{i.comments} comments</span><span>{ago(i.created_at)}</span></div></div>
+                <StatusPill s={i.status} />
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+      <div>
+        <h3 className="sub" style={{ marginTop: 0 }}>Conversations</h3>
+        {dms.length === 0 ? <p className="muted">No direct messages yet. Find classmates from the <a href="#chat">chat</a>.</p> : (
+          <div className="linklist">{dms.map((d) => <a key={d.id} href={`#chat-${d.id}`}>@ {d.title}</a>)}</div>
+        )}
+        <Profile me={me} />
+        {me.role === 'student' && <Apply me={me} />}
+        {RANK[me.role] >= RANK.developer && <RoleSummary role={me.role} />}
+      </div>
+    </div>
+  )
+}
+
+function RoleSummary({ role }: { role: Role }) {
+  const items: Record<Role, string[]> = {
+    student: [],
+    developer: ['Adopt ideas from the Idea queue', 'Write and submit drafts for review', 'Watch solve rates in Challenge stats'],
+    admin: ['Everything a developer can do', 'Clear the Moderation queue', 'Publish drafts and approve developers', 'Change people between student and developer'],
+    super_admin: ['Everything an admin can do', 'Create and remove admins', 'Read the full audit log', 'Change platform settings'],
+  }
+  return <div className="panel"><h3>What you can do as {ROLE_LABEL[role].toLowerCase()}</h3><ul>{items[role].map((i) => <li key={i}>{i}</li>)}</ul></div>
+}
+
+function Profile({ me }: { me: Me }) {
+  const [name, setName] = useState(me.display_name)
+  const [college, setCollege] = useState(me.college ?? '')
+  const [dms, setDms] = useState(me.dms_open)
+  const [ok, setOk] = useState(false)
+  const a = useAction()
+  return (
+    <form className="panel" onSubmit={(e) => { e.preventDefault(); a.run(async () => (await api()).update('profiles', { id: me.id }, { display_name: name.trim(), college: college.trim() || null, dms_open: dms }), async () => { setOk(true); await refreshMe() }) }}>
+      <h3>Profile</h3>
+      <label htmlFor="pn">Display name</label><input id="pn" value={name} onChange={(e) => { setName(e.target.value); setOk(false) }} maxLength={40} />
+      <label htmlFor="pc">College or course</label><input id="pc" value={college} onChange={(e) => { setCollege(e.target.value); setOk(false) }} maxLength={80} />
+      <label className="check"><input type="checkbox" checked={dms} onChange={(e) => { setDms(e.target.checked); setOk(false) }} /> Allow direct messages</label>
+      <div><button className="btn small" disabled={a.busy || name.trim().length < 2}>Save</button>{ok && <span className="ok-line"> Saved</span>}</div>
+      <ErrorLine msg={a.error} />
+    </form>
+  )
+}
+
+function Apply({ me }: { me: Me }) {
+  const [note, setNote] = useState('')
+  const a = useAction()
+  const app = me.application
+  return (
+    <div className="panel">
+      <h3>Become a developer</h3>
+      {app?.status === 'pending' && <p>Your application is waiting for an admin. <span className="status st-under_review">Pending</span></p>}
+      {app?.status === 'declined' && <p>Your last application was not approved. Keep solving and talk to the admins in chat.</p>}
+      {!app && (
+        <form onSubmit={(e) => { e.preventDefault(); a.run(async () => (await api()).insert('developer_applications', { note: note.trim() }), refreshMe) }}>
+          <p className="muted small">Developers write challenges and adopt ideas from the community. Tell the admins what you would build.</p>
+          <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} aria-label="Why you want to be a developer" placeholder="What would you build, and what have you solved so far?" />
+          <button className="btn small primary" disabled={a.busy || note.trim().length < 10}>Apply</button>
+          <ErrorLine msg={a.error} />
+        </form>
+      )}
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- developer
+function IdeaQueue() {
+  const { data, reload } = useRpc<IdeaRow[]>('list_proposals')
+  const queue = data?.filter((i) => i.status === 'open' || i.status === 'under_review') ?? []
+  return (
+    <>
+      <p className="muted">Open ideas, most upvoted first. Open one to mark it under review, adopt it into a draft, or decline it with a reason.</p>
+      <div className="ideas">
+        {queue.map((p) => (
+          <a key={p.id} href={`#idea-${p.id}`} className="idea">
+            <VoteButton id={p.id} votes={p.votes} voted={p.voted} onDone={reload} />
+            <div className="idea-main"><span className="t">{p.title}</span>
+              <div className="meta"><span className={`tag ${p.side}`}><i />{p.side}</span><span>{p.track}</span><span>by {p.author}</span><span>{p.comments} comments</span></div></div>
+            <StatusPill s={p.status} />
+          </a>
+        ))}
+        {data && queue.length === 0 && <div className="empty">The queue is empty.</div>}
+      </div>
+    </>
+  )
+}
+
+interface Draft { id: number; slug: string; title: string; author: string; author_id: string; status: 'draft' | 'in_review' | 'published' | 'rejected'; content: { summary?: string; credit?: string; scenario?: string }; review_note: string | null; updated_at: string }
+
+function Drafts({ me }: { me: Me }) {
+  const { data, error, reload } = useRpc<Draft[]>('my_drafts')
+  const a = useAction()
+  const admin = atLeast(me, 'admin')
+  const mine = data?.filter((d) => d.author_id === me.id) ?? []
+  const review = admin ? data?.filter((d) => d.status === 'in_review' && d.author_id !== me.id) ?? [] : []
+  const rpc = async (fn: string, args: Record<string, unknown>) => (await api()).rpc(fn, args)
+  return (
+    <>
+      <ErrorLine msg={error || a.error} />
+      {admin && (
+        <>
+          <h3 className="sub" style={{ marginTop: 0 }}>Waiting for your approval</h3>
+          {review.length === 0 ? <p className="muted">Nothing to review.</p> : review.map((d) => (
+            <div key={d.id} className="row-card">
+              <div><b>{d.title}</b> <code>{d.slug}</code><div className="muted small">by {d.author}, {ago(d.updated_at)}</div>{d.content.summary && <p className="small">{d.content.summary}</p>}</div>
+              <PublishControls onPublish={(note) => a.run(() => rpc('review_draft', { p_id: d.id, p_publish: true, p_note: note }), reload)}
+                onReject={(note) => a.run(() => rpc('review_draft', { p_id: d.id, p_publish: false, p_note: note }), reload)} />
+            </div>
+          ))}
+        </>
+      )}
+      <h3 className="sub">Your drafts</h3>
+      {mine.length === 0 ? <div className="empty">No drafts yet. Adopt an idea from the <b>Idea queue</b> to start one.</div> : mine.map((d) => <DraftEditor key={d.id} d={d} onDone={reload} />)}
+      <p className="muted small" style={{ marginTop: 16 }}>Code challenges still ship through the repo (starter, tests and solution files, checked by <code>npm run check</code>). Drafts hold the idea, summary and review status until the in-app editor arrives.</p>
+    </>
+  )
+}
+
+function PublishControls({ onPublish, onReject }: { onPublish: (n: string) => void; onReject: (n: string) => void }) {
+  const [note, setNote] = useState('')
+  return (
+    <div className="pub">
+      <input placeholder="Note to the author (needed to reject)" value={note} onChange={(e) => setNote(e.target.value)} aria-label="Review note" />
+      <button className="btn small go" onClick={() => onPublish(note)}>Publish</button>
+      <button className="btn small" disabled={note.trim().length < 5} onClick={() => onReject(note)}>Send back</button>
+    </div>
+  )
+}
+
+function DraftEditor({ d, onDone }: { d: Draft; onDone: () => void }) {
+  const [title, setTitle] = useState(d.title)
+  const [summary, setSummary] = useState(d.content.summary ?? '')
+  const a = useAction()
+  const editable = d.status === 'draft' || d.status === 'rejected'
+  const b = async () => api()
+  return (
+    <div className="row-card col">
+      <div className="c-h"><code>{d.slug}</code><span className={`status st-${d.status === 'published' ? 'adopted' : d.status === 'rejected' ? 'declined' : d.status === 'in_review' ? 'under_review' : 'open'}`}>{d.status.replace('_', ' ')}</span>
+        {d.content.credit && <span className="muted small">idea by {d.content.credit}</span>}</div>
+      {d.review_note && <div className="note"><b>Reviewer:</b> {d.review_note}</div>}
+      <label>Title<input value={title} onChange={(e) => setTitle(e.target.value)} disabled={!editable} maxLength={120} /></label>
+      <label>Summary<textarea rows={3} value={summary} onChange={(e) => setSummary(e.target.value)} disabled={!editable} /></label>
+      {editable && (
+        <div className="tags">
+          <button className="btn small" disabled={a.busy} onClick={() => a.run(async () => (await b()).update('drafts', { id: d.id }, { title, content: { ...d.content, summary } }), onDone)}>Save</button>
+          <button className="btn small primary" disabled={a.busy} onClick={() => a.run(async () => { await (await b()).update('drafts', { id: d.id }, { title, content: { ...d.content, summary } }); await (await b()).rpc('submit_draft', { p_id: d.id }) }, onDone)}>Send for review</button>
+        </div>
+      )}
+      <ErrorLine msg={a.error} />
+    </div>
+  )
+}
+
+type Stat = { attempts: number; people: number; solvers: number; solve_rate: number; most_failed: string | null; rating: number | null; reviews: number }
+function Stats() {
+  const { data, error } = useRpc<Record<string, Stat>>('challenge_stats')
+  const rows = CHALLENGES.filter((c) => c.live).map((c) => ({ c, s: data?.[c.slug] }))
+  return (
+    <>
+      <ErrorLine msg={error} />
+      <p className="muted">From submissions on this platform. A low solve rate with one test failing most often usually means the lesson or a hint should cover that case.</p>
+      <div style={{ overflowX: 'auto' }}>
+        <table className="list">
+          <thead><tr><th>Challenge</th><th style={{ textAlign: 'right' }}>People</th><th style={{ textAlign: 'right' }}>Solve rate</th><th>Most failed test</th><th style={{ textAlign: 'right' }}>Rating</th></tr></thead>
+          <tbody>
+            {rows.map(({ c, s }) => (
+              <tr key={c.slug}>
+                <td><a className="t" href={`#c-${c.slug}`}>{c.title}</a></td>
+                <td className="num">{s?.people ?? 0}</td>
+                <td className="num"><div className="mini-meter"><span style={{ width: `${s?.solve_rate ?? 0}%` }} /></div>{s ? `${s.solve_rate}%` : 'none'}</td>
+                <td className="small">{s?.most_failed ?? <span className="muted">none</span>}</td>
+                <td className="num">{s?.rating ? `${s.rating} (${s.reviews})` : <span className="muted">none</span>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  )
+}
+
+// ---------------------------------------------------------------- admin
+type Report = { id: number; target_kind: string; target_id: string; reason: string; snapshot: string; status: string; resolution: string | null; created_at: string; reporter: string; target_author: string | null; target_author_id: string | null }
+type Platform = { users: Record<Role, number>; active_today: number; messages_today: number; open_reports: number; drafts_in_review: number; pending_applications: number; open_proposals: number; submissions_14d: { day: string; n: number }[] }
+
+function Moderation() {
+  const [status, setStatus] = useState<'open' | 'resolved'>('open')
+  const { data, error, reload } = useRpc<Report[]>('list_reports', { p_status: status }, [status])
+  const { data: pf, reload: reloadPf } = useRpc<Platform>('platform_stats')
+  const a = useAction()
+  const rpc = async (fn: string, args: Record<string, unknown>) => (await api()).rpc(fn, args)
+  const done = () => { reload(); reloadPf() }
+  return (
+    <>
+      {pf && (
+        <div className="stats four">
+          <div className="stat"><b>{Object.values(pf.users ?? {}).reduce((x, y) => x + y, 0)}</b><span>members</span></div>
+          <div className="stat"><b>{pf.active_today}</b><span>active today</span></div>
+          <div className="stat"><b>{pf.messages_today}</b><span>messages today</span></div>
+          <div className={`stat ${pf.open_reports ? 'alert' : ''}`}><b>{pf.open_reports}</b><span>open reports</span></div>
+        </div>
+      )}
+      <div className="seg" role="group" aria-label="Report status" style={{ marginBottom: 14 }}>
+        <button aria-pressed={status === 'open'} onClick={() => setStatus('open')}>Open</button>
+        <button aria-pressed={status === 'resolved'} onClick={() => setStatus('resolved')}>Resolved</button>
+      </div>
+      <ErrorLine msg={error || a.error} />
+      {data?.length === 0 && <div className="empty">{status === 'open' ? 'No open reports. The community is behaving.' : 'No resolved reports yet.'}</div>}
+      {data?.map((r) => (
+        <div key={r.id} className="row-card col">
+          <div className="c-h"><b>{r.target_kind}</b><span className="muted small">by {r.target_author ?? 'unknown'}, reported by {r.reporter} {ago(r.created_at)}</span></div>
+          <blockquote>{r.snapshot}</blockquote>
+          <p className="small"><b>Reason:</b> {r.reason}</p>
+          {r.status === 'open' ? (
+            <div className="tags">
+              <button className="btn small" disabled={a.busy} onClick={() => a.run(async () => { await rpc('moderate', { p_kind: r.target_kind, p_id: r.target_id, p_hide: true }); await rpc('resolve_report', { p_id: r.id, p_resolution: 'Content hidden' }) }, done)}>Hide it</button>
+              {r.target_author_id && <button className="btn small" disabled={a.busy} onClick={() => a.run(async () => { await rpc('moderate', { p_kind: r.target_kind, p_id: r.target_id, p_hide: true }); await rpc('mute_user', { p_target: r.target_author_id, p_minutes: 1440 }); await rpc('resolve_report', { p_id: r.id, p_resolution: 'Hidden, author muted 24 h' }) }, done)}>Hide and mute 24 h</button>}
+              <button className="btn small" disabled={a.busy} onClick={() => a.run(() => rpc('resolve_report', { p_id: r.id, p_resolution: 'No action needed' }), done)}>Dismiss</button>
+            </div>
+          ) : <p className="muted small">Resolved: {r.resolution}</p>}
+        </div>
+      ))}
+    </>
+  )
+}
+
+type U = { id: string; display_name: string; college: string | null; role: Role; muted_until: string | null; created_at: string; solved: number }
+function People({ me }: { me: Me }) {
+  const [q, setQ] = useState('')
+  const { data, error, reload } = useRpc<U[]>('list_users', { p_query: q }, [q])
+  const { data: apps, reload: reloadApps } = useRpc<{ user_id: string; name: string; college: string | null; note: string; created_at: string }[]>('list_applications')
+  const a = useAction()
+  const sup = me.role === 'super_admin'
+  const rpc = async (fn: string, args: Record<string, unknown>) => (await api()).rpc(fn, args)
+  const options: Role[] = sup ? ['student', 'developer', 'admin', 'super_admin'] : ['student', 'developer']
+  return (
+    <>
+      <h3 className="sub" style={{ marginTop: 0 }}>Developer applications</h3>
+      {apps?.length === 0 && <p className="muted">No pending applications.</p>}
+      {apps?.map((x) => (
+        <div key={x.user_id} className="row-card">
+          <div><b>{x.name}</b> <span className="muted small">{x.college}, {ago(x.created_at)}</span><p className="small" style={{ margin: '4px 0 0' }}>{x.note}</p></div>
+          <div className="tags">
+            <button className="btn small go" onClick={() => a.run(() => rpc('decide_application', { p_user: x.user_id, p_approve: true }), () => { reload(); reloadApps() })}>Approve</button>
+            <button className="btn small" onClick={() => a.run(() => rpc('decide_application', { p_user: x.user_id, p_approve: false }), () => { reload(); reloadApps() })}>Decline</button>
+          </div>
+        </div>
+      ))}
+      <h3 className="sub">Members</h3>
+      <div className="filters" style={{ marginTop: 0 }}><input type="search" placeholder="Search by name or college" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search members" /></div>
+      <ErrorLine msg={error || a.error} />
+      <div style={{ overflowX: 'auto' }}>
+        <table className="list">
+          <thead><tr><th>Name</th><th>Role</th><th style={{ textAlign: 'right' }}>Solved</th><th>Status</th><th><span className="sr">Actions</span></th></tr></thead>
+          <tbody>
+            {data?.map((u) => {
+              const self = u.id === me.id
+              const locked = self || (!sup && RANK[u.role] >= RANK.admin)
+              const muted = u.muted_until && new Date(u.muted_until) > new Date()
+              return (
+                <tr key={u.id}>
+                  <td><b>{u.display_name}</b>{self && <span className="muted"> (you)</span>}<div className="muted small">{u.college}</div></td>
+                  <td>
+                    {locked ? <RoleBadge role={u.role} /> : (
+                      <select value={u.role} aria-label={`Role for ${u.display_name}`} onChange={(e) => a.run(() => rpc('set_user_role', { p_target: u.id, p_role: e.target.value }), reload)}>
+                        {options.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+                      </select>
+                    )}
+                  </td>
+                  <td className="num">{u.solved}</td>
+                  <td className="small">{muted ? `Muted until ${new Date(u.muted_until!).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}` : 'Active'}</td>
+                  <td>{!locked && (muted
+                    ? <button className="link-btn" onClick={() => a.run(() => rpc('mute_user', { p_target: u.id, p_minutes: 0 }), reload)}>Unmute</button>
+                    : <button className="link-btn danger" onClick={() => a.run(() => rpc('mute_user', { p_target: u.id, p_minutes: 1440 }), reload)}>Mute 24 h</button>)}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="muted small" style={{ marginTop: 12 }}>{sup ? 'As super admin you can create and remove admins. Nobody can change their own role, and there is always at least one super admin.' : 'Admins move people between student and developer. Only a super admin can create or remove admins.'}</p>
+    </>
+  )
+}
+
+function Audit({ me }: { me: Me }) {
+  const { data, error } = useRpc<{ id: number; action: string; target: string; detail: Record<string, unknown>; actor: string | null; created_at: string }[]>('list_audit', { p_limit: 200 })
+  return (
+    <>
+      <p className="muted">{me.role === 'super_admin' ? 'Every privileged action on the platform, newest first.' : 'Your own privileged actions. Super admins see everyone\'s.'}</p>
+      <ErrorLine msg={error} />
+      <div style={{ overflowX: 'auto' }}>
+        <table className="list">
+          <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Detail</th></tr></thead>
+          <tbody>
+            {data?.map((l) => (
+              <tr key={l.id}><td className="small" style={{ whiteSpace: 'nowrap' }}>{ago(l.created_at)}</td><td>{l.actor ?? 'system'}</td><td><code>{l.action}</code></td>
+                <td className="small mono">{Object.entries(l.detail ?? {}).filter(([, v]) => v !== null).map(([k, v]) => `${k}: ${typeof v === 'string' ? v : JSON.stringify(v)}`).join(', ')}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {data?.length === 0 && <div className="empty">Nothing logged yet.</div>}
+    </>
+  )
+}
+
+// ---------------------------------------------------------------- super admin
+function Settings() {
+  const { data, reload } = useRpc<Record<string, unknown>>('get_settings')
+  const { data: pf } = useRpc<Platform>('platform_stats')
+  const a = useAction()
+  const [ann, setAnn] = useState<string | null>(null)
+  const set = (k: string, v: unknown) => a.run(async () => (await api()).rpc('set_setting', { p_key: k, p_value: v }), reload)
+  if (!data) return null
+  return (
+    <div className="cols">
+      <div>
+        <div className="setting"><div><b>Chat</b><p className="muted small">Turn off all posting (admins can still post).</p></div>
+          <Toggle on={data.chat_enabled !== false} onChange={(v) => set('chat_enabled', v)} /></div>
+        <div className="setting"><div><b>New sign-ups</b><p className="muted small">Close registration, for example during an exam.</p></div>
+          <Toggle on={data.signups_enabled !== false} onChange={(v) => set('signups_enabled', v)} /></div>
+        <div className="setting"><div><b>Daily challenge</b><p className="muted small">Shown on everyone's Today page.</p></div>
+          <select value={String(data.daily_challenge)} onChange={(e) => set('daily_challenge', e.target.value)} aria-label="Daily challenge">
+            {CHALLENGES.filter((c) => c.live).map((c) => <option key={c.slug} value={c.slug}>{c.title}</option>)}</select></div>
+        <div className="setting col"><b>Announcement banner</b>
+          <input value={ann ?? String(data.announcement ?? '')} onChange={(e) => setAnn(e.target.value)} maxLength={200} placeholder="Shown at the top of every page; leave empty for none" aria-label="Announcement" />
+          <div><button className="btn small" onClick={() => set('announcement', (ann ?? '').trim())}>Save announcement</button></div></div>
+        <ErrorLine msg={a.error} />
+      </div>
+      <div>
+        {pf && (
+          <div className="panel">
+            <h3>Platform</h3>
+            <ul className="kv">
+              {(['student', 'developer', 'admin', 'super_admin'] as Role[]).map((r) => <li key={r}><span>{ROLE_LABEL[r]}s</span><b>{pf.users?.[r] ?? 0}</b></li>)}
+              <li><span>Open ideas</span><b>{pf.open_proposals}</b></li>
+              <li><span>Drafts in review</span><b>{pf.drafts_in_review}</b></li>
+              <li><span>Pending developer applications</span><b>{pf.pending_applications}</b></li>
+              <li><span>Backend</span><b>{MODE === 'demo' ? 'Demo (this browser)' : 'Supabase'}</b></li>
+            </ul>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+const Toggle = ({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) => (
+  <button className={`toggle ${on ? 'on' : ''}`} role="switch" aria-checked={on} onClick={() => onChange(!on)}><span /></button>
+)

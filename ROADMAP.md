@@ -18,29 +18,29 @@ Stack: **Supabase** (free tier) for login, PostgreSQL, row-level security and re
 React app, so the site stays on GitHub Pages with no server to run. Roles are enforced in the database by
 row-level-security policies, never only by hiding buttons. See docs/ROLES.md for the full permission table.
 
-- [ ] **(needs Vijay)** Create a free Supabase project; in repo Settings > Secrets and variables > Actions add variables
-      `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`; enable GitHub and email login in Supabase Auth
-- [ ] Database migration (supabase/migrations): profiles(role), submissions, progress, reviews, proposals,
+- [ ] **(needs Vijay)** Connect Supabase: follow docs/SUPABASE_SETUP.md (create project, run the migration,
+      add two repo variables, make yourself super admin). Until then the site runs in demo mode
+- [x] Database migration (supabase/migrations): profiles(role), submissions, progress, reviews, proposals,
       proposal_votes, comments, channels, channel_members, messages, reports, audit_log + RLS policies for every table;
-      SQL tests proving a student cannot read or change other users' data or raise their own role
-- [ ] Login and sign-up pages (email + GitHub); every new account is a student; role-aware route guard; app works
-      logged-out in demo mode; first login copies localStorage progress to the account
-- [ ] Role management: admins promote students to developer and handle developer applications; super admins
-      create and remove admins; every role change written to audit_log; no one can change their own role
-- [ ] Student dashboard: progress, streak, recommended next challenge, my proposals and their status, unread messages
-- [ ] Challenge reviews: 1-5 rating, difficulty vote and short review after an attempt; average shown on the problem list
-- [ ] Problem proposals board: students post a problem idea (title, scenario, side, track, example), others comment
-      and upvote; status open > under review > adopted (linked to the draft challenge) or declined with a reason
-- [ ] Live chat: a discussion channel per challenge, a study room per track, and direct messages; realtime via
+      SQL tests proving a student cannot read or change other users' data or raise their own role (2026-12-04)
+- [x] Login and sign-up pages (email + GitHub); every new account is a student; role-aware route guard; app works
+      logged-out in demo mode; first login copies localStorage progress to the account (2026-12-04)
+- [x] Role management: admins promote students to developer and handle developer applications; super admins
+      create and remove admins; every role change written to audit_log; no one can change their own role (2026-12-04)
+- [x] Student dashboard: progress, streak, recommended next challenge, my proposals and their status, unread messages (2026-12-04)
+- [x] Challenge reviews: 1-5 rating, difficulty vote and short review after an attempt; average shown on the problem list (2026-12-04)
+- [x] Problem proposals board: students post a problem idea (title, scenario, side, track, example), others comment
+      and upvote; status open > under review > adopted (linked to the draft challenge) or declined with a reason (2026-12-04)
+- [x] Live chat: a discussion channel per challenge, a study room per track, and direct messages; realtime via
       Supabase Realtime; spoiler guard hides code in a challenge channel from users who have not solved it;
-      report button, rate limit, profanity filter
-- [ ] Developer dashboard: proposal queue sorted by votes with "adopt into draft"; my challenges (draft, in review,
-      published); per-challenge stats (attempts, solve rate, most-failed test, ratings and reviews)
-- [ ] Admin dashboard: moderation queue (reported messages, comments, reviews) with hide / warn / mute; drafts
-      waiting for approval to publish; user list with search and role changes; daily active users and submissions
-- [ ] Super admin dashboard: manage admins, full audit log, platform settings (daily challenge, sign-ups on/off,
-      chat on/off), system health
-- [ ] Challenges stored in the database, edited in the developer dashboard; `npm run check` style validation runs
+      report button, rate limit, profanity filter (2026-12-04)
+- [x] Developer dashboard: proposal queue sorted by votes with "adopt into draft"; my challenges (draft, in review,
+      published); per-challenge stats (attempts, solve rate, most-failed test, ratings and reviews) (2026-12-04)
+- [x] Admin dashboard: moderation queue (reported messages, comments, reviews) with hide / warn / mute; drafts
+      waiting for approval to publish; user list with search and role changes; daily active users and submissions (2026-12-04)
+- [x] Super admin dashboard: manage admins, full audit log, platform settings (daily challenge, sign-ups on/off,
+      chat on/off), system health (2026-12-04)
+- [ ] In-app challenge editor: drafts hold full lesson, hints and tests, edited in the developer dashboard; `npm run check` style validation runs
       before an admin can publish
 
 ## Phase 3: more content (2 challenges per run, each with lesson, diagram, hints, flip side, industry, editorial)

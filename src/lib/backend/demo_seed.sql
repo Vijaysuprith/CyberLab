@@ -1,0 +1,89 @@
+-- Sample community for demo mode only (runs in the browser's own database).
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-4000-8000-000000000001', 'vijay@demo.local', '{"display_name":"Vijay"}'),
+  ('00000000-0000-4000-8000-000000000002', 'meera@demo.local', '{"display_name":"Meera"}'),
+  ('00000000-0000-4000-8000-000000000003', 'rahul@demo.local', '{"display_name":"Rahul"}'),
+  ('00000000-0000-4000-8000-000000000004', 'asha@demo.local', '{"display_name":"Asha"}'),
+  ('00000000-0000-4000-8000-000000000005', 'kiran@demo.local', '{"display_name":"Kiran"}'),
+  ('00000000-0000-4000-8000-000000000006', 'priya@demo.local', '{"display_name":"Priya"}');
+
+update public.profiles set role = 'super_admin', college = 'M.Tech, Bengaluru' where id = '00000000-0000-4000-8000-000000000001';
+update public.profiles set role = 'admin', college = 'Community team' where id = '00000000-0000-4000-8000-000000000002';
+update public.profiles set role = 'developer', college = 'Content team' where id = '00000000-0000-4000-8000-000000000003';
+update public.profiles set college = 'B.Tech CSE, 3rd year' where id = '00000000-0000-4000-8000-000000000004';
+update public.profiles set college = 'MCA, 1st year' where id = '00000000-0000-4000-8000-000000000005';
+update public.profiles set college = 'B.E. ISE, 4th year' where id = '00000000-0000-4000-8000-000000000006';
+
+insert into public.submissions (user_id, slug, passed, total, failed, created_at) values
+  ('00000000-0000-4000-8000-000000000004', 'salted-passwords', 2, 8, '{"Same password gives different hashes","Uses at least 100,000 iterations"}', now() - interval '3 days'),
+  ('00000000-0000-4000-8000-000000000004', 'salted-passwords', 8, 8, '{}', now() - interval '3 days'),
+  ('00000000-0000-4000-8000-000000000005', 'salted-passwords', 5, 8, '{"Compares in constant time"}', now() - interval '2 days'),
+  ('00000000-0000-4000-8000-000000000005', 'brute-force-detector', 4, 9, '{"Slow failures outside the window are not flagged","Several attackers, returned sorted"}', now() - interval '1 day'),
+  ('00000000-0000-4000-8000-000000000006', 'brute-force-detector', 9, 9, '{}', now() - interval '20 hours'),
+  ('00000000-0000-4000-8000-000000000006', 'sqli-login-bypass', 1, 1, '{}', now() - interval '5 hours'),
+  ('00000000-0000-4000-8000-000000000004', 'fix-sql-injection', 5, 7, '{"Handles a real apostrophe in a name"}', now() - interval '2 hours');
+insert into public.progress (user_id, slug, solved_at) values
+  ('00000000-0000-4000-8000-000000000004', 'salted-passwords', now() - interval '3 days'),
+  ('00000000-0000-4000-8000-000000000006', 'brute-force-detector', now() - interval '20 hours'),
+  ('00000000-0000-4000-8000-000000000006', 'sqli-login-bypass', now() - interval '5 hours');
+
+insert into public.reviews (user_id, slug, rating, difficulty, body, created_at) values
+  ('00000000-0000-4000-8000-000000000004', 'salted-passwords', 5, 'about right', 'The diagram finally made salting click for me. The constant-time hint was a nice touch.', now() - interval '3 days'),
+  ('00000000-0000-4000-8000-000000000005', 'salted-passwords', 4, 'too hard', 'Good, but I did not know hmac.compare_digest existed. Maybe mention it in the lesson.', now() - interval '2 days'),
+  ('00000000-0000-4000-8000-000000000006', 'brute-force-detector', 5, 'about right', 'Sliding window with a deque is such a useful pattern. Loved the hidden test for slow attacks.', now() - interval '19 hours');
+
+insert into public.proposals (author_id, title, body, side, track, example, status, decision_note, created_at) values
+  ('00000000-0000-4000-8000-000000000004', 'Find the phishing email in an inbox export',
+   'Give us 20 emails (headers + body) and ask which one is phishing and why: SPF/DKIM results, look-alike domains, urgent tone. Then write a small scorer in Python.',
+   'defence', 'Detection & logs', E'Return-Path: billing@paypa1-support.com\nAuthentication-Results: spf=fail', 'open', null, now() - interval '2 days'),
+  ('00000000-0000-4000-8000-000000000006', 'Crack a weak Wi-Fi handshake capture (offline)',
+   'A provided WPA2 handshake file from a lab router with a weak password. Students run a small wordlist attack in Python on the capture and learn why long passphrases matter.',
+   'attack', 'Networking basics', '', 'under_review', null, now() - interval '1 day'),
+  ('00000000-0000-4000-8000-000000000005', 'Timeline of a ransomware infection from Windows event logs',
+   'Give students exported event logs (4624, 4688, 7045) and have them rebuild the order: first login, tool dropped, service installed, encryption started.',
+   'forensics', 'Forensics', E'4624 logon type 10 from 203.0.113.50 at 02:14', 'open', null, now() - interval '6 hours'),
+  ('00000000-0000-4000-8000-000000000005', 'Hack my college website',
+   'Can we get a challenge where we try attacks on real college sites to see if they are vulnerable?',
+   'attack', 'Web security', '', 'declined',
+   'We only practise on systems we own or are authorised to test. Try the lab challenges instead; they recreate the same bugs safely.', now() - interval '3 days');
+insert into public.proposal_votes (proposal_id, user_id)
+  select p.id, u.id from public.proposals p, (values ('00000000-0000-4000-8000-000000000005'::uuid), ('00000000-0000-4000-8000-000000000006'::uuid), ('00000000-0000-4000-8000-000000000003'::uuid)) u(id)
+  where p.title like 'Find the phishing%';
+insert into public.proposal_votes (proposal_id, user_id)
+  select p.id, '00000000-0000-4000-8000-000000000004' from public.proposals p where p.title like 'Timeline%';
+insert into public.comments (author_id, target_kind, target_id, body, created_at)
+  select '00000000-0000-4000-8000-000000000006', 'proposal', p.id::text, 'Yes! Could it also cover reading Received: headers bottom to top?', now() - interval '1 day'
+  from public.proposals p where p.title like 'Find the phishing%';
+insert into public.comments (author_id, target_kind, target_id, body, created_at)
+  select '00000000-0000-4000-8000-000000000003', 'proposal', p.id::text, 'Good one. I can build this as an Investigate challenge with a header viewer. Will pick it up after the port-scan detector.', now() - interval '20 hours'
+  from public.proposals p where p.title like 'Find the phishing%';
+
+insert into public.developer_applications (user_id, note, created_at) values
+  ('00000000-0000-4000-8000-000000000006', 'I have solved every live challenge and I write Python detection scripts in my internship. I would like to build forensics labs.', now() - interval '4 hours');
+
+insert into public.drafts (slug, title, author_id, status, content, updated_at) values
+  ('port-scan-detector', 'Flag a port scan in firewall logs', '00000000-0000-4000-8000-000000000003', 'in_review',
+   '{"summary":"Read firewall deny logs and flag sources that touch 20 or more ports within 10 seconds.","side":"defence","track":"Networking basics"}', now() - interval '3 hours');
+
+-- chat
+insert into public.channels (kind, key, title) values ('challenge', 'challenge:salted-passwords', 'Store passwords with salted PBKDF2');
+insert into public.messages (channel_id, author_id, body, created_at)
+  select c.id, m.a::uuid, m.b, now() - (m.t || ' minutes')::interval from public.channels c,
+  (values ('00000000-0000-4000-8000-000000000005', 'Why does my verify_password fail the "hash made by another server" test?', '95'),
+          ('00000000-0000-4000-8000-000000000004', 'Read the iterations from the stored string instead of using your ITERATIONS constant.', '90'),
+          ('00000000-0000-4000-8000-000000000004', E'Here is how I split it:\n```python\nalgo, iterations, salt_hex, hash_hex = stored.split("$")\n```', '89'),
+          ('00000000-0000-4000-8000-000000000005', 'Ahh that was it, thanks!', '80')) m(a, b, t)
+  where c.key = 'challenge:salted-passwords';
+insert into public.messages (channel_id, author_id, body, created_at)
+  select c.id, m.a::uuid, m.b, now() - (m.t || ' minutes')::interval from public.channels c,
+  (values ('00000000-0000-4000-8000-000000000006', 'Anyone preparing for the forensics track? Looking for a study partner this week.', '300'),
+          ('00000000-0000-4000-8000-000000000003', 'Tip: the DNS exfil challenge is much easier if you group by destination first.', '240'),
+          ('00000000-0000-4000-8000-000000000005', 'This site is useless, the admins are idiots', '30')) m(a, b, t)
+  where c.key = 'track:general';
+insert into public.reports (reporter, target_kind, target_id, reason)
+  select '00000000-0000-4000-8000-000000000006', 'message', m.id::text, 'Insulting the admins'
+  from public.messages m where m.body like 'This site is useless%';
+
+insert into public.audit_log (actor, action, target, detail, created_at) values
+  ('00000000-0000-4000-8000-000000000001', 'role.change', '00000000-0000-4000-8000-000000000002', '{"from":"student","to":"admin"}', now() - interval '5 days'),
+  ('00000000-0000-4000-8000-000000000002', 'role.change', '00000000-0000-4000-8000-000000000003', '{"from":"student","to":"developer"}', now() - interval '4 days');

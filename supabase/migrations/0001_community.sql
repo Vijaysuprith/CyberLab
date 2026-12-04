@@ -470,6 +470,13 @@ create function public.list_audit(p_limit int default 100) returns jsonb languag
   from (select * from audit_log order by id desc limit p_limit) l left join profiles p on p.id = l.actor
 $$;
 
+create function public.find_people(p_query text) returns jsonb language sql stable set search_path = public as $$
+  select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'display_name', p.display_name, 'college', p.college, 'role', p.role)
+    order by p.display_name), '[]')
+  from (select * from profiles where id <> auth.uid() and char_length(p_query) >= 2
+        and (display_name ilike '%' || p_query || '%' or college ilike '%' || p_query || '%') limit 20) p
+$$;
+
 -- ---------------------------------------------------------------- reads that need elevated access
 create function public.list_users(p_query text default '') returns jsonb
 language plpgsql stable security definer set search_path = public as $$

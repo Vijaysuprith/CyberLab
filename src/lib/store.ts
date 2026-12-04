@@ -6,6 +6,7 @@ export interface Progress {
   hints: Record<string, number>
   drafts: Record<string, string>
   days: string[] // local dates (YYYY-MM-DD) with at least one solve
+  owner?: string | null // account this progress belongs to; null = made while signed out
 }
 
 const KEY = 'cybercode.progress.v1'
@@ -55,6 +56,20 @@ export const progress = {
     try { localStorage.setItem(KEY, JSON.stringify(state)) } catch { /* ignore */ }
   },
   reset() { save(empty) },
+  /** Ties local progress to an account. Returns slugs solved while signed out that the account lacks. */
+  adopt(owner: string, serverSolved: string[]): string[] {
+    const d = today()
+    const fromServer = Object.fromEntries(serverSolved.map((s) => [s, state.solved[s] ?? { at: d, hints: 0 }]))
+    if (state.owner && state.owner !== owner) {
+      // a different account used this browser before: start from this account's own record
+      save({ ...empty, solved: fromServer, days: serverSolved.length ? [d] : [], owner })
+      return []
+    }
+    const anon = state.owner ? [] : Object.keys(state.solved).filter((s) => !serverSolved.includes(s))
+    save({ ...state, solved: { ...state.solved, ...fromServer }, owner })
+    return anon
+  },
+  forget() { save(empty) },
 }
 
 export const useProgress = () => useSyncExternalStore(progress.subscribe, progress.get)

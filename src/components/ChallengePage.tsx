@@ -6,8 +6,12 @@ import { ChTags, Lock } from './ui'
 import CodeWorkspace, { FILES } from './CodeWorkspace'
 import LabWorkspace from './LabWorkspace'
 import Investigate from './Investigate'
+import { ReviewsTab } from './community/Reviews'
+import { openChallengeChat } from './community/Chat'
+import { useSession } from '../lib/backend'
+import { go } from '../lib/route'
 
-type Tab = 'learn' | 'task' | 'hints' | 'flip' | 'industry' | 'editorial'
+type Tab = 'learn' | 'task' | 'hints' | 'flip' | 'industry' | 'editorial' | 'reviews'
 const TABS: [Tab, string][] = [
   ['learn', 'Learn'],
   ['task', 'Task'],
@@ -15,12 +19,15 @@ const TABS: [Tab, string][] = [
   ['flip', 'Flip side'],
   ['industry', 'In industry'],
   ['editorial', 'Editorial'],
+  ['reviews', 'Reviews'],
 ]
 
 export default function ChallengePage({ c }: { c: Challenge }) {
   const [tab, setTab] = useState<Tab>('learn')
   const p = useProgress()
   const solved = !!p.solved[c.slug]
+  const session = useSession()
+  const discuss = () => (session.me ? openChallengeChat(c.slug, c.title) : go('login'))
 
   if (!c.live) {
     return (
@@ -37,7 +44,7 @@ export default function ChallengePage({ c }: { c: Challenge }) {
       <div className="ch-head">
         <a className="back" href="#problems">Problems</a>
         <h1>{c.title}</h1>
-        <ChTags c={c} />
+        <div className="head-row"><ChTags c={c} /><button className="btn small" onClick={discuss}>Discuss with others</button></div>
       </div>
       <div className="bench">
         <section className="learn" aria-label="Lesson">
@@ -95,6 +102,7 @@ export default function ChallengePage({ c }: { c: Challenge }) {
                 <div className="refs">{c.industry.refs.map((r) => <a key={r.url} href={r.url} target="_blank" rel="noreferrer">{r.label}</a>)}</div>
               </>
             )}
+            {tab === 'reviews' && <ReviewsTab slug={c.slug} />}
             {tab === 'editorial' &&
               (solved ? (
                 <>

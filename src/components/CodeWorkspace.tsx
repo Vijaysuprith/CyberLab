@@ -8,6 +8,7 @@ import type { Challenge } from '../content/challenges'
 import { runPython, runtime, type RunResult } from '../lib/python'
 import { earned, progress, useProgress } from '../lib/store'
 import { Check, copy } from './ui'
+import { recordAttempt } from '../lib/sync'
 
 export const FILES = import.meta.glob('../content/*/*.py', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 
@@ -54,7 +55,11 @@ export default function CodeWorkspace({ c, onSolved }: { c: Challenge; onSolved:
     const r = await runPython(code, tests, mode === 'submit')
     setRes({ ...r, mode })
     setBusy('')
-    if (mode === 'submit' && !r.error && r.results.length && r.results.every((x) => x.ok)) progress.solve(c.slug)
+    if (mode === 'submit') {
+      const ok = r.results.filter((x) => x.ok).length
+      recordAttempt(c.slug, r.error ? 0 : ok, Math.max(r.results.length, 1), r.results.filter((x) => !x.ok).map((x) => x.name))
+      if (!r.error && r.results.length && r.results.every((x) => x.ok)) progress.solve(c.slug)
+    }
   }
 
   const passed = res?.results.filter((x) => x.ok).length ?? 0

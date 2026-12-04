@@ -4,6 +4,7 @@ import { CONN, EXFIL_QUESTIONS, type Conn } from '../content/extras'
 import { progress, useProgress } from '../lib/store'
 import { Check, fmtBytes } from './ui'
 import { Win } from './CodeWorkspace'
+import { recordAttempt } from '../lib/sync'
 
 type Key = keyof Conn
 const COLS: [Key, string, boolean][] = [
@@ -44,6 +45,7 @@ export default function Investigate({ c, onSolved }: { c: Challenge; onSolved: (
   const check = () => {
     const res = EXFIL_QUESTIONS.map((q, i) => q.check(answers[i]))
     setChecked(res)
+    recordAttempt(c.slug, res.filter(Boolean).length, res.length, EXFIL_QUESTIONS.filter((_, i) => !res[i]).map((q) => q.q))
     if (res.every(Boolean)) progress.solve(c.slug)
   }
 

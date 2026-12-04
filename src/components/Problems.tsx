@@ -3,9 +3,11 @@ import { CHALLENGES, KINDS, SIDES, TRACKS, type Kind, type Side } from '../conte
 import { go } from '../lib/route'
 import { useProgress } from '../lib/store'
 import { Check, SideTag } from './ui'
+import { Stars, useRatings } from './community/Reviews'
 
 export default function Problems() {
   const p = useProgress()
+  const ratings = useRatings()
   const [q, setQ] = useState('')
   const [side, setSide] = useState<Side | 'all'>('all')
   const [kind, setKind] = useState<Kind | 'all'>('all')
@@ -62,6 +64,7 @@ export default function Problems() {
               <th className="hide-s">Type</th>
               <th className="hide-s">Track</th>
               <th>Level</th>
+              <th className="hide-s">Rating</th>
               <th style={{ textAlign: 'right' }}>Points</th>
             </tr>
           </thead>
@@ -77,6 +80,7 @@ export default function Problems() {
                 <td className="hide-s">{KINDS[c.kind]}</td>
                 <td className="hide-s">{c.track}</td>
                 <td className={`lvl-${c.level}`} style={{ fontWeight: 600 }}>{c.level}</td>
+                <td className="hide-s">{ratings[c.slug] ? <span className="rate"><Stars n={ratings[c.slug].avg} size={13} /> <span className="muted small">{ratings[c.slug].avg} ({ratings[c.slug].n})</span></span> : <span className="muted small">none yet</span>}</td>
                 <td className="num">{c.points}</td>
               </tr>
             ))}

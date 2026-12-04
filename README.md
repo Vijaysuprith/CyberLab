@@ -2,11 +2,17 @@
 
 A LeetCode-style platform for cybersecurity: learn the concept, then code the defence, patch vulnerable code, attack a sandboxed lab, or investigate evidence. Auto-graded.
 
-This is the **frontend prototype** (Phase 1 of the build plan). It runs entirely in the browser:
+What's in it:
 
-- Python challenges run in a Web Worker with Pyodide (CPython in WebAssembly), with a 15 s time limit.
-- The SQL-injection lab runs a small SQLite-style engine in the page (`src/lib/minisql.ts`).
-- Progress is saved in `localStorage`.
+- **Challenges:** Python challenges judged in a Web Worker with Pyodide (15 s limit); a SQL-injection lab
+  backed by a small SQLite-style engine (`src/lib/minisql.ts`); a network-log forensics investigation.
+- **Accounts and roles:** student, developer, admin and super admin, each with its own dashboard
+  (docs/ROLES.md). Permissions are enforced in Postgres with row-level security.
+- **Community:** live chat (study rooms, challenge channels with a spoiler guard, direct messages), challenge
+  reviews, and a problem-ideas board that developers adopt into draft challenges.
+- **Two modes:** with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` set, real accounts on Supabase
+  (docs/SUPABASE_SETUP.md). Without them, **demo mode**: the same migration runs in PGlite inside the
+  browser with sample accounts for every role.
 
 ## Run it
 
@@ -15,6 +21,8 @@ npm install
 npm run dev        # http://localhost:5173
 npm run build      # static site in dist/
 npm run typecheck
+npm run check      # every challenge: solution passes, starter fails
+npm run test:db    # 49 database permission tests in PGlite
 ```
 
 ## Structure
@@ -28,11 +36,14 @@ src/
     <slug>/tests.py          tests; __t(name, fn, hidden=True) marks hidden ones
     <slug>/solution.py       reference solution (shown after solving)
   lib/
+    backend/                 one data API: demo.ts (PGlite in the browser) or live.ts (Supabase)
     harness.py               runs student code, then tests, returns JSON
     python.ts                Pyodide worker + timeout (swap for the API judge later)
     minisql.ts               lab target's SQL engine
     store.ts                 progress, streaks, points
   components/                Home, Problems, ChallengePage, workspaces, diagrams
+  components/community/      login, dashboards, ideas board, chat, reviews
+supabase/migrations/         the database: tables, row-level security, role-checked functions
 ```
 
 ## Add a code challenge
@@ -41,8 +52,8 @@ src/
 2. Add an entry to `CHALLENGES` in `challenges.ts` with the same slug and `kind: 'code'` or `'patch'`.
 3. Check that the solution passes and the starter fails before shipping.
 
-## Next (Phase 2)
+## Next
 
-Replace `runPython` in `src/lib/python.ts` with a call to the FastAPI judge, which runs code in a no-network container; move progress to PostgreSQL behind login.
+See ROADMAP.md. The daily build task works through it one item at a time.
 
 Practise attacks only on lab targets and systems you are authorised to test.

@@ -95,6 +95,7 @@ ok('developers can see code to help', (await call(DEV, 'list_messages', ch)).mes
 await call(S2, 'record_submission', `'salted-passwords', 8, 8`)
 ok('code appears once you solve it', (await call(S2, 'list_messages', ch)).messages.length === 2)
 
+ok('students can find each other by name', (await call(S1, 'find_people', "'kir'"))[0]?.display_name === 'Kiran')
 const dm = (await call(S1, 'open_dm', `'${S2}'`)).id
 await as(S1, `insert into public.messages (channel_id, body) values ($1, 'hey, want to pair on the lab?')`, [dm])
 ok('both people see the DM', (await call(S2, 'list_messages', dm)).messages.length === 1)

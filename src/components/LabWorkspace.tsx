@@ -3,6 +3,7 @@ import type { Challenge } from '../content/challenges'
 import { SqlError, tokenize, where, type Row } from '../lib/minisql'
 import { progress, useProgress } from '../lib/store'
 import { Win } from './CodeWorkspace'
+import { recordAttempt } from '../lib/sync'
 
 const rand = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('')
 const FLAG = `CC{sqli_${rand()}}`
@@ -69,8 +70,8 @@ export default function LabWorkspace({ c, onSolved }: { c: Challenge; onSolved: 
 
   const submitFlag = (e: FormEvent) => {
     e.preventDefault()
-    if (flag.trim() === FLAG) { progress.solve(c.slug); setFlagMsg('') }
-    else setFlagMsg('That is not the flag for this lab. Flags look like CC{...} and are shown on the admin dashboard.')
+    if (flag.trim() === FLAG) { progress.solve(c.slug); recordAttempt(c.slug, 1, 1); setFlagMsg('') }
+    else { recordAttempt(c.slug, 0, 1, ['Wrong flag']); setFlagMsg('That is not the flag for this lab. Flags look like CC{...} and are shown on the admin dashboard.') }
   }
 
   return (
@@ -81,7 +82,7 @@ export default function LabWorkspace({ c, onSolved }: { c: Challenge; onSolved: 
         <div className="site">
           {resp?.code === 200 ? (
             resp.user === 'admin' ? (
-              <div className="dash">
+              <div className="lab-dash">
                 <h3>Admin dashboard</h3>
                 <p style={{ margin: '6px 0' }}>Signed in as <b>admin</b>. 3 users, 0 pending reviews.</p>
                 <div>Deployment secret: <span className="flag">{FLAG}</span></div>
