@@ -13,6 +13,7 @@ import { AccountChip, DemoBanner, LoginPage } from './components/community/Auth'
 import { IdeaPage, IdeasPage, NewIdeaPage } from './components/community/Ideas'
 import { ChatPage } from './components/community/Chat'
 import { DashboardPage } from './components/community/Dashboard'
+import { LeaderboardPage, ProfilePage } from './components/community/Profile'
 import { useRpc } from './components/community/shared'
 
 const NAV = [
@@ -20,6 +21,7 @@ const NAV = [
   ['problems', 'Problems'],
   ['ideas', 'Ideas'],
   ['chat', 'Chat'],
+  ['leaderboard', 'Leaderboard'],
   ['tracks', 'Tracks'],
   ['pulse', 'Industry Pulse'],
 ]
@@ -55,6 +57,8 @@ export default function App() {
   else if (route === 'new-idea') view = <NewIdeaPage />
   else if (route.startsWith('idea-') && num('idea-')) view = <IdeaPage key={route} id={num('idea-')!} />
   else if (route === 'chat' || route.startsWith('chat-')) view = <ChatPage id={num('chat-')} />
+  else if (route === 'leaderboard') view = <LeaderboardPage />
+  else if (/^u-[0-9a-f-]{36}$/.test(route)) view = <ProfilePage key={route} id={route.slice(2)} />
   else view = <Home />
 
   return (

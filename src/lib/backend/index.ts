@@ -30,7 +30,7 @@ export interface Backend {
   notify(channelId: number): void
   signIn(email: string, password: string): Promise<void>
   signUp(email: string, password: string, name: string): Promise<'signed-in' | 'check-email'>
-  signInWithGitHub(): Promise<void>
+  signInWith(provider: 'google' | 'github'): Promise<void>
   signOut(): Promise<void>
   // demo only
   demoAccounts?(): Promise<{ id: string; display_name: string; role: Role; college: string | null }[]>

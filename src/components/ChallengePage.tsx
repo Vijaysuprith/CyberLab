@@ -7,11 +7,12 @@ import CodeWorkspace, { FILES } from './CodeWorkspace'
 import LabWorkspace from './LabWorkspace'
 import Investigate from './Investigate'
 import { ReviewsTab } from './community/Reviews'
+import { SolutionsTab } from './community/Solutions'
 import { openChallengeChat } from './community/Chat'
 import { useSession } from '../lib/backend'
 import { go } from '../lib/route'
 
-type Tab = 'learn' | 'task' | 'hints' | 'flip' | 'industry' | 'editorial' | 'reviews'
+type Tab = 'learn' | 'task' | 'hints' | 'flip' | 'industry' | 'editorial' | 'solutions' | 'reviews'
 const TABS: [Tab, string][] = [
   ['learn', 'Learn'],
   ['task', 'Task'],
@@ -19,6 +20,7 @@ const TABS: [Tab, string][] = [
   ['flip', 'Flip side'],
   ['industry', 'In industry'],
   ['editorial', 'Editorial'],
+  ['solutions', 'Solutions'],
   ['reviews', 'Reviews'],
 ]
 
@@ -103,6 +105,7 @@ export default function ChallengePage({ c }: { c: Challenge }) {
               </>
             )}
             {tab === 'reviews' && <ReviewsTab slug={c.slug} />}
+            {tab === 'solutions' && <SolutionsTab slug={c.slug} solvedLocally={solved} />}
             {tab === 'editorial' &&
               (solved ? (
                 <>

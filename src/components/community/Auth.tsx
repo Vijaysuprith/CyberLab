@@ -81,23 +81,35 @@ function LiveForm() {
     })
   }
   return (
-    <form className="card-form narrow" onSubmit={submit}>
-      <div className="seg" role="group" aria-label="Sign in or sign up">
-        <button type="button" aria-pressed={mode === 'in'} onClick={() => setMode('in')}>Sign in</button>
-        <button type="button" aria-pressed={mode === 'up'} onClick={() => setMode('up')}>Create account</button>
-      </div>
-      {mode === 'up' && (<><label htmlFor="nm">Display name</label><input id="nm" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoComplete="nickname" /></>)}
-      <label htmlFor="em">Email</label>
-      <input id="em" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-      <label htmlFor="pw">Password</label>
-      <input id="pw" type="password" value={pw} onChange={(e) => setPw(e.target.value)} minLength={8} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} />
-      <button className="btn primary" disabled={a.busy || !email || pw.length < 8 || (mode === 'up' && name.trim().length < 2)}>
-        {mode === 'in' ? 'Sign in' : 'Create account'}
+    <div className="card-form narrow">
+      <button type="button" className="btn oauth" onClick={() => a.run(async () => (await api()).signInWith('google'))}>
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.2-.1-2.3-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.2-.1-2.3-.4-3.5z"/></svg>
+        Continue with Google
       </button>
-      <button type="button" className="btn" onClick={() => a.run(async () => (await api()).signInWithGitHub())}>Continue with GitHub</button>
+      <button type="button" className="btn oauth" onClick={() => a.run(async () => (await api()).signInWith('github'))}>
+        <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.6 0 0 3.6 0 8c0 3.5 2.3 6.5 5.5 7.6.4.1.5-.2.5-.4v-1.4c-2.2.5-2.7-1-2.7-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.2.8 1.2.8.7 1.3 1.9.9 2.4.7.1-.5.3-.9.5-1.1-1.8-.2-3.6-.9-3.6-4 0-.9.3-1.6.8-2.1-.1-.2-.4-1 .1-2.1 0 0 .7-.2 2.2.8.6-.2 1.3-.3 2-.3s1.4.1 2 .3c1.5-1 2.2-.8 2.2-.8.4 1.1.2 1.9.1 2.1.5.6.8 1.3.8 2.1 0 3.1-1.9 3.7-3.6 3.9.3.3.5.8.5 1.5v2.2c0 .2.1.5.6.4C13.7 14.5 16 11.5 16 8c0-4.4-3.6-8-8-8z"/></svg>
+        Continue with GitHub
+      </button>
+      <div className="or"><span>or use email</span></div>
+      <form onSubmit={submit} className="email-form">
+        <div className="seg" role="group" aria-label="Sign in or sign up">
+          <button type="button" aria-pressed={mode === 'in'} onClick={() => setMode('in')}>Sign in</button>
+          <button type="button" aria-pressed={mode === 'up'} onClick={() => setMode('up')}>Create account</button>
+        </div>
+        {mode === 'up' && (<><label htmlFor="nm">Display name</label><input id="nm" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoComplete="nickname" /></>)}
+        <label htmlFor="em">Email</label>
+        <input id="em" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+        <label htmlFor="pw">Password</label>
+        <input id="pw" type="password" value={pw} onChange={(e) => setPw(e.target.value)} minLength={8} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} />
+        {mode === 'up' && <span className="hint-line">At least 8 characters. We email you a link to confirm the address.</span>}
+        <button className="btn primary" disabled={a.busy || !email || pw.length < 8 || (mode === 'up' && name.trim().length < 2)}>
+          {mode === 'in' ? 'Sign in' : 'Create account'}
+        </button>
+      </form>
       {note && <p className="ok-line">{note}</p>}
       <ErrorLine msg={a.error} />
-    </form>
+      <p className="muted small">By joining you agree to practise attacks only in CyberCode's labs and on systems you are allowed to test.</p>
+    </div>
   )
 }
 
@@ -114,6 +126,7 @@ export function AccountChip() {
       {open && (
         <div className="menu" onClick={() => setOpen(false)}>
           <div className="menu-h"><b>{s.me.display_name}</b><RoleBadge role={s.me.role} /></div>
+          <a href={`#u-${s.me.id}`}>My profile</a>
           <a href="#dashboard">Dashboard</a>
           <a href="#chat">Messages</a>
           {MODE === 'demo' && <a href="#login">Switch demo account</a>}

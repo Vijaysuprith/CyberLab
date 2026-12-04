@@ -39,8 +39,8 @@ export function createLive(url: string, key: string): Backend {
       fail(error)
       return data.session ? 'signed-in' : 'check-email'
     },
-    async signInWithGitHub() {
-      fail((await sb.auth.signInWithOAuth({ provider: 'github', options: { redirectTo: location.origin + location.pathname } })).error)
+    async signInWith(provider) {
+      fail((await sb.auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + location.pathname } })).error)
     },
     async signOut() { await sb.auth.signOut() },
   }

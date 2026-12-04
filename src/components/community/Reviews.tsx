@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api, atLeast, useSession } from '../../lib/backend'
-import { ago, ErrorLine, ReportButton, RoleBadge, useAction, useRpc } from './shared'
+import { ago, ErrorLine, ReportButton, RoleBadge, useAction, useRpc, UserLink } from './shared'
 import { ModerateBtn } from './Ideas'
 
 type Review = { user_id: string; name: string; role: 'student'; rating: number; difficulty: string; body: string; hidden: boolean; created_at: string }
@@ -48,7 +48,7 @@ export function ReviewsTab({ slug }: { slug: string }) {
       <ErrorLine msg={error} />
       {list.map((r) => (
         <div key={r.user_id} className={`comment ${r.hidden ? 'is-hidden' : ''}`}>
-          <div className="c-h"><b>{r.name}</b><RoleBadge role={r.role} /><Stars n={r.rating} /><span className="muted small">{r.difficulty}, {ago(r.created_at)}</span>{r.hidden && <span className="status st-declined">Hidden</span>}</div>
+          <div className="c-h"><b><UserLink id={r.user_id} name={r.name} /></b><RoleBadge role={r.role} /><Stars n={r.rating} /><span className="muted small">{r.difficulty}, {ago(r.created_at)}</span>{r.hidden && <span className="status st-declined">Hidden</span>}</div>
           {r.body && <p style={{ margin: 0 }}>{r.body}</p>}
           <div className="row-actions">
             {r.user_id !== s.me!.id && <ReportButton kind="review" id={`${r.user_id}/${slug}`} />}

@@ -59,7 +59,7 @@ export function MembersOnly({ children, what }: { children: ReactNode; what: str
   return <>{children}</>
 }
 
-export function ReportButton({ kind, id, label = 'Report' }: { kind: 'message' | 'comment' | 'review' | 'proposal'; id: string; label?: string }) {
+export function ReportButton({ kind, id, label = 'Report' }: { kind: 'message' | 'comment' | 'review' | 'proposal' | 'solution'; id: string; label?: string }) {
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
   const [sent, setSent] = useState(false)
@@ -81,3 +81,8 @@ export function RichText({ text }: { text: string }) {
   const parts = text.split(/```[a-z]*\n?/)
   return <>{parts.map((p, i) => (i % 2 ? <pre key={i}>{p.replace(/\n$/, '')}</pre> : <span key={i} className="pre-line">{p}</span>))}</>
 }
+
+/** A member's name that opens their public profile. */
+export const UserLink = ({ id, name }: { id: string; name: string }) => (
+  <a className="user-link" href={`#u-${id}`} onClick={(e) => e.stopPropagation()}>{name}</a>
+)

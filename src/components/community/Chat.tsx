@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, atLeast, useSession, type Role } from '../../lib/backend'
 import { go } from '../../lib/route'
-import { ago, ErrorLine, MembersOnly, ReportButton, RichText, RoleBadge, useAction, useRpc } from './shared'
+import { ago, ErrorLine, MembersOnly, ReportButton, RichText, RoleBadge, useAction, useRpc, UserLink } from './shared'
 
 interface Channel { id: number; kind: 'challenge' | 'track' | 'dm'; key: string; title: string; last_id: number | null }
 interface Msg { id: number; body: string; author: string; author_id: string; role: Role; hidden: boolean; created_at: string }
@@ -101,7 +101,7 @@ function Room({ ch }: { ch: Channel }) {
         {msgs.map((m) => (
           <div key={m.id} className={`msg ${m.author_id === s.me?.id ? 'mine' : ''} ${m.hidden ? 'is-hidden' : ''}`}>
             <div className="c-h">
-              <b>{m.author}</b>
+              <b><UserLink id={m.author_id} name={m.author} /></b>
               {m.role !== 'student' && <RoleBadge role={m.role} />}
               <span className="muted small">{ago(m.created_at)}</span>
               {m.hidden && <span className="status st-declined">Hidden</span>}

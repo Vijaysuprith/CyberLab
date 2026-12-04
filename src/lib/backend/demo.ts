@@ -4,11 +4,12 @@
 // this browser's IndexedDB only.
 import { PGlite } from '@electric-sql/pglite'
 import bootstrap from '../../../supabase/local_bootstrap.sql?raw'
-import migration from '../../../supabase/migrations/0001_community.sql?raw'
+import migration1 from '../../../supabase/migrations/0001_community.sql?raw'
+import migration2 from '../../../supabase/migrations/0002_profiles_solutions.sql?raw'
 import seed from './demo_seed.sql?raw'
 import type { Backend, Role } from './index'
 
-const DB_NAME = 'idb://cybercode-demo-v1'
+const DB_NAME = 'idb://cybercode-demo-v2'
 const USER_KEY = 'cybercode.demo.user'
 const ident = (s: string) => { if (!/^[a-z_]+$/.test(s)) throw new Error('bad identifier'); return s }
 
@@ -22,7 +23,8 @@ export async function createDemo(): Promise<Backend> {
   const fresh = !(await db.query<{ r: string | null }>(`select to_regclass('public.profiles')::text as r`)).rows[0].r
   if (fresh) {
     await db.exec(bootstrap)
-    await db.exec(migration)
+    await db.exec(migration1)
+    await db.exec(migration2)
     await db.exec(seed)
   }
 
@@ -84,7 +86,7 @@ export async function createDemo(): Promise<Backend> {
     },
     async signIn() { throw new Error('Demo mode has no passwords. Pick an account below.') },
     async signUp() { throw new Error('Demo mode: use "Create a demo student" below.') },
-    async signInWithGitHub() { throw new Error('GitHub sign-in works once Supabase is connected.') },
+    async signInWith() { throw new Error('Google and GitHub sign-in work once real accounts are connected. In demo mode, pick an account below.') },
     async signOut() { persist(null) },
     async demoAccounts() {
       return (await db.query<{ id: string; display_name: string; role: Role; college: string | null }>(
@@ -99,7 +101,7 @@ export async function createDemo(): Promise<Backend> {
     async demoReset() {
       persist(null)
       await db.close()
-      await new Promise((res) => { const r = indexedDB.deleteDatabase('/pglite/cybercode-demo-v1'); r.onsuccess = r.onerror = r.onblocked = () => res(null) })
+      await new Promise((res) => { const r = indexedDB.deleteDatabase('/pglite/cybercode-demo-v2'); r.onsuccess = r.onerror = r.onblocked = () => res(null) })
     },
   }
 }

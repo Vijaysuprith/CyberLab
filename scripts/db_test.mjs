@@ -7,7 +7,9 @@ import { readFileSync } from 'node:fs'
 const root = new URL('../supabase/', import.meta.url)
 const db = new PGlite()
 await db.exec(readFileSync(new URL('local_bootstrap.sql', root), 'utf8'))
-try { await db.exec(readFileSync(new URL('migrations/0001_community.sql', root), 'utf8')) }
+try {
+  for (const m of ['0001_community.sql', '0002_profiles_solutions.sql']) await db.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))
+}
 catch (e) { console.error('Migration failed:', e.message); process.exit(1) }
 
 let pass = 0, fail = 0
@@ -128,6 +130,30 @@ let blocked = false
 try { await user('Late') } catch (e) { blocked = /closed/.test(e.message) }
 ok('super admin can close sign-ups', blocked)
 ok('platform stats for admins', (await call(ADMIN, 'platform_stats')).users.student === 2)
+
+// 0002: catalog, solutions, profiles, leaderboard, hardening
+await db.query(`update public.settings set value = 'true' where key = 'signups_enabled'`)
+await rejects('submissions only for known challenges', S1, `select public.record_submission('made-up-challenge', 1, 1)`, [], 'unknown challenge')
+await rejects('results must be sane', S1, `select public.record_submission('dns-exfil-hunt', 5, 1)`, [], 'bad result')
+await rejects('cannot share a solution before solving', DEV, `insert into public.solutions (slug, code) values ('dns-exfil-hunt', 'print(1)')`, [], 'row-level security')
+await as(S1, `insert into public.solutions (slug, code, explanation) values ('salted-passwords', 'def hash_password(p): ...', 'Store salt with the hash')`)
+const late = await user('Nina')
+const sol = await call(late, 'list_solutions', "'salted-passwords'")
+ok('solutions are hidden from people who have not solved it', sol.items.length === 0 && sol.can_read === false)
+ok('non-solvers still see how many solutions exist', (await call(late, 'solution_count', "'salted-passwords'")) === 1)
+ok('solvers can read solutions', (await call(S2, 'list_solutions', "'salted-passwords'")).items.length === 1)
+await as(S2, `insert into public.solution_votes (author_id, slug) values ($1, 'salted-passwords')`, [S1])
+await rejects('cannot upvote your own solution', S1, `insert into public.solution_votes (author_id, slug) values ($1, 'salted-passwords')`, [S1], 'row-level security')
+ok('solution votes count', (await call(S2, 'list_solutions', "'salted-passwords'")).items[0].votes === 1)
+const prof = await call(late, 'public_profile', `'${S1}'`)
+ok('public profile shows points from the catalog', prof.points === 100 && prof.solved.length === 1 && prof.solutions_shared === 1)
+ok('leaderboard ranks by points', (await call(late, 'leaderboard'))[0].points >= 100)
+await rejects('anonymous visitors get no leaderboard', 'anon', `select public.leaderboard()`, [], 'permission denied')
+await rejects('students cannot take reserved names', S1, `update public.profiles set display_name = 'Admin Asha' where id = $1`, [S1], 'reserved')
+const sneaky = (await db.query(`insert into auth.users (email, raw_user_meta_data) values ('x@test.local', '{"display_name":"CyberCode Support"}') returning id`)).rows[0].id
+ok('sign-ups with reserved names get a neutral name', (await call(sneaky, 'get_me')).display_name.startsWith('learner-'))
+for (let i = 0; i < 6; i++) await as(late, `insert into public.comments (target_kind, target_id, body) values ('challenge', 'salted-passwords', $1)`, [`c${i}`])
+await rejects('comment rate limit', late, `insert into public.comments (target_kind, target_id, body) values ('challenge', 'salted-passwords', 'spam')`, [], 'slow down')
 
 console.log(`\n${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

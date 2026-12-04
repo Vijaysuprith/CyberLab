@@ -25,6 +25,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Dependency audit
+        run: npm audit --audit-level=high
       - name: Validate challenges (solution passes, starter fails)
         run: npm run check
       - name: Database permission tests (PGlite)

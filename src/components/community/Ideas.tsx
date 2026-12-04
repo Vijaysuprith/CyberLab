@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { TRACKS, SIDES, type Side } from '../../content/challenges'
 import { api, atLeast, useSession } from '../../lib/backend'
 import { go } from '../../lib/route'
-import { ago, ErrorLine, MembersOnly, ReportButton, RichText, RoleBadge, useAction, useRpc } from './shared'
+import { ago, ErrorLine, MembersOnly, ReportButton, RichText, RoleBadge, useAction, useRpc, UserLink } from './shared'
 
 export interface IdeaRow {
   id: number; title: string; side: Side; track: string; status: 'open' | 'under_review' | 'adopted' | 'declined'
@@ -151,7 +151,7 @@ function Idea({ id }: { id: number }) {
             <h1>{data.title}</h1>
             <div className="meta">
               <span className={`tag ${data.side}`}><i />{SIDES[data.side]}</span>
-              <span>{data.track}</span><span>by {data.author}</span><span>{ago(data.created_at)}</span>
+              <span>{data.track}</span><span>by <UserLink id={data.author_id} name={data.author} /></span><span>{ago(data.created_at)}</span>
               <StatusPill s={data.status} />
             </div>
           </div>
@@ -170,7 +170,7 @@ function Idea({ id }: { id: number }) {
           <h2 style={{ margin: '30px 0 12px' }}>Discussion ({data.comments.length})</h2>
           {data.comments.map((m) => (
             <div key={m.id} className={`comment ${m.hidden ? 'is-hidden' : ''}`}>
-              <div className="c-h"><b>{m.author}</b><RoleBadge role={m.role} /><span className="muted small">{ago(m.created_at)}</span>{m.hidden && <span className="status st-declined">Hidden</span>}</div>
+              <div className="c-h"><b><UserLink id={m.author_id} name={m.author} /></b><RoleBadge role={m.role} /><span className="muted small">{ago(m.created_at)}</span>{m.hidden && <span className="status st-declined">Hidden</span>}</div>
               <RichText text={m.body} />
               <div className="row-actions">
                 {m.author_id === s.me?.id

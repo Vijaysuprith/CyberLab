@@ -87,3 +87,9 @@ insert into public.reports (reporter, target_kind, target_id, reason)
 insert into public.audit_log (actor, action, target, detail, created_at) values
   ('00000000-0000-4000-8000-000000000001', 'role.change', '00000000-0000-4000-8000-000000000002', '{"from":"student","to":"admin"}', now() - interval '5 days'),
   ('00000000-0000-4000-8000-000000000002', 'role.change', '00000000-0000-4000-8000-000000000003', '{"from":"student","to":"developer"}', now() - interval '4 days');
+
+insert into public.solutions (user_id, slug, code, explanation, created_at) values
+  ('00000000-0000-4000-8000-000000000006', 'brute-force-detector', E'from collections import defaultdict, deque\nfrom datetime import datetime\n\ndef detect_bruteforce(lines, threshold=5, window=60):\n    seen = defaultdict(deque)\n    flagged = set()\n    for line in lines:\n        if "Failed password" not in line or " from " not in line:\n            continue\n        try:\n            ts = datetime.strptime(line.split()[0], "%Y-%m-%dT%H:%M:%S")\n            ip = line.split(" from ")[1].split()[0]\n        except (ValueError, IndexError):\n            continue\n        q = seen[ip]\n        q.append(ts)\n        while (ts - q[0]).total_seconds() > window:\n            q.popleft()\n        if len(q) >= threshold:\n            flagged.add(ip)\n    return sorted(flagged)',
+   'One deque of timestamps per IP. Drop anything older than the window, then check the length. Each line is handled once, so it stays fast on huge logs.', now() - interval '18 hours'),
+  ('00000000-0000-4000-8000-000000000004', 'salted-passwords', E'salt = os.urandom(16)\ndk = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, ITERATIONS)\nreturn f"pbkdf2_sha256${ITERATIONS}${salt.hex()}${dk.hex()}"',
+   'The key insight: store the salt and iteration count inside the string, so verify can rebuild the exact same hash.', now() - interval '3 days');
