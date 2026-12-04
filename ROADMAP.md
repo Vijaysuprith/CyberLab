@@ -43,6 +43,20 @@ row-level-security policies, never only by hiding buttons. See docs/ROLES.md for
 - [ ] In-app challenge editor: drafts hold full lesson, hints and tests, edited in the developer dashboard; `npm run check` style validation runs
       before an admin can publish
 
+## Fields (SkillDeck covers several fields of computer science)
+
+- [x] Field picker, per-field tracks, ideas, leaderboard, daily challenge and study rooms; rename to SkillDeck (2026-12-04)
+- [x] Data Science & ML: clean a marks sheet, IQR outliers, sales summary, precision/recall, spam filter, gradient descent (2026-12-04)
+- [ ] Data Science & ML: join two tables without losing rows (pandas merge, validate=)
+- [ ] Data Science & ML: decide if an A/B test really won (two-proportion z-test, by hand)
+- [ ] Data Science & ML: catch a model that memorised the data (train vs validation curves, investigate)
+- [ ] Data Science & ML: k-means from scratch (numpy)
+- [ ] Cloud: shrink an over-permissive access policy (JSON policy evaluator in Python; tests try requests)
+- [ ] Cloud: find the storage bucket open to the world (config dump, investigate)
+- [ ] Cloud: write a deployment config that passes checks (YAML parsed and validated in Python)
+- [ ] Cloud: estimate a monthly bill (pricing table, rounding rules) -> when 4 are live, switch the Cloud field on
+- [ ] Field-specific hero art for Cloud; Industry Pulse equivalents for data and cloud
+
 ## Phase 2b: friendly extras (a practice community, not a course: no certificates, marks or exam claims)
 
 - [ ] Solutions tab: after solving, read other people's solutions, upvote and comment (reuses comments and votes)
