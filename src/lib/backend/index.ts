@@ -34,6 +34,7 @@ export interface Backend {
   providers(): Promise<{ google: boolean; github: boolean; email: boolean }>
   signOut(): Promise<void>
   // demo only
+  isolated?: boolean // another tab owns the saved demo data; this tab uses a temporary copy
   demoAccounts?(): Promise<{ id: string; display_name: string; role: Role; college: string | null }[]>
   demoSwitch?(id: string): Promise<void>
   demoCreate?(name: string): Promise<void>

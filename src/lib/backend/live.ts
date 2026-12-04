@@ -13,10 +13,16 @@ export function createLive(url: string, key: string): Backend {
     mode: 'live',
     async init() {
       const { data } = await sb.auth.getSession()
-      sb.auth.onAuthStateChange((event) => {
-        if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') location.reload()
+      // Supabase repeats SIGNED_IN whenever a tab regains focus and refreshes tokens in
+      // the background. Only a change of *who* is signed in (sign-in, sign-out, or an
+      // account switch in another tab) needs a reload; anything else would make every
+      // open tab reload each time you switch between them.
+      let current = data.session?.user.id ?? null
+      sb.auth.onAuthStateChange((_event, session) => {
+        const id = session?.user.id ?? null
+        if (id !== current) { current = id; location.reload() }
       })
-      return data.session?.user.id ?? null
+      return current
     },
     async rpc<T>(fn: string, args: Record<string, unknown> = {}) {
       const { data, error } = await sb.rpc(fn, args)

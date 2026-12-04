@@ -10,13 +10,25 @@ import seed from './demo_seed.sql?raw'
 import type { Backend, Role } from './index'
 
 const DB_NAME = 'idb://cybercode-demo-v2'
+/** false when another tab owns the saved demo database and this tab uses a temporary copy */
+export let demoShared = true
 const USER_KEY = 'cybercode.demo.user'
 const ident = (s: string) => { if (!/^[a-z_]+$/.test(s)) throw new Error('bad identifier'); return s }
 
 export async function createDemo(): Promise<Backend> {
+  // Two tabs writing one IndexedDB database at once can corrupt it, so only the first
+  // tab owns the saved demo; any other tab runs a private in-memory copy and says so.
+  const owner = await new Promise<boolean>((resolve) => {
+    if (!('locks' in navigator)) return resolve(true)
+    navigator.locks.request('cybercode-demo-db', { ifAvailable: true }, (lock) => {
+      resolve(!!lock)
+      return lock ? new Promise(() => {}) : undefined // hold the lock for this tab's lifetime
+    })
+  })
+  demoShared = owner
   let db: PGlite
   try {
-    db = await PGlite.create(DB_NAME)
+    db = owner ? await PGlite.create(DB_NAME) : await PGlite.create()
   } catch {
     db = await PGlite.create() // private browsing: memory only
   }
@@ -53,6 +65,7 @@ export async function createDemo(): Promise<Backend> {
 
   return {
     mode: 'demo',
+    isolated: !owner,
     async init() {
       if (uid && !(await db.query(`select 1 from public.profiles where id = $1`, [uid])).rows.length) persist(null)
       return uid

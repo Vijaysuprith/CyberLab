@@ -141,7 +141,11 @@ export function AccountChip() {
 
 export function DemoBanner() {
   const s = useSession()
-  if (MODE !== 'demo' || !s.me) return null
+  const [iso, setIso] = useState(false)
+  useEffect(() => { if (MODE === 'demo') api().then((b) => setIso(!!b.isolated)) }, [])
+  if (MODE !== 'demo') return null
+  if (iso) return <div className="demo-bar"><div className="wrap">The demo is already open in another tab. This tab uses a temporary copy, and changes here are not saved. Close the other tab to keep your work.</div></div>
+  if (!s.me) return null
   return (
     <div className="demo-bar">
       <div className="wrap">Demo mode: signed in as <b>{s.me.display_name}</b> ({ROLE_LABEL[s.me.role]}). Data stays in this browser. <a href="#login">Switch account</a></div>
