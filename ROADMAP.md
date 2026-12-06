@@ -60,7 +60,7 @@ row-level-security policies, never only by hiding buttons. See docs/ROLES.md for
       Dijkstra router latencies, coin change; migration 0004 (2026-12-06)
 - [ ] DSA: linked list reversal, top-k with a heap, trie autocomplete, topological sort of course prerequisites,
       union-find for network components, LRU cache, edit distance, knapsack
-- [ ] **(needs Vijay)** Run migration 0004 in the Supabase SQL editor (DSA solves and the new profile fields need it)
+- [x] **(needs Vijay)** Run migration 0004 in the Supabase SQL editor (2026-12-06)
 
 ## Learn (understand before you code)
 
