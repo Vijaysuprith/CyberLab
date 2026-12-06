@@ -1,0 +1,177 @@
+// Plans (pricing) and the policy pages a payment gateway and the Play Store ask for.
+import { useState } from 'react'
+import { api, MODE, useSession } from '../lib/backend'
+import { ErrorLine, useAction, useRpc } from './community/shared'
+
+const PLANS = [
+  {
+    id: 'free', name: 'Free', price: '₹0', per: 'forever', cta: '',
+    blurb: 'Everything you need to learn and practise.',
+    items: ['Every challenge in every field, with lessons, hints and editorials', 'Algorithm Lab visualisers and games', 'Glossary, careers and interview questions', 'Chat, ideas board, reviews, shared solutions', 'Leaderboards, streaks and fun badges'],
+  },
+  {
+    id: 'pro', name: 'Pro', price: '₹149', per: 'per month, or ₹999 a year (planned)', cta: 'I would use Pro',
+    blurb: 'For when you are preparing for placements and internships.',
+    items: ['Timed mock assessments in the style of online coding rounds', 'Advanced track packs: harder DSA sets, red-team and DFIR scenario labs', 'Server-side judge and real container labs, when they launch', 'Personal study plan from your weak topics, with progress charts', 'Early access to new challenges'],
+  },
+  {
+    id: 'campus', name: 'Campus', price: 'Custom', per: 'per college, club or batch', cta: 'My college would want this',
+    blurb: 'For faculty, placement cells and student clubs.',
+    items: ['Private contests and leaderboards for your batch', 'Cohort dashboard: who is stuck where, by topic', 'Pro for every student in the group', 'Your own study rooms and announcements', 'Help setting up a club practice schedule'],
+  },
+] as const
+
+export function PlansPage() {
+  const s = useSession()
+  return (
+    <div className="wrap" style={{ paddingBottom: 48 }}>
+      <div className="page-h">
+        <h1>Plans</h1>
+        <p>SkillDeck stays free for learning. Paid plans are being planned to keep the servers running and fund harder content. Nothing is on sale yet: tell us which plan you would use and it helps decide what gets built first.</p>
+      </div>
+      <div className="plans">
+        {PLANS.map((p) => (
+          <div key={p.id} className={`plan ${p.id === 'pro' ? 'hot' : ''}`}>
+            {p.id === 'pro' && <span className="plan-flag">Planned</span>}
+            <h2>{p.name}</h2>
+            <p className="price"><b>{p.price}</b> <span className="muted small">{p.per}</span></p>
+            <p className="muted">{p.blurb}</p>
+            <ul>{p.items.map((x) => <li key={x}>{x}</li>)}</ul>
+            {p.id === 'free'
+              ? (s.me ? <span className="muted small">You are on Free.</span> : <a className="btn" href="#login">Create a free account</a>)
+              : <Interest plan={p.id} label={p.cta} />}
+          </div>
+        ))}
+      </div>
+      <div className="panel" style={{ marginTop: 22 }}>
+        <h3>Our promises</h3>
+        <ul>
+          <li>Every challenge you can solve today stays free.</li>
+          <li>No certificates, marks or job guarantees: SkillDeck is a practice community, not an exam.</li>
+          <li>Prices above are a plan, shown in Indian rupees. When payments open, the price, renewal and refund rules will be shown before you pay. See the <a href="#refunds">refund policy</a>.</li>
+        </ul>
+      </div>
+      {s.me?.role === 'super_admin' && <InterestSummary />}
+    </div>
+  )
+}
+
+function Interest({ plan, label }: { plan: 'pro' | 'campus'; label: string }) {
+  const s = useSession()
+  const { data, reload } = useRpc<{ plan: string }[] | null>('my_plan_interest', {}, [s.me?.id])
+  const [note, setNote] = useState('')
+  const [open, setOpen] = useState(false)
+  const a = useAction()
+  if (!s.me) return <a className="btn" href="#login">Sign in to vote for {plan === 'pro' ? 'Pro' : 'Campus'}</a>
+  const mine = data?.[0]?.plan
+  if (mine === plan) return <p className="ok-line">Thanks, you said you would use this. <button className="link-btn" onClick={() => a.run(async () => (await api()).remove('plan_interest', { user_id: s.me!.id }), reload)}>Undo</button></p>
+  if (!open) return <button className="btn primary" onClick={() => setOpen(true)}>{label}</button>
+  return (
+    <form className="interest" onSubmit={(e) => { e.preventDefault(); a.run(async () => {
+      const b = await api()
+      if (mine) await b.update('plan_interest', { user_id: s.me!.id }, { plan, note: note.trim() })
+      else await b.insert('plan_interest', { plan, note: note.trim() })
+    }, reload) }}>
+      <label htmlFor={`n-${plan}`}>What would make it worth paying for? <span className="muted small">optional</span></label>
+      <textarea id={`n-${plan}`} rows={2} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
+      <button className="btn primary small" disabled={a.busy}>Count me in</button>
+      <ErrorLine msg={a.error} />
+    </form>
+  )
+}
+
+function InterestSummary() {
+  const { data, error } = useRpc<{ pro: number; campus: number; notes: { plan: string; note: string; name: string; college: string | null }[] }>('plan_interest_summary')
+  return (
+    <div className="panel" style={{ marginTop: 16 }}>
+      <h3>Interest so far (only super admins see this)</h3>
+      <ErrorLine msg={error} />
+      {data && <p>Pro: <b>{data.pro}</b>, Campus: <b>{data.campus}</b></p>}
+      {data?.notes.slice(0, 20).map((n, i) => <p key={i} className="small"><b>{n.name}</b> ({n.plan}{n.college ? `, ${n.college}` : ''}): {n.note}</p>)}
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- policy pages
+const REPO = 'https://github.com/Vijaysuprith/CyberLab'
+const UPDATED = '6 December 2026'
+
+export function LegalPage({ kind }: { kind: 'about' | 'privacy' | 'terms' | 'refunds' | 'contact' }) {
+  return (
+    <div className="wrap legal">
+      <div className="page-h">
+        <h1>{{ about: 'About SkillDeck', privacy: 'Privacy policy', terms: 'Terms of use', refunds: 'Cancellation and refund policy', contact: 'Contact us' }[kind]}</h1>
+        {kind !== 'about' && kind !== 'contact' && <p>Last updated {UPDATED}. Written in plain English. This is a draft for a student project and will be reviewed before any payment is taken.</p>}
+      </div>
+      <div className="prose" style={{ paddingBottom: 48 }}>
+        {kind === 'about' && <>
+          <p>SkillDeck is a free practice platform for computer science students, started by Vijay Suprith, an M.Tech student in Bengaluru. Like LeetCode, every challenge is judged by hidden tests; unlike most practice sites, it covers several fields in one place: cybersecurity, data science and machine learning, data structures and algorithms, and soon cloud computing.</p>
+          <p>Each challenge teaches the idea first, shows what happens under the hood, then asks you to write code. The Algorithm Lab animates algorithms step by step, the glossary explains the words, and the careers section shows what employers expect.</p>
+          <p>Attack practice happens only in sandboxed labs inside the page. SkillDeck is a friendly practice community: it does not issue certificates or marks.</p>
+          <p>The code is open source on <a href={REPO} target="_blank" rel="noreferrer">GitHub</a>.</p>
+        </>}
+        {kind === 'contact' && <>
+          <p>The quickest way to reach the team is the <a href="#chat">chat</a> (signed-in members) or the <a href="#ideas">ideas board</a> for new challenge ideas.</p>
+          <p>For bugs, security reports or anything else, open an issue on <a href={`${REPO}/issues`} target="_blank" rel="noreferrer">GitHub</a>. Please report security problems privately, as described in <a href={`${REPO}/blob/main/SECURITY.md`} target="_blank" rel="noreferrer">SECURITY.md</a>.</p>
+          <p>Based in Bengaluru, Karnataka, India.</p>
+        </>}
+        {kind === 'privacy' && <>
+          <h2>What we collect</h2>
+          <ul>
+            <li><b>Without an account:</b> nothing is sent to us. Your progress, saved code and chosen field stay in your browser's local storage.</li>
+            <li><b>With an account:</b> your email address and sign-in method (email, Google or GitHub), the display name, photo, tagline, about text, interests, college and links you choose to add, the challenges you attempt and solve with test results, and what you post: chat messages, ideas, comments, reviews and shared solutions.</li>
+            <li><b>Google or GitHub sign-in:</b> we receive your name, email and profile picture from that service. We never see your password there.</li>
+          </ul>
+          <h2>Who can see it</h2>
+          <p>Signed-in members can see your public profile (name, photo, tagline, about, interests, college, links, solved challenges and badges), the leaderboard and what you post in shared spaces. Direct messages are visible only to the two people in them; admins can see content that is reported to them. Your email address is never shown to other members.</p>
+          <h2>Where it is stored</h2>
+          <p>Accounts and posts are stored with Supabase, our database provider. Code you run is executed in your own browser. We do not sell your data, show ads or use advertising trackers.</p>
+          <h2>Your choices</h2>
+          <ul>
+            <li>Edit or remove your photo and profile details at any time from your dashboard.</li>
+            <li>Delete shared solutions and posts you wrote.</li>
+            <li>Ask for your account and data to be deleted through the <a href="#contact">contact page</a>; we will do it within 30 days.</li>
+          </ul>
+          <h2>Children</h2>
+          <p>SkillDeck is meant for college students and adults. If you are under 18, use it with a parent's or guardian's permission.</p>
+          <h2>Changes</h2>
+          <p>If this policy changes in a way that matters, we will say so in the site announcement banner before it takes effect.</p>
+        </>}
+        {kind === 'terms' && <>
+          <h2>Using SkillDeck</h2>
+          <ul>
+            <li>Be kind. No harassment, hate, spam or sharing other people's personal information. Admins can hide posts and mute accounts that break this.</li>
+            <li>Practise attacks only in SkillDeck's labs and on systems you own or have written permission to test. Using what you learn against anyone else's systems is illegal in India and most countries, and you are responsible for what you do.</li>
+            <li>Do not try to break, overload or get around the security of SkillDeck itself. If you find a problem, report it as described in SECURITY.md.</li>
+            <li>Points, ranks and badges are for fun. They are not certificates, marks or proof of skill.</li>
+          </ul>
+          <h2>Your content</h2>
+          <p>You keep ownership of the code and text you post. By sharing it on SkillDeck you let other members read it and learn from it on the site.</p>
+          <h2>Paid plans</h2>
+          <p>Paid plans are not on sale yet. When they open, the price, what is included, renewal and the <a href="#refunds">refund policy</a> will be shown before you pay.</p>
+          <h2>No warranty</h2>
+          <p>SkillDeck is provided as is by a student team. We try hard to keep it accurate and available, but we cannot promise it will always be either.</p>
+        </>}
+        {kind === 'refunds' && <>
+          <p>SkillDeck is free today and nothing can be bought yet. This is the policy that will apply when paid plans open.</p>
+          <ul>
+            <li><b>Cancel any time</b> from your dashboard. You keep paid features until the end of the period you paid for, and you will not be charged again.</li>
+            <li><b>7-day refund:</b> if a new paid plan is not for you, ask within 7 days of the first payment for a full refund.</li>
+            <li><b>Charged by mistake</b> (double charge, or a renewal you had cancelled): full refund.</li>
+            <li>Refunds go back to the original payment method, normally within 5 to 7 working days after we approve them.</li>
+            <li>Ask for a refund through the <a href="#contact">contact page</a>.</li>
+          </ul>
+        </>}
+      </div>
+    </div>
+  )
+}
+
+export function LegalLinks() {
+  return (
+    <span className="legal-links">
+      <a href="#about">About</a> <a href="#plans">Plans</a> <a href="#privacy">Privacy</a> <a href="#terms">Terms</a> <a href="#refunds">Refunds</a> <a href="#contact">Contact</a>
+      {MODE === 'demo' && <span className="muted"> (demo mode)</span>}
+    </span>
+  )
+}

@@ -15,6 +15,12 @@ export interface Me {
   role: Role
   muted_until: string | null
   dms_open: boolean
+  avatar: string | null
+  tagline: string | null
+  bio: string | null
+  interests: string[]
+  github: string | null
+  linkedin: string | null
   application: { note: string; status: 'pending' | 'approved' | 'declined' } | null
   solved: string[]
 }

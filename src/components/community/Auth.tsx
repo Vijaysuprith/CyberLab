@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { api, MODE, ROLE_LABEL, useSession, type Role } from '../../lib/backend'
 import { go } from '../../lib/route'
 import { progress } from '../../lib/store'
-import { ErrorLine, RoleBadge, useAction } from './shared'
+import { Avatar, ErrorLine, RoleBadge, useAction } from './shared'
 
 const DEMO_WHO: Record<Role, string> = {
   super_admin: 'Owns the platform: manages admins, reads the full audit log, changes settings.',
@@ -122,13 +122,14 @@ export function AccountChip() {
   return (
     <div className="acct-chip">
       <button className="pill" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-        <span className="av sm" aria-hidden="true">{s.me.display_name.slice(0, 1)}</span>
+        <Avatar name={s.me.display_name} src={s.me.avatar} size="sm" />
         <span className="nm">{s.me.display_name}</span>
       </button>
       {open && (
         <div className="menu" onClick={() => setOpen(false)}>
           <div className="menu-h"><b>{s.me.display_name}</b><RoleBadge role={s.me.role} /></div>
           <a href={`#u-${s.me.id}`}>My profile</a>
+          <a href="#dashboard">Edit profile and photo</a>
           <a href="#dashboard">Dashboard</a>
           <a href="#chat">Messages</a>
           {MODE === 'demo' && <a href="#login">Switch demo account</a>}

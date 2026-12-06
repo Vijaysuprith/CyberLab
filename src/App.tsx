@@ -16,16 +16,19 @@ import { DashboardPage } from './components/community/Dashboard'
 import { LeaderboardPage, ProfilePage } from './components/community/Profile'
 import { useRpc } from './components/community/shared'
 import { FieldPicker, FieldSwitch } from './components/Fields'
-import { useField } from './lib/field'
+import { AlgoLabPage, AlgoPage } from './components/AlgoLab'
+import { CareersPage, GlossaryPage, TermPage } from './components/Learn'
+import { DailyLabPage, LearnPage } from './components/Daily'
+import { LegalLinks, LegalPage, PlansPage } from './components/Plans'
 
 const NAV = [
   ['home', 'Today'],
   ['problems', 'Problems'],
+  ['learn', 'Learn'],
+  ['algo', 'Algo Lab'],
   ['ideas', 'Ideas'],
   ['chat', 'Chat'],
   ['leaderboard', 'Leaderboard'],
-  ['tracks', 'Tracks'],
-  ['pulse', 'Industry Pulse'],
 ]
 
 function Announcement() {
@@ -39,18 +42,28 @@ export default function App() {
   const route = useRoute()
   const p = useProgress()
   const session = useSession()
-  const field = useField()
   useEffect(() => { startSession() }, [])
   useEffect(() => { if (session.me) syncProgress() }, [session.me])
   const pts = Object.entries(p.solved).reduce((s, [slug, v]) => s + earned(bySlug(slug)?.points || 0, v.hints), 0)
   const slug = route.startsWith('c-') ? route.slice(2) : ''
   const ch = slug ? bySlug(slug) : undefined
-  const section = ch ? 'problems' : route.startsWith('idea') || route === 'new-idea' ? 'ideas' : route.startsWith('chat') ? 'chat' : route
+  const section = ch ? 'problems' : route.startsWith('idea') || route === 'new-idea' ? 'ideas' : route.startsWith('chat') ? 'chat'
+    : route.startsWith('algo') ? 'algo' : /^(glossary|term-|daily|tracks|pulse|careers)/.test(route) ? 'learn' : route
   const num = (prefix: string) => Number(route.slice(prefix.length)) || undefined
 
   let view
   if (ch) view = <ChallengePage key={ch.slug} c={ch} />
   else if (route === 'problems') view = <Problems />
+  else if (route === 'learn') view = <LearnPage />
+  else if (route === 'algo') view = <AlgoLabPage />
+  else if (route.startsWith('algo-')) view = <AlgoPage key={route} id={route.slice(5)} />
+  else if (route === 'glossary') view = <GlossaryPage />
+  else if (route.startsWith('term-')) view = <TermPage key={route} id={route.slice(5)} />
+  else if (route === 'careers') view = <CareersPage />
+  else if (route === 'daily') view = <DailyLabPage />
+  else if (/^daily-\d{4}-\d{2}-\d{2}$/.test(route)) view = <DailyLabPage key={route} date={route.slice(6)} />
+  else if (route === 'plans' || route === 'pricing') view = <PlansPage />
+  else if (route === 'about' || route === 'privacy' || route === 'terms' || route === 'refunds' || route === 'contact') view = <LegalPage key={route} kind={route} />
   else if (route === 'tracks') view = <TracksPage />
   else if (route === 'pulse') view = <PulsePage />
   else if (route === 'progress') view = <ProgressPage />
@@ -75,7 +88,7 @@ export default function App() {
           </a>
           <FieldSwitch />
           <nav className="nav" aria-label="Main">
-            {NAV.filter(([r]) => r !== 'pulse' || field === 'cyber').map(([r, l]) => <a key={r} href={`#${r}`} aria-current={section === r ? 'page' : undefined}>{l}</a>)}
+            {NAV.map(([r, l]) => <a key={r} href={`#${r}`} aria-current={section === r ? 'page' : undefined}>{l}</a>)}
             {session.me && <a href="#dashboard" aria-current={section === 'dashboard' ? 'page' : undefined}>Dashboard</a>}
           </nav>
           <div className="me">
@@ -89,7 +102,7 @@ export default function App() {
       <Announcement />
       <main>{view}</main>
       <footer className="foot">
-        <div className="wrap">SkillDeck: {CHALLENGES.filter((c) => c.live).length} live challenges across cybersecurity and data science. <a href="#fields">Switch field</a>. Code runs in your browser; progress syncs to your account when you sign in. Practise attacks only on lab targets and systems you are authorised to test.</div>
+        <div className="wrap">SkillDeck: {CHALLENGES.filter((c) => c.live).length} live challenges across cybersecurity, data science and DSA. <a href="#fields">Switch field</a>. Code runs in your browser; progress syncs to your account when you sign in. Practise attacks only on lab targets and systems you are authorised to test.<br /><LegalLinks /></div>
       </footer>
       <Toaster />
     </>

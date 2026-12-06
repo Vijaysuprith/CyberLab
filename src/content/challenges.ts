@@ -1,9 +1,10 @@
 import { DATA_CHALLENGES } from './data'
+import { DSA_CHALLENGES } from './dsa'
 // All challenge content lives here and in the per-challenge folders
 // (starter.py / tests.py / solution.py). Later this moves to the Git content repo.
 
-export type Domain = 'cyber' | 'data' | 'cloud'
-export type Side = 'attack' | 'defence' | 'forensics' | 'analysis' | 'ml' | 'cloud'
+export type Domain = 'cyber' | 'data' | 'dsa' | 'cloud'
+export type Side = 'attack' | 'defence' | 'forensics' | 'analysis' | 'ml' | 'ds' | 'algo' | 'cloud'
 export type Kind = 'code' | 'patch' | 'lab' | 'investigate'
 export type Level = 'Easy' | 'Medium' | 'Hard'
 
@@ -31,15 +32,18 @@ export interface Challenge {
   flip?: { title: string; points: string[] }
   industry?: { incidents: Incident[]; tools: string[]; refs: Ref[] }
   editorial?: string[]
+  visual?: string // id of an Algorithm Lab visualiser (#algo-<id>) that animates this idea
+  terms?: string[] // glossary term ids worth reading first
 }
 
 export const SIDES: Record<Side, string> = {
-  attack: 'Attack', defence: 'Defence', forensics: 'Forensics', analysis: 'Data analysis', ml: 'Machine learning', cloud: 'Cloud',
+  attack: 'Attack', defence: 'Defence', forensics: 'Forensics', analysis: 'Data analysis', ml: 'Machine learning', ds: 'Data structures', algo: 'Algorithms', cloud: 'Cloud',
 }
 
 export const DOMAINS: { id: Domain; name: string; short: string; blurb: string; live: boolean; sides: Side[]; daily: string }[] = [
   { id: 'cyber', name: 'Cybersecurity', short: 'Security', blurb: 'Attack sandboxed labs, write detections and investigate evidence.', live: true, sides: ['attack', 'defence', 'forensics'], daily: 'brute-force-detector' },
   { id: 'data', name: 'Data Science & ML', short: 'Data & ML', blurb: 'Clean real-looking data, find what it says and train models that hold up.', live: true, sides: ['analysis', 'ml'], daily: 'ml-spam-filter' },
+  { id: 'dsa', name: 'Data Structures & Algorithms', short: 'DSA', blurb: 'Arrays, stacks, graphs and dynamic programming, with animations that show every step.', live: true, sides: ['ds', 'algo'], daily: 'dsa-two-sum' },
   { id: 'cloud', name: 'Cloud Computing', short: 'Cloud', blurb: 'Lock down access policies, fix configs and keep the bill in check.', live: false, sides: ['cloud'], daily: '' },
 ]
 export const domainOf = (id: string) => DOMAINS.find((d) => d.id === id) ?? DOMAINS[0]
@@ -59,6 +63,11 @@ export const TRACKS: { name: string; domain: Domain; blurb: string }[] = [
   { name: 'Data wrangling', domain: 'data', blurb: 'Messy sheets in, tidy tables out, with pandas.' },
   { name: 'Statistics', domain: 'data', blurb: 'Averages, spread and outliers: what the numbers really say.' },
   { name: 'Machine learning', domain: 'data', blurb: 'Train, evaluate and understand models, from scratch and with scikit-learn.' },
+  { name: 'Arrays & hashing', domain: 'dsa', blurb: 'Lists, dictionaries and sets: the tools behind most interview questions.' },
+  { name: 'Stacks & queues', domain: 'dsa', blurb: 'Last in first out, first in first out, and where each one fits.' },
+  { name: 'Searching & sorting', domain: 'dsa', blurb: 'Binary search, merge sort and the art of halving the problem.' },
+  { name: 'Graphs', domain: 'dsa', blurb: 'Networks, grids and maps: BFS, DFS and shortest paths.' },
+  { name: 'Dynamic programming', domain: 'dsa', blurb: 'Solve each small problem once, remember it, build the big answer.' },
   { name: 'Identity & access', domain: 'cloud', blurb: 'Least privilege, roles and policies.' },
   { name: 'Infrastructure as code', domain: 'cloud', blurb: 'Configs that deploy the same way every time.' },
   { name: 'Cost & scale', domain: 'cloud', blurb: 'Right-size resources and read the bill.' },
@@ -390,6 +399,7 @@ export const CHALLENGES: Challenge[] = [
   },
   // Planned challenges: listed so students can see the path ahead.
   ...DATA_CHALLENGES,
+  ...DSA_CHALLENGES,
   ...([
     ['xss-comment-wall', 'Steal a session with stored XSS', 'attack', 'lab', 'Web security', 'Medium'],
     ['arp-spoof-detect', 'Detect ARP spoofing on a LAN', 'defence', 'code', 'Networking basics', 'Medium'],

@@ -25,6 +25,8 @@ LAYOUT   full-width cobalt band, then two-column bench: learn on the left, work 
   --analysis: light-dark(#0b7285, #4fd1e6);
   --ml: light-dark(#b0287f, #f27ac4);
   --cloudc: light-dark(#0b6e4f, #43d39e);
+  --ds: light-dark(#9a5b00, #ffb547);
+  --algo: light-dark(#0e6b8c, #5cc8f0);
   --good: light-dark(#0a7d45, #3fd68a);
   --bad: light-dark(#c62828, #ff6b6b);
   --code-bg: light-dark(#f7f8fc, #0d1231);
@@ -86,6 +88,8 @@ pre { overflow-x: auto; background: var(--code-bg); border: 1px solid var(--rule
 .tag.forensics { color: var(--forensics); background: color-mix(in srgb, var(--forensics) 12%, transparent) }
 .tag.analysis { color: var(--analysis); background: color-mix(in srgb, var(--analysis) 12%, transparent) }
 .tag.ml { color: var(--ml); background: color-mix(in srgb, var(--ml) 12%, transparent) }
+.tag.ds { color: var(--ds); background: color-mix(in srgb, var(--ds) 12%, transparent) }
+.tag.algo { color: var(--algo); background: color-mix(in srgb, var(--algo) 12%, transparent) }
 .tag.cloud { color: var(--cloudc); background: color-mix(in srgb, var(--cloudc) 12%, transparent) }
 .lvl-Easy { color: var(--good) } .lvl-Medium { color: light-dark(#b26a00, #ffb547) } .lvl-Hard { color: var(--bad) }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
@@ -253,7 +257,7 @@ table.log tr.big td { background: color-mix(in srgb, var(--forensics) 9%, transp
 .tcard li a:hover { color: var(--cobalt) }
 .bars .b { display: grid; grid-template-columns: 90px minmax(0, 1fr) 54px; gap: 10px; align-items: center; margin-bottom: 10px; font-size: 15px }
 .bars .b .meter > span.attack { background: var(--attack) } .bars .b .meter > span.forensics { background: var(--forensics) }
-.bars .b .meter > span.analysis { background: var(--analysis) } .bars .b .meter > span.ml { background: var(--ml) }
+.bars .b .meter > span.analysis { background: var(--analysis) } .bars .b .meter > span.ml { background: var(--ml) } .bars .b .meter > span.ds { background: var(--ds) } .bars .b .meter > span.algo { background: var(--algo) }
 .bars .b { grid-template-columns: 130px minmax(0, 1fr) 54px }
 .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 9px; font-weight: 500; z-index: 50 }
 footer.foot { border-top: 1px solid var(--rule); padding-block: 22px; color: var(--ink-2); font-size: 14px }
@@ -430,7 +434,7 @@ table.lb tr.me-row td { background: color-mix(in srgb, var(--cobalt) 8%, transpa
 .review-form label { display: grid; gap: 4px; font-size: 14px; font-weight: 600 }
 
 /* fields */
-.c-cyber { color: var(--cobalt) } .c-data { color: var(--ml) } .c-cloud { color: var(--cloudc) }
+.c-cyber { color: var(--cobalt) } .c-data { color: var(--ml) } .c-cloud { color: var(--cloudc) } .c-dsa { color: var(--ds) }
 .fields { padding-block: clamp(32px, 5vw, 64px) }
 .fields.compact { padding-block: 28px 48px; border-top: 1px solid var(--rule) }
 .fields-h { max-width: 760px; margin-bottom: 28px }
@@ -439,7 +443,7 @@ table.lb tr.me-row td { background: color-mix(in srgb, var(--cobalt) 8%, transpa
 .field-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px }
 @media (max-width: 860px) { .field-grid { grid-template-columns: 1fr } }
 .field-card { --fc: var(--cobalt); display: grid; gap: 8px; align-content: start; text-align: left; padding: 22px; min-height: 220px; border-radius: 14px; border: 1.5px solid var(--rule); background: var(--bg); color: var(--ink); cursor: pointer; position: relative; overflow: hidden }
-.field-card.f-data { --fc: var(--ml) } .field-card.f-cloud { --fc: var(--cloudc) }
+.field-card.f-data { --fc: var(--ml) } .field-card.f-cloud { --fc: var(--cloudc) } .field-card.f-dsa { --fc: var(--ds) }
 .field-card::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 6px; background: var(--fc) }
 .field-card:hover:not(:disabled) { border-color: var(--fc); transform: translateY(-2px); transition: transform .15s }
 .field-card.on { border-color: var(--fc); box-shadow: inset 0 0 0 1px var(--fc) }
@@ -452,8 +456,77 @@ table.lb tr.me-row td { background: color-mix(in srgb, var(--cobalt) 8%, transpa
 .compact .field-card .fb { display: none }
 .field-switch { display: inline-flex; align-items: center; gap: 6px; background: var(--panel); border-radius: 99px; padding: 0 4px 0 12px; flex: none }
 .field-switch select { border: 0; background: transparent; font-weight: 600; font-size: 14.5px; min-height: 34px; padding-right: 6px; cursor: pointer }
-.fdot { width: 9px; height: 9px; border-radius: 50%; background: var(--cobalt) } .fdot.f-data { background: var(--ml) } .fdot.f-cloud { background: var(--cloudc) }
+.fdot { width: 9px; height: 9px; border-radius: 50%; background: var(--cobalt) } .fdot.f-data { background: var(--ml) } .fdot.f-cloud { background: var(--cloudc) } .fdot.f-dsa { background: var(--ds) }
 .hero.data { background: light-dark(#5a1670, #3d0f4d) }
+.hero.dsa { background: light-dark(#6b3f00, #3f2600) }
 @media (max-width: 720px) { .field-switch select { max-width: 92px } }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }
+
+/* algorithm lab */
+.algo-ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 }
+.algo-speed { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; color: var(--ink-2) }
+.algo-speed select { min-height: 36px; border: 1px solid var(--rule); border-radius: 8px; background: var(--bg); padding: 0 6px }
+.pseudo { margin: 0; padding: 10px 0; list-style: none; counter-reset: ln; background: var(--code-bg); border: 1px solid var(--rule); border-radius: 8px; font-size: 13px }
+.pseudo li { counter-increment: ln; display: grid; grid-template-columns: 30px 1fr; padding: 1px 12px 1px 0; border-left: 3px solid transparent }
+.pseudo li::before { content: counter(ln); color: var(--ink-2); text-align: right; padding-right: 10px; font-family: var(--mono); font-size: 12px }
+.pseudo li code { white-space: pre-wrap }
+.pseudo li.on { background: color-mix(in srgb, var(--cobalt) 14%, transparent); border-left-color: var(--cobalt) }
+.algo-note { min-height: 3em; padding: 10px 14px; background: var(--panel); border-radius: 8px; margin: 10px 0 }
+.algo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 12px }
+.algo-card { display: grid; gap: 6px; align-content: start; padding: 16px; border: 1px solid var(--rule); border-radius: var(--radius); text-decoration: none; color: var(--ink) }
+.algo-card:hover { border-color: var(--cobalt); background: var(--panel) }
+.algo-card .tag { justify-self: start; font-family: var(--mono); font-size: 12px; white-space: normal; max-width: 100%; overflow-wrap: anywhere }
+.algo-stage { border: 1px solid var(--rule); border-radius: var(--radius); padding: clamp(12px, 2vw, 20px); margin-top: 14px }
+.see-it { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 14px; border: 1px solid var(--rule); border-left: 4px solid var(--algo); border-radius: 8px; margin: 14px 0 }
+.av.pic { object-fit: cover; background: var(--panel); padding: 0 }
+.prof-edit textarea { resize: vertical }
+.pic-row { display: flex; gap: 16px; align-items: center; margin-bottom: 4px }
+.panel label.file-btn { display: inline-flex; font-weight: 600; cursor: pointer; margin-right: 10px }
+.chip-edit { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; border: 1px solid var(--rule); border-radius: 8px; padding: 6px; background: var(--bg) }
+.chip-edit input { flex: 1 1 140px; border: 0 !important; min-height: 32px !important; padding: 0 6px !important; background: none !important; outline: none }
+.chip { display: inline-flex; align-items: center; gap: 4px; background: var(--panel-2); border-radius: 99px; padding: 3px 4px 3px 11px; font-size: 14px }
+.chip button { border: 0; background: none; cursor: pointer; width: 24px; height: 24px; border-radius: 50%; color: var(--ink-2); font-size: 16px; line-height: 1 }
+.chip button:hover { background: var(--panel); color: var(--ink) }
+.chip-ideas { display: flex; flex-wrap: wrap; gap: 6px }
+.chip-ideas button { border: 1px dashed var(--rule); background: none; border-radius: 99px; padding: 3px 10px; font-size: 13px; cursor: pointer; color: var(--ink-2) }
+.chip-ideas button:hover { color: var(--cobalt); border-color: var(--cobalt) }
+.chips.view span { border-radius: 99px }
+.prof-head .tagline { font-size: 17px; color: var(--ink); margin: 6px 0 4px }
+.prof-links { display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; margin: 6px 0 }
+.prof-about { max-width: 70ch; margin: -4px 0 22px }
+.lb-who { display: inline-flex; gap: 10px; align-items: center }
+.lb-who > span { display: grid }
+.lb-tag { max-width: 36ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; margin-top: 20px }
+.plan { position: relative; border: 1px solid var(--rule); border-radius: var(--radius); padding: 20px; display: grid; gap: 8px; align-content: start }
+.plan.hot { border: 2px solid var(--cobalt) }
+.plan .price b { font-family: var(--display); font-size: 32px; font-weight: 800 }
+.plan ul { margin: 4px 0 10px; padding-left: 18px } .plan li { margin-bottom: 6px }
+.plan-flag { position: absolute; top: -12px; right: 16px; background: var(--cobalt); color: #fff; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 99px }
+.interest { display: grid; gap: 6px } .interest label { font-size: 14px; font-weight: 600 }
+.interest textarea { border: 1px solid var(--rule); border-radius: 8px; padding: 8px; background: var(--bg) }
+.legal .prose { max-width: 72ch }
+.legal-links { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; margin-left: 8px }
+.dl-list { display: grid; gap: 12px; margin: 18px 0 }
+.dl { border: 1px solid var(--rule); border-radius: var(--radius) }
+.dl > summary { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 14px 16px; cursor: pointer; list-style: none }
+.dl > summary::-webkit-details-marker { display: none }
+.dl > summary b { flex: 1 1 260px; font-family: var(--display); font-size: 18px }
+.dl[open] > summary { border-bottom: 1px solid var(--rule) }
+.dl-date { font-family: var(--mono); font-size: 13px; color: var(--ink-2) }
+.dl-body { padding: 4px 16px 10px; max-width: none }
+.dl-body ol { padding-left: 20px } .dl-body li { margin-bottom: 6px }
+.dl-q { border-left: 3px solid var(--rule); padding: 4px 12px; margin-bottom: 8px } .dl-q summary { cursor: pointer; font-weight: 600 } .dl-q p { margin: 6px 0 2px }
+.dl-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 }
+.learn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 14px; margin-top: 18px }
+.learn-card { display: grid; gap: 6px; padding: 18px; border: 1px solid var(--rule); border-top: 4px solid var(--lc, var(--cobalt)); border-radius: var(--radius); text-decoration: none; color: var(--ink) }
+.learn-card b { font-family: var(--display); font-size: 20px } .learn-card:hover { background: var(--panel) }
+.lc-algo { --lc: var(--algo) } .lc-ds { --lc: var(--ds) } .lc-attack { --lc: var(--attack) } .lc-forensics { --lc: var(--forensics) } .lc-defence { --lc: var(--cobalt) }
+@media (max-width: 720px) {
+  .top .wrap { flex-wrap: wrap; height: auto; padding-block: 8px 0; row-gap: 2px }
+  .top .nav { order: 3; flex-basis: 100%; margin-inline: -8px }
+  .top .field-switch { margin-right: auto }
+  html { scroll-padding-top: 110px }
+  .tabs { top: 104px }
+}

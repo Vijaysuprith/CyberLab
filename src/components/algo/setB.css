@@ -1,0 +1,172 @@
+/* Algorithm Lab, set B (stacks, hashing, sliding window, DP, crypto). All rules scoped under .sb */
+.sb { display: grid; gap: 10px; min-width: 0 }
+.sb h3 { margin: 0 }
+.sb p { margin: 0 }
+.sb .seg { flex-wrap: wrap; max-width: 100% }
+.sb .seg button { flex: 1 1 auto }
+.sb-row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; justify-content: space-between }
+.sb-row h3 { align-self: center }
+.sb-field { display: grid; gap: 4px; font-size: 14px; font-weight: 600; color: var(--ink-2) }
+.sb-field.grow { flex: 1 1 220px }
+.sb-field input[type=range] { width: min(220px, 100%); accent-color: var(--cobalt) }
+.sb-in { min-height: 40px; padding: 0 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); color: var(--ink); width: 100%; max-width: 100% }
+.sb-in.sb-num { width: 96px }
+.sb-chips { display: flex; flex-wrap: wrap; gap: 6px }
+.sb-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start }
+@media (max-width: 720px) { .sb-split { grid-template-columns: 1fr } }
+.sb-svg { width: 100%; height: auto; display: block }
+.sb-badtext { color: var(--bad); font-weight: 600 }
+.sb-warn { padding: 8px 12px; border-left: 3px solid var(--attack); background: color-mix(in srgb, var(--attack) 8%, transparent); border-radius: 0 8px 8px 0 }
+
+/* characters / cells */
+.sb-chars { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px }
+.sb-ch { display: inline-grid; place-items: center; width: 30px; height: 36px; border: 1.5px solid var(--rule); border-radius: 6px; font: 700 17px var(--mono); background: var(--bg) }
+.sb-ch.done { color: var(--ink-2); background: var(--panel) }
+.sb-ch.cur { border-color: var(--cobalt); background: color-mix(in srgb, var(--cobalt) 16%, transparent); transform: translateY(-3px) }
+.sb-ch.bad { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad) }
+.sb-verdict { font-weight: 700; margin-bottom: 8px; color: var(--ink-2) }
+.sb-verdict.ok { color: var(--good) } .sb-verdict.fail { color: var(--bad) }
+
+/* stack */
+.sb-stackwrap { display: grid; justify-items: center }
+.sb-stack { display: flex; flex-direction: column; gap: 4px; justify-content: flex-end; width: 150px; min-height: 230px; padding: 8px; border: 2px solid var(--ink-2); border-top: 0; border-radius: 0 0 10px 10px; background: var(--panel) }
+.sb-plate { display: flex; justify-content: space-between; align-items: center; padding: 4px 10px; border-radius: 6px; background: var(--bg); border: 1.5px solid var(--rule); animation: sb-drop .25s ease-out }
+.sb-plate b { font-size: 18px }
+.sb-plate.top { border-color: var(--algo); background: color-mix(in srgb, var(--algo) 14%, var(--bg)) }
+.sb-plate.bad { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, var(--bg)) }
+.sb-empty { text-align: center; padding: 8px }
+.sb-cap { margin-top: 4px }
+@keyframes sb-drop { from { transform: translateY(-14px); opacity: 0 } to { transform: none; opacity: 1 } }
+
+/* stack vs queue */
+.sb-svq { margin: 6px 0 0 }
+.sb-lane { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px; border-radius: 8px; background: var(--panel) }
+.sb-door { color: var(--ink-2); white-space: nowrap }
+.sb-items { display: flex; gap: 6px; flex: 1 1 160px; flex-wrap: wrap; min-height: 38px; align-items: center }
+.sb-item { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 6px; font: 700 15px var(--mono); background: var(--bg); border: 1.5px solid var(--rule); animation: sb-pop .2s ease-out }
+.sb-item.next { border-color: var(--attack); color: var(--attack) }
+@keyframes sb-pop { from { transform: scale(.6); opacity: 0 } to { transform: none; opacity: 1 } }
+
+/* array cells (two-sum, unique substring) */
+.sb-cells { display: flex; flex-wrap: wrap; gap: 4px }
+.sb-cell { display: grid; justify-items: center; min-width: 34px; padding: 4px 6px; border: 1.5px solid var(--rule); border-radius: 6px; background: var(--bg); transition: background .2s, border-color .2s }
+.sb-cell b { font-size: 16px }
+.sb-cell.done { background: var(--panel) }
+.sb-cell.cur { border-color: var(--cobalt); background: color-mix(in srgb, var(--cobalt) 16%, transparent) }
+.sb-cell.good { border-color: var(--good); background: color-mix(in srgb, var(--good) 18%, transparent) }
+.sb-cell.win { border-color: var(--algo); background: color-mix(in srgb, var(--algo) 16%, transparent) }
+.sb-cell.bad { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 18%, transparent) }
+.sb-cell.bestu { box-shadow: inset 0 -3px 0 var(--good) }
+.sb-ptr { font-weight: 700; color: var(--algo); font-family: var(--mono) }
+.sb-need { white-space: pre-wrap }
+
+/* hash buckets */
+.sb-buckets { display: grid; gap: 4px }
+.sb-bucket { display: grid; grid-template-columns: 28px 1fr; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px; border: 1.5px solid var(--rule); min-height: 36px; transition: background .2s, border-color .2s }
+.sb-bucket.look { border-color: var(--cobalt); background: color-mix(in srgb, var(--cobalt) 10%, transparent) }
+.sb-bucket.hit { border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent) }
+.sb-bucket.ins { border-color: var(--ds); background: color-mix(in srgb, var(--ds) 12%, transparent) }
+.sb-bn { color: var(--ink-2); text-align: center }
+.sb-bitems { display: flex; flex-wrap: wrap; gap: 4px }
+.sb-kv { padding: 2px 8px; border-radius: 5px; background: var(--panel-2) }
+.sb-kv.hit { background: var(--good); color: var(--bg); font-weight: 700 }
+.sb-kv.ins { outline: 2px solid var(--ds); animation: sb-pop .25s ease-out }
+.sb-score { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+.sb-score > div { background: var(--panel); border-radius: var(--radius); padding: 12px; display: grid; gap: 2px }
+.sb-score b { font: 800 28px/1 var(--display) }
+.sb-score > div:first-child b { color: var(--attack) } .sb-score > div:last-child b { color: var(--good) }
+.sb-score span { font-size: 14px; color: var(--ink-2) }
+@media (max-width: 520px) { .sb-score { grid-template-columns: 1fr } }
+
+/* brute-force timeline */
+.sb-tl { max-width: 600px }
+.sb-winrect { fill: color-mix(in srgb, var(--cobalt) 12%, transparent); stroke: var(--cobalt); stroke-width: 1.5; transition: x .3s, width .3s }
+.sb-ev { stroke-width: 1.5; transition: r .2s }
+.sb-ev.future { fill: none; stroke: var(--rule) }
+.sb-ev.old { fill: var(--panel-2); stroke: var(--ink-2) }
+.sb-ev.in { fill: var(--attack); stroke: var(--attack) }
+.sb-ev.fire { stroke: var(--bad); stroke-width: 4 }
+.sb-counts { display: grid; gap: 6px }
+.sb-count { display: grid; grid-template-columns: 110px minmax(0, 1fr) 84px; gap: 8px; align-items: center; padding: 4px 6px; border-radius: 6px }
+.sb-count.hot { background: color-mix(in srgb, var(--bad) 10%, transparent) }
+.sb-count.hot b { color: var(--bad) }
+.sb-count.flash { animation: sb-flash .6s ease-out 2 }
+.sb-meter { height: 10px; border-radius: 99px; background: var(--panel-2); overflow: hidden }
+.sb-meter > span { display: block; height: 100%; background: var(--attack); border-radius: 99px; transition: width .3s }
+.sb-count.hot .sb-meter > span { background: var(--bad) }
+@keyframes sb-flash { 50% { background: color-mix(in srgb, var(--bad) 30%, transparent) } }
+
+/* dp table */
+.sb-dp { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 4px }
+.sb-dcell { display: grid; justify-items: center; padding: 3px 2px; border: 1.5px solid var(--rule); border-radius: 6px; background: var(--bg); transition: background .2s, border-color .2s }
+.sb-dcell b { font-size: 16px }
+.sb-dcell.done { background: var(--panel) }
+.sb-dcell.cur { border-color: var(--cobalt); background: color-mix(in srgb, var(--cobalt) 16%, transparent) }
+.sb-dcell.from { border-color: var(--ds); background: color-mix(in srgb, var(--ds) 18%, transparent) }
+.sb-dcell.path { border-color: var(--good); background: color-mix(in srgb, var(--good) 18%, transparent) }
+.sb-tries { display: flex; flex-wrap: wrap; gap: 6px }
+.sb-try { padding: 3px 8px; border-radius: 6px; background: var(--panel) }
+.sb-try.ok { background: color-mix(in srgb, var(--good) 16%, transparent); color: var(--good); font-weight: 700 }
+.sb-try.no { color: var(--ink-2); text-decoration: line-through }
+.sb-coins { display: flex; gap: 6px; flex-wrap: wrap }
+.sb-coin { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; font: 800 15px var(--mono); background: color-mix(in srgb, var(--ds) 22%, var(--bg)); border: 2px solid var(--ds); animation: sb-pop .25s ease-out }
+.sb-greedy { margin: 0 }
+.sb-vs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+.sb-vs > div { display: grid; gap: 2px; padding: 8px 10px; border-radius: 8px; border: 1.5px solid var(--rule) }
+.sb-vs > div.good { border-color: var(--good) } .sb-vs > div.bad { border-color: var(--bad) }
+.sb-vs b { overflow-wrap: anywhere }
+
+/* hash avalanche */
+.sb-hex { display: flex; flex-wrap: wrap; font-size: 14px; letter-spacing: .5px; padding: 8px 10px; background: var(--code-bg, var(--panel)); border: 1px solid var(--rule); border-radius: 8px; word-break: break-all }
+.sb-hex .chg { color: var(--attack); font-weight: 700 }
+.sb-hashgrid-wrap { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 16px; align-items: center }
+@media (max-width: 600px) { .sb-hashgrid-wrap { grid-template-columns: 1fr } }
+.sb-bits { display: grid; grid-template-columns: repeat(16, 1fr); gap: 2px; width: 100%; max-width: 320px }
+.sb-bits i { aspect-ratio: 1; border-radius: 2px; background: var(--panel-2); transition: background .25s }
+.sb-bits i.on { background: var(--cobalt) }
+.sb-bits i.flip { outline: 2px solid var(--attack); outline-offset: -2px }
+.sb-bits i.flip.on { background: var(--attack) }
+.sb-flipbox { display: grid; gap: 4px }
+.sb-flipbox b { font: 800 40px/1 var(--display); color: var(--attack) }
+.sb-salt { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; overflow-wrap: anywhere }
+.sb-same { color: var(--bad); font-weight: 700 }
+@media (max-width: 420px) { .sb-salt { grid-template-columns: 1fr } .sb-salt > span:nth-child(odd) { color: var(--ink-2); margin-top: 4px } }
+
+/* diffie-hellman */
+.sb-dh { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr); grid-template-areas: 'a c b'; gap: 10px }
+.sb-party { display: grid; gap: 4px; align-content: start; padding: 10px; border-radius: var(--radius); border: 2px solid var(--rule); font-size: 14px }
+.sb-party.alice { grid-area: a; border-color: color-mix(in srgb, var(--attack) 55%, var(--rule)) }
+.sb-party.bob { grid-area: b; border-color: color-mix(in srgb, var(--cobalt) 55%, var(--rule)) }
+.sb-priv { padding: 2px 6px; border-radius: 5px; background: var(--panel); }
+.sb-key { padding: 2px 6px; border-radius: 5px; background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); font-weight: 700 }
+.sb-chan { grid-area: c; display: grid; gap: 6px; align-content: start; padding: 10px; border-radius: var(--radius); background: var(--panel); text-align: center; font-size: 14px }
+.sb-msgline { font-family: var(--mono); padding: 3px 6px; border-radius: 5px; border: 1px dashed var(--rule); transition: background .3s }
+.sb-msgline.now { background: color-mix(in srgb, var(--cobalt) 16%, transparent); border-style: solid; border-color: var(--cobalt) }
+.sb-msgline.r { text-align: right } .sb-msgline.l { text-align: left }
+.sb-eve { display: grid; gap: 2px; margin-top: 6px; padding: 8px; border-radius: 8px; border: 2px solid var(--forensics); background: color-mix(in srgb, var(--forensics) 8%, var(--bg)) }
+.sb-eve b { color: var(--forensics) }
+.sb-eve.now { background: color-mix(in srgb, var(--forensics) 18%, var(--bg)) }
+@media (max-width: 600px) { .sb-dh { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'a b' 'c c' } }
+.sb-paint { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px }
+@media (max-width: 600px) { .sb-paint { grid-template-columns: repeat(3, minmax(0, 1fr)) } }
+.sb-sw { display: grid; gap: 4px; justify-items: center; text-align: center; line-height: 1.25 }
+.sb-sw i { display: block; width: 100%; height: 34px; border-radius: 8px; border: 1px solid var(--rule); background: var(--panel); transition: background .4s }
+.sb-sw.off { opacity: .45 }
+
+/* caesar */
+.sb-cipher, .sb-plain { padding: 10px 12px; border-radius: 8px; background: var(--panel); font-size: 15px; overflow-wrap: anywhere; line-height: 1.5 }
+.sb-plain { border: 1.5px solid var(--rule) }
+.sb-plain.good { border-color: var(--good); background: color-mix(in srgb, var(--good) 12%, transparent) }
+.sb-dial { display: flex; gap: 8px; align-items: end }
+.sb-alpha { display: grid; grid-template-columns: repeat(26, minmax(0, 1fr)); text-align: center; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; font-size: 12px }
+.sb-alpha span { padding: 2px 0 }
+.sb-alpha span.p { background: var(--panel); color: var(--algo); font-weight: 700 }
+.sb-freq { max-width: 560px }
+.sb-bar { fill: var(--algo); transition: y .3s, height .3s }
+.sb-bar.good { fill: var(--good) }
+.sb-eng { stroke: var(--ink); stroke-width: 2.5 }
+
+@media (prefers-reduced-motion: reduce) {
+  .sb *, .sb *::before, .sb *::after { animation: none !important; transition: none !important }
+  .sb-ch.cur { transform: none }
+}

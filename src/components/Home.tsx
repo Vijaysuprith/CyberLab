@@ -1,6 +1,7 @@
 import { CHALLENGES, TRACKS, bySlug, domainOf } from '../content/challenges'
 import { useChosenField, useField } from '../lib/field'
-import { DataScene, FieldPicker } from './Fields'
+import { DataScene, DsaScene, FieldPicker } from './Fields'
+import { DAILY_LABS } from '../content/dailylab'
 import { PULSE } from '../content/extras'
 import { earned, streak, today, useProgress } from '../lib/store'
 import { BruteForceScene } from './Diagrams'
@@ -79,7 +80,7 @@ function FieldHome() {
               <a className="btn" href="#problems">Browse all problems</a>
             </div>
           </div>
-          {f === 'data' ? <DataScene /> : <BruteForceScene />}
+          {f === 'data' ? <DataScene /> : f === 'dsa' ? <DsaScene /> : <BruteForceScene />}
         </div>
       </section>
 
@@ -98,6 +99,18 @@ function FieldHome() {
             </div>
             <Heatmap days={p.days} />
             {p.days.length === 0 && <p className="muted" style={{ marginTop: 12 }}>Solve today's challenge to light up your first square.</p>}
+          </div>
+        </div>
+      </section>
+
+      <section className="band">
+        <div className="wrap">
+          <div className="sec-h"><h2>Learn alongside</h2><a href="#learn">Everything in Learn</a></div>
+          <div className="learn-grid" style={{ marginTop: 0 }}>
+            {f === 'cyber' && DAILY_LABS[0] && <a className="learn-card lc-forensics" href={`#daily-${DAILY_LABS[0].date}`}><b>Daily Cyber Lab</b><span className="muted">Latest: {DAILY_LABS[0].topic}</span></a>}
+            <a className="learn-card lc-algo" href="#algo"><b>Algorithm Lab</b><span className="muted">{f === 'cyber' ? 'Watch hashing, Diffie-Hellman and a sliding-window alert work step by step.' : 'Play with sorting, binary search, BFS, Dijkstra and DP, one step at a time.'}</span></a>
+            <a className="learn-card lc-ds" href="#glossary"><b>Glossary</b><span className="muted">New word in a lesson? Every key term in plain English.</span></a>
+            <a className="learn-card lc-attack" href="#careers"><b>What interviews ask</b><span className="muted">Roles, skills and common questions with model answers.</span></a>
           </div>
         </div>
       </section>

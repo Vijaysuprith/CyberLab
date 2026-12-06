@@ -9,7 +9,9 @@ and a shared ideas board. About 15 minutes, free tier.
 1. Go to https://supabase.com, sign in with GitHub, **New project**. Region: Mumbai (ap-south-1). Save the
    database password somewhere safe.
 2. Open **SQL Editor > New query**, paste all of `supabase/migrations/0001_community.sql`, press **Run**.
-   It should finish with "Success. No rows returned".
+   It should finish with "Success. No rows returned". Then do the same, one at a time and in order, for
+   `0002_profiles_solutions.sql`, `0003_fields.sql` and `0004_dsa_profiles.sql`. Each later file is run once,
+   when it is added; never run a file twice.
 
 ## 2. Turn on logins
 
@@ -18,7 +20,16 @@ and a shared ideas board. About 15 minutes, free tier.
    Homepage `https://vijaysuprith.github.io/CyberLab/`, callback URL is the one Supabase shows on the GitHub
    provider page (`https://<project-ref>.supabase.co/auth/v1/callback`). Paste the client ID and secret into
    Supabase and enable it.
-3. **Authentication > URL Configuration**: Site URL `https://vijaysuprith.github.io/CyberLab/`; add the same
+3. Google login: in https://console.cloud.google.com create a project, open **Google Auth Platform**, fill in the
+   consent screen (app name SkillDeck, support email, the Privacy and Terms page links:
+   `https://vijaysuprith.github.io/CyberLab/#privacy` and `#terms`; scopes: `openid`, email, profile). Then
+   **Clients > Create client > Web application**:
+   - Authorized JavaScript origins: `https://vijaysuprith.github.io` (and your own domain later)
+   - Authorized redirect URIs: the callback URL shown on Supabase's **Authentication > Sign In / Providers > Google** page
+     (`https://<project-ref>.supabase.co/auth/v1/callback`)
+   Paste the Client ID and Client Secret into that Supabase page and enable it. The login page shows the Google
+   button by itself once it is on. New Google and GitHub accounts start with their profile photo (migration 0004).
+4. **Authentication > URL Configuration**: Site URL `https://vijaysuprith.github.io/CyberLab/`; add the same
    URL and `http://localhost:5173/` to Redirect URLs.
 
 ## 3. Connect the site
@@ -47,4 +58,4 @@ the database refuses to remove the last super admin.
 
 - Progress and submissions are reported by the browser until the server-side judge (roadmap Phase 4)
   exists, so treat leaderboards as friendly, not exam-grade.
-- `npm run test:db` runs the migration in PGlite and checks 49 permission rules; CI runs it on every push.
+- `npm run test:db` runs the migrations in PGlite and checks 84 permission rules; CI runs it on every push.

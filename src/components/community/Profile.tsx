@@ -4,11 +4,12 @@ import { useField } from '../../lib/field'
 import { api, useSession, type Role } from '../../lib/backend'
 import { go } from '../../lib/route'
 import { Heatmap } from '../Home'
-import { ErrorLine, MembersOnly, RoleBadge, useAction, useRpc, UserLink } from './shared'
+import { Avatar, ErrorLine, MembersOnly, RoleBadge, useAction, useRpc, UserLink } from './shared'
 import { StatusPill, type IdeaRow } from './Ideas'
 
 interface PublicProfile {
   id: string; display_name: string; college: string | null; role: Role; created_at: string; dms_open: boolean
+  avatar?: string | null; tagline?: string | null; bio?: string | null; interests?: string[]; github?: string | null; linkedin?: string | null
   points: number; rank: number; members: number
   solved: { slug: string; at: string; side: Side; domain?: Domain; points?: number }[]; days: string[]
   attempts: number; reviews: number; chat_messages: number
@@ -64,10 +65,17 @@ function Profile({ id }: { id: string }) {
   return (
     <div className="wrap profile">
       <section className="prof-head">
-        <span className="av xl" aria-hidden="true">{p.display_name.slice(0, 1)}</span>
+        <Avatar name={p.display_name} src={p.avatar} size="xl" />
         <div>
           <h1>{p.display_name}</h1>
+          {p.tagline && <p className="tagline">{p.tagline}</p>}
           <p className="muted"><RoleBadge role={p.role} /> {p.college && <span>{p.college}. </span>}Member since {new Date(p.created_at).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</p>
+          {(p.github || p.linkedin) && (
+            <p className="prof-links">
+              {p.github && <a href={`https://github.com/${encodeURIComponent(p.github)}`} target="_blank" rel="noreferrer nofollow">GitHub: {p.github}</a>}
+              {p.linkedin && <a href={`https://www.linkedin.com/in/${encodeURIComponent(p.linkedin)}`} target="_blank" rel="noreferrer nofollow">LinkedIn</a>}
+            </p>
+          )}
           <div className="tags">
             {me ? <a className="btn small" href="#dashboard">Edit profile</a> : p.dms_open && (
               <button className="btn small primary" disabled={a.busy} onClick={() => a.run(async () => go(`chat-${(await (await api()).rpc<{ id: number }>('open_dm', { p_other: p.id })).id}`))}>Message</button>
@@ -80,6 +88,13 @@ function Profile({ id }: { id: string }) {
           <b>{p.points}</b><span>points</span>
         </div>
       </section>
+
+      {(p.bio || (p.interests && p.interests.length > 0)) && (
+        <section className="prof-about">
+          {p.bio && <p style={{ whiteSpace: 'pre-line' }}>{p.bio}</p>}
+          {p.interests && p.interests.length > 0 && <div className="chips view" aria-label="Interests">{p.interests.map((t) => <span key={t}>{t}</span>)}</div>}
+        </section>
+      )}
 
       <div className="cols">
         <div>
@@ -126,7 +141,7 @@ function Profile({ id }: { id: string }) {
   )
 }
 
-interface Row { id: string; name: string; college: string | null; role: Role; points: number; solved: number; last: string }
+interface Row { id: string; name: string; college: string | null; role: Role; points: number; solved: number; last: string; avatar?: string | null; tagline?: string | null }
 
 export function LeaderboardPage() {
   return <MembersOnly what="see the leaderboard"><Leaderboard /></MembersOnly>
@@ -166,7 +181,7 @@ function Leaderboard() {
             {data.map((r, i) => (
               <tr key={r.id} className={r.id === s.me?.id ? 'me-row' : ''}>
                 <td className={`rank r${i + 1}`}>{i + 1}</td>
-                <td><UserLink id={r.id} name={r.name} />{r.role !== 'student' && <> <RoleBadge role={r.role} /></>}</td>
+                <td><span className="lb-who"><Avatar name={r.name} src={r.avatar} size="sm" /><span><UserLink id={r.id} name={r.name} />{r.role !== 'student' && <> <RoleBadge role={r.role} /></>}{r.tagline && <span className="muted small lb-tag">{r.tagline}</span>}</span></span></td>
                 <td className="hide-s muted">{r.college}</td>
                 <td className="num">{r.solved}</td>
                 <td className="num"><b>{r.points}</b></td>

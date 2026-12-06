@@ -2,7 +2,12 @@
 
 A LeetCode-style practice platform for several fields of computer science. Each challenge teaches the idea, then you write code that hidden tests judge, right in the browser.
 
-Fields: **Cybersecurity** (code the defence, patch vulnerable code, attack a sandboxed lab, investigate evidence), **Data Science & ML** (pandas, numpy and scikit-learn challenges) and **Cloud Computing** (coming soon).
+Fields: **Cybersecurity** (code the defence, patch vulnerable code, attack a sandboxed lab, investigate evidence), **Data Science & ML** (pandas, numpy and scikit-learn challenges), **Data Structures & Algorithms** (interview-style problems) and **Cloud Computing** (coming soon).
+
+Learn before you code: the **Algorithm Lab** animates algorithms step by step (sorting, binary search, BFS/DFS,
+Dijkstra, DP, hashing, Diffie-Hellman, with small games), a **glossary** explains every key term, **Careers**
+lists what employers expect and common interview questions, and the **Daily Cyber Lab** archive adds a security
+topic every day. Installable as an app (PWA). Plans and launch: docs/MONETISATION.md, docs/LAUNCH.md.
 
 What's in it:
 
@@ -24,7 +29,7 @@ npm run dev        # http://localhost:5173
 npm run build      # static site in dist/
 npm run typecheck
 npm run check      # every challenge: solution passes, starter fails
-npm run test:db    # 49 database permission tests in PGlite
+npm run test:db    # 84 database permission tests in PGlite
 ```
 
 ## Structure
@@ -32,7 +37,9 @@ npm run test:db    # 49 database permission tests in PGlite
 ```
 src/
   content/
-    challenges.ts            all challenge text: lesson, task, hints, flip side, industry, editorial
+    challenges.ts            field model + cybersecurity challenges (data.ts: Data & ML, dsa.ts: DSA)
+    glossary.ts, careers.ts  key terms; roles and interview questions
+    dailylab.ts              Daily Cyber Lab entries (the nightly task adds one at the top)
     extras.ts                Industry Pulse incidents, the conn.log for the forensics task
     <slug>/starter.py        starter code shown to the student
     <slug>/tests.py          tests; __t(name, fn, hidden=True) marks hidden ones
@@ -44,7 +51,8 @@ src/
     minisql.ts               lab target's SQL engine
     store.ts                 progress, streaks, points
   components/                Home, Problems, ChallengePage, workspaces, diagrams
-  components/community/      login, dashboards, ideas board, chat, reviews
+  components/algo/           Algorithm Lab visualisers (kit.tsx: stepper, controls, pseudocode)
+  components/community/      login, dashboards, profiles, ideas board, chat, reviews
 supabase/migrations/         the database: tables, row-level security, role-checked functions
 ```
 

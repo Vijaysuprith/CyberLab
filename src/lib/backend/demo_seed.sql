@@ -101,3 +101,11 @@ insert into public.proposals (author_id, title, body, side, track, domain, creat
 insert into public.messages (channel_id, author_id, body, created_at)
   select c.id, '00000000-0000-4000-8000-000000000005', 'Is TF-IDF or plain word counts better for the spam challenge?', now() - interval '50 minutes'
   from public.channels c where c.key = 'track:machine-learning';
+
+-- richer profiles (0004)
+update public.profiles set tagline = 'Building SkillDeck; learning DFIR one lab a day', interests = array['digital forensics', 'blue team', 'machine learning'], github = 'Vijaysuprith' where id = '00000000-0000-4000-8000-000000000001';
+update public.profiles set tagline = 'Keeps the chat friendly', interests = array['community', 'web security'] where id = '00000000-0000-4000-8000-000000000002';
+update public.profiles set tagline = 'Turns your ideas into challenges', interests = array['python', 'ctf', 'dsa'] where id = '00000000-0000-4000-8000-000000000003';
+update public.profiles set tagline = 'Aspiring SOC analyst', interests = array['soc', 'log analysis', 'linux'] where id = '00000000-0000-4000-8000-000000000004';
+update public.profiles set tagline = 'Data nerd, cricket stats on weekends', interests = array['pandas', 'statistics', 'cricket'] where id = '00000000-0000-4000-8000-000000000005';
+update public.profiles set tagline = 'Practising for SDE interviews', interests = array['dsa', 'graphs', 'system design'] where id = '00000000-0000-4000-8000-000000000006';

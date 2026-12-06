@@ -4,7 +4,7 @@ import type { Domain } from '../content/challenges'
 
 const KEY = 'skilldeck.field'
 const read = (): Domain | null => {
-  try { const v = localStorage.getItem(KEY); return v === 'cyber' || v === 'data' || v === 'cloud' ? v : null } catch { return null }
+  try { const v = localStorage.getItem(KEY); return v === 'cyber' || v === 'data' || v === 'dsa' || v === 'cloud' ? v : null } catch { return null }
 }
 let field = read()
 const subs = new Set<() => void>()

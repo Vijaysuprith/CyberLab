@@ -4,7 +4,7 @@ import { useField } from '../../lib/field'
 import { api, atLeast, MODE, RANK, refreshMe, ROLE_LABEL, useSession, type Me, type Role } from '../../lib/backend'
 import { earned, streak, useProgress } from '../../lib/store'
 import { Heatmap } from '../Home'
-import { ago, ErrorLine, MembersOnly, RoleBadge, useAction, useRpc } from './shared'
+import { ago, Avatar, ErrorLine, MembersOnly, RoleBadge, shrinkImage, useAction, useRpc } from './shared'
 import { StatusPill, VoteButton, type IdeaRow } from './Ideas'
 
 type Tab = 'overview' | 'ideas' | 'drafts' | 'stats' | 'moderation' | 'people' | 'audit' | 'settings'
@@ -119,19 +119,69 @@ function RoleSummary({ role }: { role: Role }) {
   return <div className="panel"><h3>What you can do as {ROLE_LABEL[role].toLowerCase()}</h3><ul>{items[role].map((i) => <li key={i}>{i}</li>)}</ul></div>
 }
 
+const INTEREST_IDEAS = ['web security', 'digital forensics', 'soc', 'malware analysis', 'ctf', 'cloud security', 'python', 'pandas', 'machine learning', 'deep learning', 'statistics', 'dsa', 'competitive programming', 'system design', 'linux', 'networking']
+
 function Profile({ me }: { me: Me }) {
-  const [name, setName] = useState(me.display_name)
-  const [college, setCollege] = useState(me.college ?? '')
-  const [dms, setDms] = useState(me.dms_open)
+  const [f, setF] = useState({
+    name: me.display_name, college: me.college ?? '', dms: me.dms_open, avatar: me.avatar ?? null as string | null,
+    tagline: me.tagline ?? '', bio: me.bio ?? '', interests: me.interests ?? [] as string[], github: me.github ?? '', linkedin: me.linkedin ?? '',
+  })
+  const [topic, setTopic] = useState('')
   const [ok, setOk] = useState(false)
   const a = useAction()
+  const pic = useAction()
+  const set = (patch: Partial<typeof f>) => { setF((x) => ({ ...x, ...patch })); setOk(false) }
+  const addTopic = (t: string) => {
+    const v = t.trim().toLowerCase().replace(/\s+/g, ' ').slice(0, 30)
+    if (v && !f.interests.includes(v) && f.interests.length < 8 && !/[<>]/.test(v)) set({ interests: [...f.interests, v] })
+    setTopic('')
+  }
+  // accept a full profile URL or a bare handle
+  const handle = (v: string, host: RegExp) => v.trim().replace(host, '').replace(/[/?#].*$/, '')
+  const gh = handle(f.github, /^(https?:\/\/)?(www\.)?github\.com\//i)
+  const li = handle(f.linkedin, /^(https?:\/\/)?([a-z]{2,3}\.)?linkedin\.com\/in\//i)
+  const ghBad = gh !== '' && !/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(gh)
+  const liBad = li !== '' && !/^[A-Za-z0-9-]{3,100}$/.test(li)
+  const save = () => a.run(async () => (await api()).update('profiles', { id: me.id }, {
+    display_name: f.name.trim(), college: f.college.trim() || null, dms_open: f.dms, avatar: f.avatar,
+    tagline: f.tagline.trim() || null, bio: f.bio.trim() || null, interests: f.interests, github: gh || null, linkedin: li || null,
+  }), async () => { setOk(true); await refreshMe() })
   return (
-    <form className="panel" onSubmit={(e) => { e.preventDefault(); a.run(async () => (await api()).update('profiles', { id: me.id }, { display_name: name.trim(), college: college.trim() || null, dms_open: dms }), async () => { setOk(true); await refreshMe() }) }}>
-      <h3>Profile</h3>
-      <label htmlFor="pn">Display name</label><input id="pn" value={name} onChange={(e) => { setName(e.target.value); setOk(false) }} maxLength={40} />
-      <label htmlFor="pc">College or course</label><input id="pc" value={college} onChange={(e) => { setCollege(e.target.value); setOk(false) }} maxLength={80} />
-      <label className="check"><input type="checkbox" checked={dms} onChange={(e) => { setDms(e.target.checked); setOk(false) }} /> Allow direct messages</label>
-      <div><button className="btn small" disabled={a.busy || name.trim().length < 2}>Save</button>{ok && <span className="ok-line"> Saved</span>}</div>
+    <form className="panel prof-edit" onSubmit={(e) => { e.preventDefault(); save() }}>
+      <h3>Your profile</h3>
+      <div className="pic-row">
+        <Avatar name={f.name || '?'} src={f.avatar} size="xl" />
+        <div>
+          <label className="btn small file-btn">Change photo
+            <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="sr" onChange={(e) => {
+              const file = e.target.files?.[0]; e.target.value = ''
+              if (file) pic.run(async () => set({ avatar: await shrinkImage(file) }))
+            }} />
+          </label>
+          {f.avatar && <button type="button" className="link-btn" onClick={() => set({ avatar: null })}>Remove photo</button>}
+          <p className="muted small" style={{ margin: '6px 0 0' }}>Cropped to a square and shrunk in your browser before saving. Everyone signed in can see it.</p>
+          <ErrorLine msg={pic.error} />
+        </div>
+      </div>
+      <label htmlFor="pn">Display name</label><input id="pn" value={f.name} onChange={(e) => set({ name: e.target.value })} maxLength={40} />
+      <label htmlFor="pt">Tagline <span className="muted small">a line that describes you, {80 - f.tagline.length} left</span></label>
+      <input id="pt" value={f.tagline} onChange={(e) => set({ tagline: e.target.value })} maxLength={80} placeholder="Aspiring SOC analyst who loves a good log file" />
+      <label htmlFor="pc">College or course</label><input id="pc" value={f.college} onChange={(e) => set({ college: e.target.value })} maxLength={80} />
+      <label htmlFor="pb">About you <span className="muted small">{500 - f.bio.length} left</span></label>
+      <textarea id="pb" rows={3} value={f.bio} onChange={(e) => set({ bio: e.target.value })} maxLength={500} placeholder="What you are learning, what you want to build, what you can help others with" />
+      <label htmlFor="pi">Interests <span className="muted small">up to 8</span></label>
+      <div className="chip-edit">
+        {f.interests.map((t) => <span key={t} className="chip">{t}<button type="button" aria-label={`Remove ${t}`} onClick={() => set({ interests: f.interests.filter((x) => x !== t) })}>×</button></span>)}
+        {f.interests.length < 8 && <input id="pi" value={topic} onChange={(e) => setTopic(e.target.value)} maxLength={30} placeholder="Type and press Enter"
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTopic(topic) } }} onBlur={() => topic && addTopic(topic)} />}
+      </div>
+      {f.interests.length < 8 && <div className="chip-ideas">{INTEREST_IDEAS.filter((t) => !f.interests.includes(t)).slice(0, 10).map((t) => <button type="button" key={t} onClick={() => addTopic(t)}>+ {t}</button>)}</div>}
+      <div className="two">
+        <div><label htmlFor="pg">GitHub username</label><input id="pg" value={f.github} onChange={(e) => set({ github: e.target.value })} maxLength={120} placeholder="your-handle" />{ghBad && <span className="form-err small">Letters, numbers and dashes only</span>}</div>
+        <div><label htmlFor="pl">LinkedIn profile</label><input id="pl" value={f.linkedin} onChange={(e) => set({ linkedin: e.target.value })} maxLength={140} placeholder="linkedin.com/in/your-name" />{liBad && <span className="form-err small">Paste your linkedin.com/in/ link</span>}</div>
+      </div>
+      <label className="check"><input type="checkbox" checked={f.dms} onChange={(e) => set({ dms: e.target.checked })} /> Allow direct messages</label>
+      <div><button className="btn small primary" disabled={a.busy || pic.busy || f.name.trim().length < 2 || ghBad || liBad}>Save profile</button>{ok && <span className="ok-line"> Saved. <a href={`#u-${me.id}`}>See your public profile</a></span>}</div>
       <ErrorLine msg={a.error} />
     </form>
   )

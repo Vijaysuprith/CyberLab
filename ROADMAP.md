@@ -56,16 +56,44 @@ row-level-security policies, never only by hiding buttons. See docs/ROLES.md for
 - [ ] Cloud: write a deployment config that passes checks (YAML parsed and validated in Python)
 - [ ] Cloud: estimate a monthly bill (pricing table, rounding rules) -> when 4 are live, switch the Cloud field on
 - [ ] Field-specific hero art for Cloud; Industry Pulse equivalents for data and cloud
+- [x] DSA field: two sum, valid brackets, binary search, merge intervals, longest unique substring, grid BFS,
+      Dijkstra router latencies, coin change; migration 0004 (2026-12-06)
+- [ ] DSA: linked list reversal, top-k with a heap, trie autocomplete, topological sort of course prerequisites,
+      union-find for network components, LRU cache, edit distance, knapsack
+- [ ] **(needs Vijay)** Run migration 0004 in the Supabase SQL editor (DSA solves and the new profile fields need it)
+
+## Learn (understand before you code)
+
+- [x] Algorithm Lab: 11 interactive visualisers (sorting x5, binary search game, BFS/DFS maze, Dijkstra, stack,
+      hash map, sliding window, coin change DP, SHA-256 avalanche, Diffie-Hellman, Caesar cracking game) (2026-12-06)
+- [x] Glossary of 106 key terms with deep links; "Key terms" box on every challenge (2026-12-06)
+- [x] Careers: 10 roles across security, data and SDE, 85 interview questions with model answers (2026-12-06)
+- [x] Daily Cyber Lab archive, fed nightly by the Daily Cyber Lab task (2026-12-06)
+- [ ] Algorithm Lab: heap, trie, union-find, topological sort, quicksort partition game, AES round, TLS handshake
+- [ ] Interview mode: a timed set of 3 questions per role, self-graded, nothing called a score
+
+## Profiles, plans and launch
+
+- [x] Edit profile: photo (resized in the browser), tagline, about, interests, GitHub and LinkedIn; Google and
+      GitHub sign-ups start with their photo (2026-12-06)
+- [x] Plans page (Free / Pro / Campus, nothing on sale yet) with "I would use this" interest votes; About, Privacy,
+      Terms, Refund and Contact pages that payment gateways and the Play Store ask for (2026-12-06)
+- [ ] **(needs Vijay)** Turn on Google sign-in in Supabase (docs/SUPABASE_SETUP.md, step 2)
+- [ ] **(needs Vijay)** Buy a domain and point it at GitHub Pages (docs/LAUNCH.md)
+- [ ] Payments: Razorpay Subscriptions via a Supabase Edge Function webhook, `plan` on profiles set only by the
+      webhook; **(needs Vijay)** Razorpay account and KYC (docs/MONETISATION.md)
+- [ ] Play Store: Trusted Web Activity built with Bubblewrap, assetlinks.json on the domain;
+      **(needs Vijay)** Play Console account and 12-tester closed test (docs/LAUNCH.md)
 
 ## Phase 2b: friendly extras (a practice community, not a course: no certificates, marks or exam claims)
 
 - [ ] Solutions tab: after solving, read other people's solutions, upvote and comment (reuses comments and votes)
 - [ ] Weekly contest: 4 challenges in 90 minutes with a live scoreboard, just for fun; results never called a grade
-- [ ] Fun badges (first solve, 7-day streak, helped 10 people in chat, idea adopted), shown on a public profile;
-      clearly labelled as community badges, not certificates
+- [x] Fun badges (first solve, 7-day streak, helped 10 people in chat, idea adopted), shown on a public profile;
+      clearly labelled as community badges, not certificates (2026-12-04)
 - [ ] Notifications: daily challenge reminder, replies to you, your idea was adopted
 - [ ] Skill map: challenges grouped by topic with suggested order and what each one unlocks
-- [ ] Installable phone app (PWA) with lessons readable offline
+- [x] Installable phone app (PWA) with lessons readable offline (2026-12-06)
 
 ## Phase 3: more content (2 challenges per run, each with lesson, diagram, hints, flip side, industry, editorial)
 

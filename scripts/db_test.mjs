@@ -8,7 +8,7 @@ const root = new URL('../supabase/', import.meta.url)
 const db = new PGlite()
 await db.exec(readFileSync(new URL('local_bootstrap.sql', root), 'utf8'))
 try {
-  for (const m of ['0001_community.sql', '0002_profiles_solutions.sql', '0003_fields.sql']) await db.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))
+  for (const m of ['0001_community.sql', '0002_profiles_solutions.sql', '0003_fields.sql', '0004_dsa_profiles.sql']) await db.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))
 }
 catch (e) { console.error('Migration failed:', e.message); process.exit(1) }
 
@@ -163,6 +163,35 @@ await as(S1, `insert into public.proposals (title, body, side, track, domain) va
 ok('ideas filter by field', (await call(S1, 'list_proposals', `p_domain => 'data'`)).every((p) => p.domain === 'data'))
 ok('profile solves carry their field', (await call(late, 'public_profile', `'${S1}'`)).solved.some((x) => x.domain === 'data'))
 await rejects('new brand name is reserved', S1, `update public.profiles set display_name = 'SkillDeck Team' where id = $1`, [S1], 'reserved')
+
+// 0004: DSA field, richer profiles, plan interest
+await call(S1, 'record_submission', `'dsa-two-sum', 6, 6`)
+ok('DSA challenges are in the catalog and score', (await call(late, 'leaderboard', `p_domain => 'dsa'`))[0]?.points === 100)
+await as(S1, `insert into public.proposals (title, body, side, track, domain) values ('Trie autocomplete', 'Build a prefix tree that suggests college names as you type, with tests for edge cases.', 'ds', 'Arrays & hashing', 'dsa')`)
+ok('ideas can be posted in the DSA field', (await call(S1, 'list_proposals', `p_domain => 'dsa'`)).length === 1)
+const PIC = 'data:image/webp;base64,UklGRhYAAABXRUJQVlA4IAoAAAAwAQCdASoBAAEAAkA0JaQAA3AA/vuUAAA='
+await as(S1, `update public.profiles set avatar = $2, tagline = '  Blue team   learner ', bio = 'Final year CSE', interests = array['DFIR', 'dfir', ' Malware analysis '], github = 'asha-r', linkedin = 'asha-r-123' where id = $1`, [S1, PIC])
+const me1 = await call(S1, 'get_me')
+ok('members edit photo, tagline, bio, interests and links', me1.avatar === PIC && me1.tagline === 'Blue team learner' && me1.github === 'asha-r' && me1.linkedin === 'asha-r-123')
+ok('interests are trimmed, lower-cased and de-duplicated', JSON.stringify(me1.interests.sort()) === JSON.stringify(['dfir', 'malware analysis']))
+ok('profile page shows the new fields', (await call(late, 'public_profile', `'${S1}'`)).tagline === 'Blue team learner')
+await rejects('SVG pictures are refused', S1, `update public.profiles set avatar = 'data:image/svg+xml;base64,PHN2Zz4=' where id = $1`, [S1], 'check constraint')
+await rejects('pictures from other sites are refused', S1, `update public.profiles set avatar = 'https://evil.example/x.png' where id = $1`, [S1], 'check constraint')
+await rejects('at most 8 interests', S1, `update public.profiles set interests = array['a','b','c','d','e','f','g','h','i'] where id = $1`, [S1], 'check constraint')
+await rejects('bad GitHub usernames are refused', S1, `update public.profiles set github = 'a b' where id = $1`, [S1], 'check constraint')
+await as(S1, `update public.profiles set tagline = 'Hacked' where id = $1`, [S2])
+ok('members cannot edit someone else\'s profile', (await call(S2, 'get_me')).tagline === null)
+const g = (await db.query(`insert into auth.users (email, raw_user_meta_data) values ('g@test.local', '{"full_name":"Ravi Kumar","avatar_url":"https://lh3.googleusercontent.com/a/abc123=s96-c"}') returning id`)).rows[0].id
+const gm = await call(g, 'get_me')
+ok('Google sign-ups get their name and photo', gm.display_name === 'Ravi Kumar' && gm.avatar.startsWith('https://lh3.googleusercontent.com/'))
+const h = (await db.query(`insert into auth.users (email, raw_user_meta_data) values ('h@test.local', '{"name":"Hacker","avatar_url":"javascript:alert(1)"}') returning id`)).rows[0].id
+ok('unsafe sign-up photos are dropped', (await call(h, 'get_me')).avatar === null)
+await as(S1, `insert into public.plan_interest (plan, note) values ('pro', 'Would pay for interview mock tests')`)
+await rejects('one plan-interest row per member', S1, `insert into public.plan_interest (plan) values ('campus')`, [], 'duplicate key')
+ok('members read back their own plan interest', (await call(S1, 'my_plan_interest'))[0].plan === 'pro')
+ok('members see only their own plan interest', (await as(S2, `select * from public.plan_interest`)).rows.length === 0)
+await rejects('only super admins see plan interest totals', ADMIN, `select public.plan_interest_summary()`, [], 'super_admin role')
+ok('super admin sees plan interest totals', (await call(SUPER, 'plan_interest_summary')).pro === 1)
 
 console.log(`\n${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

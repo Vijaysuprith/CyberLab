@@ -7,10 +7,11 @@ import bootstrap from '../../../supabase/local_bootstrap.sql?raw'
 import migration1 from '../../../supabase/migrations/0001_community.sql?raw'
 import migration2 from '../../../supabase/migrations/0002_profiles_solutions.sql?raw'
 import migration3 from '../../../supabase/migrations/0003_fields.sql?raw'
+import migration4 from '../../../supabase/migrations/0004_dsa_profiles.sql?raw'
 import seed from './demo_seed.sql?raw'
 import type { Backend, Role } from './index'
 
-const DB_NAME = 'idb://skilldeck-demo-v3'
+const DB_NAME = 'idb://skilldeck-demo-v4'
 /** false when another tab owns the saved demo database and this tab uses a temporary copy */
 export let demoShared = true
 const USER_KEY = 'cybercode.demo.user'
@@ -39,6 +40,7 @@ export async function createDemo(): Promise<Backend> {
     await db.exec(migration1)
     await db.exec(migration2)
     await db.exec(migration3)
+    await db.exec(migration4)
     await db.exec(seed)
   }
 
@@ -117,7 +119,7 @@ export async function createDemo(): Promise<Backend> {
     async demoReset() {
       persist(null)
       await db.close()
-      await new Promise((res) => { const r = indexedDB.deleteDatabase('/pglite/skilldeck-demo-v3'); r.onsuccess = r.onerror = r.onblocked = () => res(null) })
+      await new Promise((res) => { const r = indexedDB.deleteDatabase('/pglite/skilldeck-demo-v4'); r.onsuccess = r.onerror = r.onblocked = () => res(null) })
     },
   }
 }

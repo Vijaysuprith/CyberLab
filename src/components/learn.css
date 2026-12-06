@@ -1,0 +1,89 @@
+/* Glossary, key terms and careers. Tokens only, so light and dark both follow styles.css. */
+
+/* ---------- glossary ---------- */
+.lg { padding-bottom: 56px }
+.lg-seg { flex-wrap: wrap; max-width: 100% }
+.lg-count { font-size: 14px; margin: 4px 0 6px }
+.lg-az { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px }
+.lg-az button { min-width: 34px; min-height: 34px; border: 1px solid var(--rule); background: var(--bg); border-radius: 7px; font-family: var(--display); font-weight: 700; cursor: pointer; color: var(--ink-2) }
+.lg-az button:hover { color: var(--cobalt); border-color: var(--cobalt) }
+.lg-group { margin-top: 18px }
+.lg-letter { font-size: 22px; color: var(--cobalt); padding-bottom: 6px; border-bottom: 2px solid var(--rule) }
+.lg-list { list-style: none; margin: 0; padding: 0 }
+.lg-term { border-bottom: 1px solid var(--rule); scroll-margin-top: 76px }
+.lg-head { display: grid; grid-template-columns: minmax(140px, 15rem) minmax(0, 1fr) auto; gap: 6px 16px; align-items: baseline; width: 100%; text-align: left; background: none; border: 0; padding: 12px 4px; cursor: pointer; color: var(--ink) }
+.lg-head:hover { background: var(--panel) }
+.lg-term.open > .lg-head { background: var(--panel) }
+.lg-name { display: flex; flex-direction: column; gap: 2px }
+.lg-name b { font-size: 16px }
+.lg-aka { font-size: 12.5px; line-height: 1.35 }
+.lg-short { color: var(--ink-2); font-size: 15px }
+.lg-field { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 6px; white-space: nowrap; background: var(--panel-2); color: var(--ink-2) }
+.lg-field.f-cyber { color: var(--cobalt); background: color-mix(in srgb, var(--cobalt) 12%, transparent) }
+.lg-field.f-data { color: var(--ml); background: color-mix(in srgb, var(--ml) 12%, transparent) }
+.lg-field.f-dsa { color: var(--algo); background: color-mix(in srgb, var(--algo) 12%, transparent) }
+.lg-body { padding: 4px 4px 16px; max-width: 74ch }
+.lg-body > p:first-child { margin-top: 8px }
+.lg-ex { border-left: 3px solid var(--cobalt); background: var(--panel); border-radius: 0 8px 8px 0; padding: 8px 12px; margin: 0 0 12px }
+.lg-ex span { display: block; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2) }
+.lg-ex p { margin: 2px 0 0; font-family: var(--mono); font-size: 13.5px; overflow-wrap: anywhere }
+.lg-rel { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 15px }
+.lg-go { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 }
+.lg-go .btn { white-space: normal; text-align: left; min-height: 40px }
+@media (max-width: 640px) {
+  .lg-head { grid-template-columns: minmax(0, 1fr) auto }
+  .lg-short { grid-column: 1 / -1; grid-row: 2 }
+}
+
+/* ---------- key terms box ---------- */
+.keyterms { border: 1px solid var(--rule); border-radius: var(--radius); background: var(--panel); padding: 14px 16px; margin: 0 0 16px }
+.keyterms h3 { font-size: 15px; margin-bottom: 8px }
+.keyterms dl { margin: 0; display: grid; gap: 8px }
+.keyterms dt { font-weight: 600; font-size: 14.5px }
+.keyterms dt a { text-decoration: none }
+.keyterms dt a:hover { text-decoration: underline }
+.keyterms dd { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.45 }
+
+/* ---------- careers ---------- */
+.cr { padding-bottom: 56px }
+.cr .seg { flex-wrap: wrap; max-width: 100% }
+.cr-intro { max-width: 72ch; color: var(--ink-2) }
+.cr-roles { display: grid; gap: 20px; margin-top: 14px }
+.cr-role { border: 1px solid var(--rule); border-radius: var(--radius); padding: 20px; scroll-margin-top: 76px }
+.cr-role > h2 { margin-bottom: 8px }
+.cr-role > p { max-width: 75ch }
+.cr-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 12px 22px; margin: 14px 0 6px }
+.cr-cols h3, .cr-qh { font-size: 14px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); font-family: var(--body); font-weight: 700 }
+.cr-cols ul { margin: 6px 0 0; padding-left: 18px; font-size: 15px }
+.cr-cols li { margin: 3px 0 }
+.cr-qh { margin: 18px 0 8px }
+.cr-qs { border-top: 1px solid var(--rule) }
+.cr-qs details { border-bottom: 1px solid var(--rule) }
+.cr-qs summary { display: flex; gap: 12px; justify-content: space-between; align-items: flex-start; padding: 11px 4px; cursor: pointer; font-weight: 500; list-style: none }
+.cr-qs summary::-webkit-details-marker { display: none }
+.cr-qs summary::before { content: '+'; flex: none; width: 14px; font-family: var(--mono); color: var(--cobalt); font-weight: 700 }
+.cr-qs details[open] > summary::before { content: '\2212' }
+.cr-qs summary > span:first-child { flex: 1 }
+.cr-qs summary:hover { background: var(--panel) }
+.cr-qs .tag { flex: none }
+.cr-a { padding: 0 4px 12px 30px; max-width: 78ch }
+.cr-a p { margin-bottom: 8px }
+.cr-links { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14.5px }
+.cr-general { margin-top: 40px }
+.cr-general > h2 { margin-bottom: 10px }
+.cr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 14px }
+.cr-card { background: var(--panel); border-radius: var(--radius); padding: 16px }
+.cr-card h3 { margin-bottom: 6px; font-size: 16px }
+.cr-card p { margin: 0; color: var(--ink-2); font-size: 15px }
+.cr-stages { list-style: none; padding: 0; margin: 12px 0 0; counter-reset: st; display: grid; gap: 12px }
+.cr-stages li { counter-increment: st; display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; border: 1px solid var(--rule); border-radius: var(--radius); padding: 14px 16px }
+.cr-stages li::before { content: counter(st); grid-row: 1 / span 2; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--cobalt); color: #fff; font-family: var(--display); font-weight: 800 }
+.cr-stages h3 { font-size: 16px; margin-bottom: 4px }
+.cr-stages p { margin: 0; color: var(--ink-2); font-size: 15px }
+.cr-refs ul { padding-left: 18px; margin: 0 }
+.cr-refs li { margin: 4px 0 }
+@media (max-width: 480px) {
+  .cr-role { padding: 16px 14px }
+  .cr-a { padding-left: 4px }
+  .cr-stages li { grid-template-columns: 32px minmax(0, 1fr); padding: 12px }
+}

@@ -1,0 +1,123 @@
+/* Algorithm Lab, set A: sorting, binary search, BFS/DFS, Dijkstra. All classes prefixed va-. */
+.va { display: block; min-width: 0 }
+.va-bar-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; margin-bottom: 10px }
+.va-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px }
+.va-bar-row .va-row { margin-bottom: 0 }
+.va-seg { flex-wrap: wrap; max-width: 100% }
+.va-seg button { min-height: 36px; padding: 0 10px }
+.va-hint { margin: -2px 0 10px }
+.va-field { display: inline-flex; gap: 6px; align-items: center; font-size: 14px; color: var(--ink-2) }
+.va-field input { width: 84px; min-height: 36px; border: 1px solid var(--rule); border-radius: 8px; background: var(--bg); padding: 0 8px; font-size: 16px }
+.va-count { font-size: 14px; color: var(--ink-2); white-space: nowrap }
+.va-count b { color: var(--ink); font-family: var(--mono); font-size: 15px }
+.va-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start }
+@media (max-width: 760px) { .va-split { grid-template-columns: minmax(0, 1fr) } }
+.va-side p { margin: 0 0 8px }
+
+/* legend swatches (shared) */
+.va-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--ink-2); margin-top: 8px }
+.va-legend span { display: inline-flex; align-items: center; gap: 6px }
+.va-legend i { width: 12px; height: 12px; border-radius: 3px; background: var(--panel-2); display: inline-block }
+.va-legend i.cmp { background: var(--algo) }
+.va-legend i.act { background: var(--attack) }
+.va-legend i.pivot { background: var(--ds) }
+.va-legend i.sorted { background: var(--good) }
+.va-legend i.front { background: color-mix(in srgb, var(--algo) 45%, var(--bg)) }
+.va-legend i.seen { background: color-mix(in srgb, var(--cobalt) 32%, var(--bg)) }
+.va-legend i.cur { background: var(--attack) }
+
+/* sorting bars */
+.va-bars { display: flex; align-items: stretch; gap: 4px; height: 220px; padding: 10px 8px 0; background: var(--panel); border-radius: var(--radius) }
+.va-b { flex: 1 1 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; min-width: 0; transition: opacity .25s }
+.va-b-fill { display: block; background: var(--ink-2); opacity: .55; border-radius: 4px 4px 0 0; transition: height .25s ease, background-color .2s }
+.va-b-v { font: 600 11px/1 var(--mono); text-align: center; color: var(--ink-2); padding: 5px 0 7px; overflow: hidden }
+.va-b.sorted .va-b-fill { background: var(--good); opacity: 1 }
+.va-b.pivot .va-b-fill { background: var(--ds); opacity: 1 }
+.va-b.cmp .va-b-fill { background: var(--algo); opacity: 1 }
+.va-b.act .va-b-fill { background: var(--attack); opacity: 1 }
+.va-b.cmp .va-b-v, .va-b.act .va-b-v { color: var(--ink) }
+.va-b.out { opacity: .3 }
+@media (max-width: 420px) { .va-bars { gap: 2px; height: 190px; padding-inline: 4px } .va-b-v { font-size: 9.5px } }
+
+/* binary search boxes */
+.va-boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; padding: 10px; background: var(--panel); border-radius: var(--radius) }
+.va-box { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 64px; padding: 6px 0 18px; border: 1.5px solid var(--rule); border-radius: 8px; background: var(--bg); cursor: pointer; transition: opacity .25s, background-color .2s, border-color .2s }
+.va-box-v { font: 700 15px/1.1 var(--mono); color: var(--ink) }
+.va-box-i { font: 10px/1 var(--mono); color: var(--ink-2); margin-top: 3px }
+.va-box.target { border-color: var(--cobalt) }
+.va-box.gone { opacity: .3; background: var(--panel-2) }
+.va-box.mid { border-color: var(--algo); background: color-mix(in srgb, var(--algo) 18%, var(--bg)) }
+.va-box.found { border-color: var(--good); background: color-mix(in srgb, var(--good) 22%, var(--bg)) }
+.va-ptrs { position: absolute; left: 0; right: 0; bottom: 3px; display: flex; justify-content: center; gap: 2px }
+.va-ptrs em { font: normal 700 9.5px/1 var(--mono); padding: 2px 3px; border-radius: 3px; color: #fff }
+.va-ptrs em.lo, .va-ptrs em.hi { background: var(--cobalt) }
+.va-ptrs em.mid { background: var(--algo); color: var(--bg) }
+
+/* guess game */
+.va-game { padding: 14px; background: var(--panel); border-radius: var(--radius); margin-top: 10px }
+.va-game form { margin: 10px 0 }
+.va-range { position: relative; height: 14px; border-radius: 99px; background: var(--panel-2); overflow: hidden }
+.va-range span { position: absolute; top: 0; bottom: 0; background: var(--cobalt); border-radius: 99px; transition: left .3s, width .3s }
+.va-range-l { display: flex; justify-content: space-between; margin: 4px 0 10px }
+.va-guesses { list-style: none; padding: 0; margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 6px }
+.va-guesses li { font: 600 14px/1 var(--mono); padding: 7px 10px; border-radius: 7px; background: var(--bg); border: 1px solid var(--rule) }
+.va-guesses li span { font: 500 12px var(--body); color: var(--ink-2); margin-left: 4px }
+.va-guesses li.win { border-color: var(--good); color: var(--good) }
+.va-win { border-left: 3px solid var(--good); padding: 8px 12px; background: var(--bg); border-radius: 6px }
+.va-win p { margin: 0 0 6px }
+.va-win .mono { overflow-wrap: anywhere }
+
+/* grid */
+.va-grid { display: grid; gap: 2px; padding: 4px; background: var(--rule); border-radius: 8px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: crosshair; max-width: 640px }
+.va-cell { aspect-ratio: 1; min-height: 24px; display: flex; align-items: center; justify-content: center; background: var(--bg); border-radius: 3px; font: 800 13px/1 var(--display); color: var(--ink); transition: background-color .15s }
+.va-cell.front { background: color-mix(in srgb, var(--algo) 45%, var(--bg)) }
+.va-cell.seen { background: color-mix(in srgb, var(--cobalt) 32%, var(--bg)) }
+.va-cell.path { background: var(--good); color: #fff }
+.va-cell.cur { background: var(--attack); color: #fff }
+.va-cell.wall { background: var(--ink); }
+.va-cell.sg { outline: 2px solid var(--cobalt); outline-offset: -2px }
+
+/* frontier / pq chips */
+.va-ds { margin-bottom: 10px }
+.va-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; min-height: 26px; align-items: center }
+.va-chip { font: 12.5px/1 var(--mono); padding: 5px 7px; border-radius: 5px; background: var(--panel-2); color: var(--ink) }
+.va-chip:first-child { background: color-mix(in srgb, var(--algo) 30%, var(--bg)); font-weight: 700 }
+.va-chip.stale { opacity: .5; text-decoration: line-through }
+
+/* tables */
+.va-table { width: 100%; border-collapse: collapse; margin-bottom: 10px }
+.va-table th, .va-table td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--rule) }
+.va-table thead th { color: var(--ink-2); font-weight: 600 }
+.va-table td { font-family: var(--mono) }
+.va-table tr.on { background: color-mix(in srgb, var(--attack) 12%, transparent) }
+.va-table tr.fin th { color: var(--good) }
+.va-challenge { padding: 8px 12px; border-radius: 8px; border: 1.5px dashed var(--rule); margin: 0 }
+.va-challenge.done { border-style: solid; border-color: var(--good); background: color-mix(in srgb, var(--good) 10%, transparent) }
+
+/* network (Dijkstra) */
+.va-net { display: block; width: 100%; height: auto; background: var(--panel); border-radius: var(--radius) }
+.va-e { stroke: var(--rule); stroke-width: 4; stroke-linecap: round; transition: stroke .2s, stroke-width .2s }
+.va-e.tree { stroke: var(--cobalt); stroke-width: 5 }
+.va-e.final { stroke: var(--good); stroke-width: 7 }
+.va-e.relax { stroke: var(--algo); stroke-width: 7 }
+.va-e.relax.upd { stroke: var(--attack) }
+.va-w { cursor: pointer }
+.va-w rect { fill: var(--bg); stroke: var(--rule); stroke-width: 1.5 }
+.va-w text { font: 700 17px var(--mono); fill: var(--ink) }
+.va-w:hover rect, .va-w:focus-visible rect { stroke: var(--cobalt); stroke-width: 2.5 }
+.va-w.on rect { stroke: var(--attack); stroke-width: 2.5 }
+.va-w:focus { outline: none }
+.va-n { cursor: pointer }
+.va-n:focus { outline: none }
+.va-n circle { fill: var(--bg); stroke: var(--ink-2); stroke-width: 2.5; transition: fill .2s, stroke .2s }
+.va-n-l { font: 800 20px var(--display); fill: var(--ink) }
+.va-n-d { font: 700 16px var(--mono); fill: var(--ink-2) }
+.va-n.src circle { stroke: var(--cobalt); stroke-width: 4 }
+.va-n.done circle { fill: color-mix(in srgb, var(--good) 22%, var(--bg)); stroke: var(--good) }
+.va-n.done .va-n-d { fill: var(--good) }
+.va-n.cur circle { stroke: var(--attack); stroke-width: 5 }
+.va-n:focus-visible circle { stroke: var(--cobalt); stroke-width: 5 }
+
+@media (prefers-reduced-motion: reduce) {
+  .va-b, .va-b-fill, .va-box, .va-range span, .va-cell, .va-e, .va-n circle { transition: none }
+}

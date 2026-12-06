@@ -11,6 +11,8 @@ import { SolutionsTab } from './community/Solutions'
 import { openChallengeChat } from './community/Chat'
 import { useSession } from '../lib/backend'
 import { go } from '../lib/route'
+import { KeyTerms } from './Learn'
+import { visualById } from './AlgoLab'
 
 type Tab = 'learn' | 'task' | 'hints' | 'flip' | 'industry' | 'editorial' | 'solutions' | 'reviews'
 const TABS: [Tab, string][] = [
@@ -69,6 +71,10 @@ export default function ChallengePage({ c }: { c: Challenge }) {
                     {c.hood.text.map((t, i) => <p key={i}>{t}</p>)}
                   </>
                 )}
+                {c.visual && visualById(c.visual) && (
+                  <div className="see-it"><span><b>See it animated:</b> step through {visualById(c.visual)!.title.toLowerCase()} in the Algorithm Lab.</span><a className="btn small" href={`#algo-${c.visual}`}>Open the visualiser</a></div>
+                )}
+                <KeyTerms text={[c.summary, ...(c.lesson ?? []), ...(c.hood?.text ?? [])]} />
                 <p><button className="btn small" onClick={() => setTab('task')}>Read the task</button></p>
               </>
             )}

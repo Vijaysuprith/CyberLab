@@ -86,3 +86,26 @@ export function RichText({ text }: { text: string }) {
 export const UserLink = ({ id, name }: { id: string; name: string }) => (
   <a className="user-link" href={`#u-${id}`} onClick={(e) => e.stopPropagation()}>{name}</a>
 )
+
+/** A member's picture, or the first letter of their name on a coloured disc. */
+export function Avatar({ name, src, size = '' }: { name: string; src?: string | null; size?: '' | 'sm' | 'xl' }) {
+  const safe = src && (/^data:image\/(png|jpeg|webp);base64,/.test(src) || /^https:\/\/(lh\d\.googleusercontent\.com|avatars\.githubusercontent\.com)\//.test(src))
+  return safe
+    ? <img className={`av ${size} pic`} src={src!} alt="" referrerPolicy="no-referrer" loading="lazy" />
+    : <span className={`av ${size}`} aria-hidden="true">{name.slice(0, 1)}</span>
+}
+
+/** Resize a picked image to a small square WebP (JPEG fallback) data URL in the browser. */
+export async function shrinkImage(file: File, px = 160): Promise<string> {
+  if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) throw new Error('Pick a PNG, JPEG, WebP or GIF picture.')
+  if (file.size > 8 * 1024 * 1024) throw new Error('That picture is over 8 MB. Pick a smaller one.')
+  const bmp = await createImageBitmap(file)
+  const side = Math.min(bmp.width, bmp.height)
+  const c = document.createElement('canvas'); c.width = c.height = px
+  c.getContext('2d')!.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, px, px)
+  for (const [type, q] of [['image/webp', 0.82], ['image/webp', 0.6], ['image/jpeg', 0.7], ['image/jpeg', 0.5]] as const) {
+    const url = c.toDataURL(type, q)
+    if (url.startsWith(`data:${type}`) && url.length <= 60000) return url
+  }
+  throw new Error('Could not make that picture small enough. Try another one.')
+}
