@@ -43,6 +43,19 @@ row-level-security policies, never only by hiding buttons. See docs/ROLES.md for
 - [ ] In-app challenge editor: drafts hold full lesson, hints and tests, edited in the developer dashboard; `npm run check` style validation runs
       before an admin can publish
 
+## 100 challenges per field (demo goal)
+
+Plan: `src/content/plan.ts` lists 100 challenges each for Cybersecurity, Data Science & ML and DSA; how to write one
+is in docs/CONTENT_GUIDE.md. Migration 0005 puts every planned slug in the catalog, so batches need no database change.
+Each run builds the next batch from plan.ts (first unbuilt rows per field), in parallel, all passing `npm run check`.
+
+- [x] Content plan, catalog migration 0005, packs loader, pack/plan consistency check in `npm run check` (2026-12-07)
+- [x] Batch 1: 54 challenges, 18 per field (networking, network defence, web; wrangling, statistics, ML basics;
+      arrays, linked lists, trees and graphs). Totals: Cyber 23, Data & ML 24, DSA 26 live (2026-12-07)
+- [ ] **(needs Vijay)** Run migration 0005 in the Supabase SQL editor (then merge branch content-batch-1)
+- [ ] Batch 2 onwards: next ~18 per field per run until each field has 100
+- [ ] Load challenge packs lazily per field once the main bundle passes 2.5 MB (it is 1.7 MB after batch 1)
+
 ## Fields (SkillDeck covers several fields of computer science)
 
 - [x] Field picker, per-field tracks, ideas, leaderboard, daily challenge and study rooms; rename to SkillDeck (2026-12-04)

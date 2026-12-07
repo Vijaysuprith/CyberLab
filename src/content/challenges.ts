@@ -1,5 +1,6 @@
 import { DATA_CHALLENGES } from './data'
 import { DSA_CHALLENGES } from './dsa'
+import { PLAN } from './plan'
 // All challenge content lives here and in the per-challenge folders
 // (starter.py / tests.py / solution.py). Later this moves to the Git content repo.
 
@@ -60,18 +61,33 @@ export const TRACKS: { name: string; domain: Domain; blurb: string }[] = [
   { name: 'Crypto & auth', domain: 'cyber', blurb: 'Hashing, salting, keys and logins done right.' },
   { name: 'Detection & logs', domain: 'cyber', blurb: 'Turn raw logs into alerts a SOC can act on.' },
   { name: 'Forensics', domain: 'cyber', blurb: 'Disks, memory and network captures: reconstruct what happened.' },
+  { name: 'Malware analysis', domain: 'cyber', blurb: 'Headers, entropy and signatures: take a suspicious file apart safely.' },
+  { name: 'Cloud & IoT security', domain: 'cyber', blurb: 'Leaked keys, default passwords and logs from the cloud and smart devices.' },
   { name: 'Data wrangling', domain: 'data', blurb: 'Messy sheets in, tidy tables out, with pandas.' },
   { name: 'Statistics', domain: 'data', blurb: 'Averages, spread and outliers: what the numbers really say.' },
+  { name: 'Time series', domain: 'data', blurb: 'Sensor readings, sales and traffic over time: smooth, forecast, spot spikes.' },
+  { name: 'Text & NLP', domain: 'data', blurb: 'Tokens, n-grams and TF-IDF: how computers read text.' },
   { name: 'Machine learning', domain: 'data', blurb: 'Train, evaluate and understand models, from scratch and with scikit-learn.' },
+  { name: 'Deep learning basics', domain: 'data', blurb: 'Neurons, backprop, convolutions and attention, written in numpy.' },
   { name: 'Arrays & hashing', domain: 'dsa', blurb: 'Lists, dictionaries and sets: the tools behind most interview questions.' },
   { name: 'Stacks & queues', domain: 'dsa', blurb: 'Last in first out, first in first out, and where each one fits.' },
+  { name: 'Linked lists', domain: 'dsa', blurb: 'Nodes and pointers: reverse, merge and find cycles.' },
+  { name: 'Trees', domain: 'dsa', blurb: 'Binary trees, BSTs and tries: recursion made visible.' },
+  { name: 'Heaps', domain: 'dsa', blurb: 'Always know the smallest (or largest) item, in log time.' },
   { name: 'Searching & sorting', domain: 'dsa', blurb: 'Binary search, merge sort and the art of halving the problem.' },
   { name: 'Graphs', domain: 'dsa', blurb: 'Networks, grids and maps: BFS, DFS and shortest paths.' },
+  { name: 'Strings', domain: 'dsa', blurb: 'Palindromes, pattern search and sliding windows over text.' },
   { name: 'Dynamic programming', domain: 'dsa', blurb: 'Solve each small problem once, remember it, build the big answer.' },
+  { name: 'Greedy & intervals', domain: 'dsa', blurb: 'Take the best choice now, and prove it never hurts later.' },
+  { name: 'Backtracking', domain: 'dsa', blurb: 'Try, check, undo: search every option without getting lost.' },
   { name: 'Identity & access', domain: 'cloud', blurb: 'Least privilege, roles and policies.' },
   { name: 'Infrastructure as code', domain: 'cloud', blurb: 'Configs that deploy the same way every time.' },
   { name: 'Cost & scale', domain: 'cloud', blurb: 'Right-size resources and read the bill.' },
 ]
+
+// Content batches: each packs/*.ts file default-exports a Challenge[] (code in ./<slug>/*.py).
+const PACKS: Challenge[] = Object.values(import.meta.glob<{ default: Challenge[] }>('./packs/*.ts', { eager: true }))
+  .flatMap((m) => m.default)
 
 export const CHALLENGES: Challenge[] = [
   {
@@ -397,9 +413,10 @@ export const CHALLENGES: Challenge[] = [
       'Grouping by destination gives 48,322,436 bytes, about 48 MB. Next steps in a real case: isolate 10.0.4.23, image its disk and memory, and block 198.51.100.77 at the edge.',
     ],
   },
-  // Planned challenges: listed so students can see the path ahead.
   ...DATA_CHALLENGES,
   ...DSA_CHALLENGES,
+  ...PACKS,
+  // Planned challenges: listed so students can see the path ahead.
   ...([
     ['xss-comment-wall', 'Steal a session with stored XSS', 'attack', 'lab', 'Web security', 'Medium'],
     ['arp-spoof-detect', 'Detect ARP spoofing on a LAN', 'defence', 'code', 'Networking basics', 'Medium'],
@@ -431,6 +448,18 @@ export const CHALLENGES: Challenge[] = [
     summary: '',
   })),
 ]
+
+// Content plan rows that have no built challenge yet show as "coming soon".
+const BUILT = new Set(CHALLENGES.map((c) => c.slug))
+for (const [slug, title, side, kind, track, level] of PLAN) {
+  if (BUILT.has(slug)) continue
+  CHALLENGES.push({
+    slug, title, side, kind, track, level,
+    domain: slug.startsWith('cyber-') ? 'cyber' : slug.startsWith('dsa-') ? 'dsa' : 'data',
+    points: level === 'Easy' ? 100 : level === 'Medium' ? 200 : 300,
+    minutes: 0, live: false, summary: '',
+  })
+}
 
 export const DAILY_SLUG = 'brute-force-detector'
 export const bySlug = (s: string) => CHALLENGES.find((c) => c.slug === s)

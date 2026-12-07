@@ -1,0 +1,61 @@
+# Writing a SkillDeck challenge
+
+SkillDeck aims for 100 challenges in each field (Cybersecurity, Data Science & ML, DSA). The full list of planned
+slugs, titles, sides, tracks and levels is `src/content/plan.ts`; every slug there is already in the database
+catalog (migration 0005), so building one needs **no database change**.
+
+## Where things go
+
+- Challenge text: a batch file `src/content/packs/<batch>.ts` that does
+  `import type { Challenge } from '../challenges'` and `export default [ ... ] satisfies Challenge[]`.
+  Packs are picked up automatically. Do not edit `challenges.ts`, `data.ts`, `dsa.ts` or `plan.ts` to add one.
+- Code: `src/content/<slug>/starter.py`, `tests.py`, `solution.py`.
+- Use the slug, title, side, kind, track and level **exactly** as in `plan.ts`. `domain` is `cyber`, `data` or
+  `dsa` (data covers the `data-`, `ml-`, `ts-`, `nlp-` and `dl-` slugs). `points`: Easy 100, Medium 200, Hard 300.
+  `live: true`. `minutes`: a realistic estimate (Easy 10-20, Medium 20-35, Hard 35-60).
+
+Good examples to copy the style from: `brute-force-detector` in `challenges.ts`, `dsa-two-sum` in `dsa.ts`,
+`data-outliers-iqr` and `ml-precision-recall` in `data.ts`, and their code folders.
+
+## Every challenge needs
+
+- `summary`: one sentence for the problem list.
+- `lesson`: 3 short paragraphs. Start from a situation an Indian engineering student recognises (college fest,
+  campus Wi-Fi, placement season, UPI, a BMTC bus) or a real workplace task. Plain English, no hype.
+- `hood`: 2-3 paragraphs on what happens underneath (the protocol bytes, the data structure in memory, the maths).
+  Leave out `diagram` (the four existing diagrams belong to other challenges).
+- `task`: `statement` (function signature and what to return), `example` (input -> output, monospace style), `rules`.
+- `hints`: exactly 3, from a nudge to almost the answer.
+- `flip`: for attack challenges "How defenders catch this", for defence "How attackers get around this",
+  otherwise "Common mistakes"; 3 points.
+- `industry`: at least one real incident or real-world use (name, year, 1-2 sentences, url when there is one),
+  3-5 real tools, 2-4 refs. **Verify every incident, date, number, RFC, CVE, event ID and library behaviour with
+  web search before writing it**, and cite the source in refs. If you cannot verify something, leave it out.
+- `editorial`: 2 paragraphs, the clean approach and its time/space cost.
+- Security challenges: `attack` (MITRE ATT&CK technique label + URL) when one fits, `owasp` for web ones.
+- Optional `terms`: glossary ids from `src/content/glossary.ts` (only ids that exist).
+
+## Code rules
+
+- `tests.py` calls `__t("Readable test name", fn, hidden)` for each test; assertion messages explain what was
+  expected and why, like the examples. 5-8 tests; mark at least 2 `True` (hidden). Hidden tests cover edge cases
+  and scale. Tests run in the same namespace as the student's code, so they can use classes the starter defines
+  (for example `ListNode` or `TreeNode`, defined in both starter and solution).
+- `starter.py` has the function signature, a docstring and a plausible but wrong or incomplete body (a `TODO`),
+  so it **fails at least one test** and never crashes on import. `solution.py` passes every test.
+- Python 3.12 standard library for cyber and DSA. Data and ML may use pandas, numpy and scikit-learn, and must
+  run on the browser's Pyodide 0.26 versions: **pandas 2.2, numpy 1.26, scikit-learn 1.4**. CI and the local
+  machine may have newer versions, so avoid anything new or changed since then (pandas 3 string dtype, copy-on-write
+  behaviour, numpy 2-only functions, scikit-learn parameters added after 1.4). Do not assert dtypes.
+- Build all data inside the tests (no files, no network). Use fixed seeds. Keep all tests for one challenge under
+  about 1 second of CPU (the browser is slower).
+- Attack practice stays inside the in-page code: parse, decode or attack functions and data defined in the tests,
+  never a real system, no real malware, no working exploit for real software.
+- Friendly practice community: no certificates, marks or exam claims.
+
+## Check before you finish
+
+```
+python3 scripts/check_challenges.py   # every solution passes, every starter fails one
+npm run typecheck
+```

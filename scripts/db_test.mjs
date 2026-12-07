@@ -8,7 +8,7 @@ const root = new URL('../supabase/', import.meta.url)
 const db = new PGlite()
 await db.exec(readFileSync(new URL('local_bootstrap.sql', root), 'utf8'))
 try {
-  for (const m of ['0001_community.sql', '0002_profiles_solutions.sql', '0003_fields.sql', '0004_dsa_profiles.sql']) await db.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))
+  for (const m of ['0001_community.sql', '0002_profiles_solutions.sql', '0003_fields.sql', '0004_dsa_profiles.sql', '0005_content_plan.sql']) await db.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))
 }
 catch (e) { console.error('Migration failed:', e.message); process.exit(1) }
 
@@ -192,6 +192,14 @@ ok('members read back their own plan interest', (await call(S1, 'my_plan_interes
 ok('members see only their own plan interest', (await as(S2, `select * from public.plan_interest`)).rows.length === 0)
 await rejects('only super admins see plan interest totals', ADMIN, `select public.plan_interest_summary()`, [], 'super_admin role')
 ok('super admin sees plan interest totals', (await call(SUPER, 'plan_interest_summary')).pro === 1)
+
+// 0005: content plan
+const cat = (await db.query(`select domain, count(*)::int n from public.challenge_catalog group by domain order by domain`)).rows
+const n = Object.fromEntries(cat.map((r) => [r.domain, r.n]))
+ok('catalog holds the 100-per-field plan', n.cyber >= 92 && n.data >= 96 && n.dsa === 100)
+await call(S2, 'record_submission', `'dsa-reverse-list', 5, 5`)
+ok('planned challenges score once built', (await call(late, 'public_profile', `'${S2}'`)).solved.some((x) => x.slug === 'dsa-reverse-list'))
+ok('new tracks have study rooms', (await db.query(`select count(*)::int n from public.channels where key in ('track:linked-lists', 'track:time-series', 'track:malware-analysis')`)).rows[0].n === 3)
 
 console.log(`\n${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)
