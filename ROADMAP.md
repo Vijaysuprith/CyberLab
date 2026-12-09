@@ -44,7 +44,7 @@ row-level-security policies, never only by hiding buttons. See docs/ROLES.md for
       before an admin can publish. Database lists missing sections; checks run in the browser and are tied to the exact code;
       the publishing admin must run them too; published challenges load from the database without their solution, and fill
       "coming soon" slots. Migration 0009 (2026-12-10)
-- [ ] **(needs Vijay)** Run migration 0009 in the Supabase SQL editor, then merge branch `challenge-editor`
+- [x] **(needs Vijay)** Run migration 0009 in the Supabase SQL editor; branch `challenge-editor` merged (2026-12-10)
 - [ ] Editor: allow building a planned (plan.ts) slug from the editor; investigate and lab challenge kinds
 - [x] Three dashboards: Owner role above super admin (only the owner creates super admins); Owner "Business" tab
       (growth, return rate, solves by field, plan demand, roles asked for, team activity); Operations tab for admins
