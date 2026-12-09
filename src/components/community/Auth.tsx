@@ -5,7 +5,8 @@ import { progress } from '../../lib/store'
 import { Avatar, ErrorLine, RoleBadge, useAction } from './shared'
 
 const DEMO_WHO: Record<Role, string> = {
-  super_admin: 'Owns the platform: manages admins, reads the full audit log, changes settings.',
+  owner: 'Owns the platform: growth, plan interest and the team; the only one who can create super admins.',
+  super_admin: 'Runs the platform: manages admins, reads the full audit log, changes settings.',
   admin: 'Moderates chat and comments, publishes challenges, approves developers.',
   developer: 'Adopts student ideas into draft challenges and sees challenge stats.',
   student: 'Solves challenges, chats, reviews and posts problem ideas.',

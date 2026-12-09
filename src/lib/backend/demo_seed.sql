@@ -5,9 +5,11 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-4000-8000-000000000003', 'rahul@demo.local', '{"display_name":"Rahul"}'),
   ('00000000-0000-4000-8000-000000000004', 'asha@demo.local', '{"display_name":"Asha"}'),
   ('00000000-0000-4000-8000-000000000005', 'kiran@demo.local', '{"display_name":"Kiran"}'),
-  ('00000000-0000-4000-8000-000000000006', 'priya@demo.local', '{"display_name":"Priya"}');
+  ('00000000-0000-4000-8000-000000000006', 'priya@demo.local', '{"display_name":"Priya"}'),
+  ('00000000-0000-4000-8000-000000000007', 'sana@demo.local', '{"display_name":"Sana"}');
 
-update public.profiles set role = 'super_admin', college = 'M.Tech, Bengaluru' where id = '00000000-0000-4000-8000-000000000001';
+update public.profiles set role = 'owner', college = 'M.Tech, Bengaluru' where id = '00000000-0000-4000-8000-000000000001';
+update public.profiles set role = 'super_admin', college = 'Platform team' where id = '00000000-0000-4000-8000-000000000007';
 update public.profiles set role = 'admin', college = 'Community team' where id = '00000000-0000-4000-8000-000000000002';
 update public.profiles set role = 'developer', college = 'Content team' where id = '00000000-0000-4000-8000-000000000003';
 update public.profiles set college = 'B.Tech CSE, 3rd year' where id = '00000000-0000-4000-8000-000000000004';
@@ -109,3 +111,23 @@ update public.profiles set tagline = 'Turns your ideas into challenges', interes
 update public.profiles set tagline = 'Aspiring SOC analyst', interests = array['soc', 'log analysis', 'linux'] where id = '00000000-0000-4000-8000-000000000004';
 update public.profiles set tagline = 'Data nerd, cricket stats on weekends', interests = array['pandas', 'statistics', 'cricket'] where id = '00000000-0000-4000-8000-000000000005';
 update public.profiles set tagline = 'Practising for SDE interviews', interests = array['dsa', 'graphs', 'system design'] where id = '00000000-0000-4000-8000-000000000006';
+
+-- owner dashboard (0007): sign-ups spread over the last weeks, interest in plans and new features
+update public.profiles set created_at = now() - interval '60 days' where id in ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000007');
+update public.profiles set created_at = now() - interval '40 days' where id in ('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000003');
+update public.profiles set created_at = now() - interval '20 days' where id = '00000000-0000-4000-8000-000000000004';
+update public.profiles set created_at = now() - interval '9 days' where id = '00000000-0000-4000-8000-000000000005';
+update public.profiles set created_at = now() - interval '2 days' where id = '00000000-0000-4000-8000-000000000006';
+insert into public.plan_interest (user_id, plan, note) values
+  ('00000000-0000-4000-8000-000000000006', 'pro', 'Timed mock rounds before placement season'),
+  ('00000000-0000-4000-8000-000000000004', 'campus', '');
+insert into public.feature_interest (user_id, feature, role_pick, note) values
+  ('00000000-0000-4000-8000-000000000004', 'industry_projects', 'soc-analyst', 'I can solve log puzzles but have never seen a real SIEM pipeline'),
+  ('00000000-0000-4000-8000-000000000006', 'industry_projects', 'backend-developer', 'Want to see where graphs and heaps actually run in a product'),
+  ('00000000-0000-4000-8000-000000000005', 'industry_projects', 'data-analyst', ''),
+  ('00000000-0000-4000-8000-000000000005', 'team_up', null, 'Looking for people to build a cricket stats app'),
+  ('00000000-0000-4000-8000-000000000006', 'team_up', null, '');
+insert into public.audit_log (actor, action, target, detail, created_at) values
+  ('00000000-0000-4000-8000-000000000001', 'role.change', '00000000-0000-4000-8000-000000000007', '{"from":"student","to":"super_admin"}', now() - interval '6 days'),
+  ('00000000-0000-4000-8000-000000000007', 'setting.change', 'announcement', '{"value":"Welcome to SkillDeck!"}', now() - interval '1 day');
+update public.profiles set tagline = 'Keeps the platform running', interests = array['cloud security', 'linux'] where id = '00000000-0000-4000-8000-000000000007';

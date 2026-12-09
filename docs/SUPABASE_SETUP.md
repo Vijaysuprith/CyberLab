@@ -42,17 +42,18 @@ and a shared ideas board. About 15 minutes, free tier.
 3. Re-run the latest **Check and deploy** workflow (Actions tab), or push any commit.
 4. For local development, create `.env.local` (ignored by git) with the same two lines.
 
-## 4. Make yourself super admin
+## 4. Make yourself the owner
 
 Sign up on the live site, confirm your email, then in the Supabase SQL Editor run:
 
 ```sql
-update public.profiles set role = 'super_admin'
+update public.profiles set role = 'owner'
 where id = (select id from auth.users where email = 'YOUR-EMAIL@example.com');
 ```
 
-From then on you create admins from the dashboard (People tab). Nobody can change their own role, and
-the database refuses to remove the last super admin.
+Run every migration first (0006 and 0007 as two separate runs). If you were already super admin when 0007 ran,
+it made you the owner automatically. From then on you create super admins and admins from the dashboard
+(People tab). Nobody can change their own role, and the owner role can only be changed here in SQL.
 
 ## Notes
 

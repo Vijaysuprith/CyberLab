@@ -42,6 +42,12 @@ row-level-security policies, never only by hiding buttons. See docs/ROLES.md for
       chat on/off), system health (2026-12-04)
 - [ ] In-app challenge editor: drafts hold full lesson, hints and tests, edited in the developer dashboard; `npm run check` style validation runs
       before an admin can publish
+- [x] Three dashboards: Owner role above super admin (only the owner creates super admins); Owner "Business" tab
+      (growth, return rate, solves by field, plan demand, roles asked for, team activity); Operations tab for admins
+      and super admins ("needs you" list, submissions per day); student overview with field progress and
+      suggestions. Migrations 0006 + 0007 (2026-12-09)
+- [ ] **(needs Vijay)** Run migrations 0006 and then 0007 (two separate runs) in the Supabase SQL editor, then merge
+      branch `owner-dashboards`
 
 ## 100 challenges per field (demo goal)
 
@@ -97,6 +103,23 @@ Each run builds the next batch from plan.ts (first unbuilt rows per field), in p
       webhook; **(needs Vijay)** Razorpay account and KYC (docs/MONETISATION.md)
 - [ ] Play Store: Trusted Web Activity built with Bubblewrap, assetlinks.json on the domain;
       **(needs Vijay)** Play Console account and 12-tester closed test (docs/LAUNCH.md)
+
+## Industry Projects and Team Up (new plans, see docs/PREMIUM_PLANS.md)
+
+Students learn algorithms but struggle to use them inside a real product. Industry Projects: pick a job role, build
+a real-world project as that team would, and see where each algorithm runs. Team Up: find people worldwide with the
+same interests and build an app together.
+
+- [x] Plans page "Coming next" section with a role explorer (9 roles, 2 sample projects each) and interest votes
+      per role; `feature_interest` table; owner dashboard shows the votes (2026-12-09)
+- [ ] Project format (`src/content/projects/`), project page with brief, tickets, "where the algorithm runs" and
+      review notes; `npm run check` validates every ticket
+- [ ] First 3 Industry Projects, one per live field, picked from the role votes
+- [ ] Team Up database: teams, members, posts, tasks, `team` chat channels, row-level security and tests
+- [ ] Team Up pages: team board (#teams), team room, join requests, report and block
+- [ ] Team Up matching by interests, field, role and time zone
+- [ ] More roles as members ask (QA, data engineer, mobile developer, threat-intel analyst, SRE)
+- [ ] Premium gating for Industry Projects and Team Up extras, after payments exist
 
 ## Phase 2b: friendly extras (a practice community, not a course: no certificates, marks or exam claims)
 

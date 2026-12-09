@@ -1,6 +1,6 @@
 # Roles, dashboards and community
 
-SkillDeck has four roles. Every account starts as **Student**. Higher roles are granted, never self-selected,
+SkillDeck has five roles. Every account starts as **Student**. Higher roles are granted, never self-selected,
 and every grant is recorded in the audit log. Permissions are enforced in the database with row-level security,
 so a modified browser cannot do anything its role does not allow.
 
@@ -9,32 +9,37 @@ so a modified browser cannot do anything its role does not allow.
 | Student | Anyone learning | Signs up (email or GitHub) |
 | Developer | Writes and maintains challenges | Applies from their dashboard; an admin approves |
 | Admin | Runs the community and publishing | Created by a super admin |
-| Super admin | Owns the platform (Vijay) | Set once in the database at setup; only super admins can create more |
+| Super admin | Runs the platform day to day | Created by the owner |
+| Owner | Owns the platform (Vijay) | Set in the database only (migration 0007 made the first super admin the owner) |
 
 ## What each role can do
 
-| Action | Student | Developer | Admin | Super admin |
-| --- | --- | --- | --- | --- |
-| Solve challenges, keep progress and streaks | Yes | Yes | Yes | Yes |
-| Rate and review a challenge they attempted | Yes | Yes | Yes | Yes |
-| Chat in challenge channels, track rooms and DMs | Yes | Yes | Yes | Yes |
-| Post problem proposals, comment, upvote | Yes | Yes | Yes | Yes |
-| Report a message, comment or review | Yes | Yes | Yes | Yes |
-| Adopt a proposal into a draft challenge | No | Yes | Yes | Yes |
-| Create and edit draft challenges | No | Own drafts | All | All |
-| See stats for a challenge (solve rate, failed tests) | No | Own challenges | All | All |
-| Publish a challenge | No | No | Yes | Yes |
-| Hide content, warn or mute users | No | No | Yes | Yes |
-| Change a user between Student and Developer | No | No | Yes | Yes |
-| Create, remove or change admins | No | No | No | Yes |
-| Read the full audit log, change platform settings | No | No | Own actions | Yes |
+| Action | Student | Developer | Admin | Super admin | Owner |
+| --- | --- | --- | --- | --- | --- |
+| Solve challenges, keep progress and streaks | Yes | Yes | Yes | Yes | Yes |
+| Rate and review a challenge they attempted | Yes | Yes | Yes | Yes | Yes |
+| Chat in challenge channels, track rooms and DMs | Yes | Yes | Yes | Yes | Yes |
+| Post problem proposals, comment, upvote | Yes | Yes | Yes | Yes | Yes |
+| Report a message, comment or review | Yes | Yes | Yes | Yes | Yes |
+| Adopt a proposal into a draft challenge | No | Yes | Yes | Yes | Yes |
+| Create and edit draft challenges | No | Own drafts | All | All | All |
+| See stats for a challenge (solve rate, failed tests) | No | Own challenges | All | All | All |
+| Publish a challenge | No | No | Yes | Yes | Yes |
+| Hide content, warn or mute users | No | No | Yes | Yes | Yes |
+| Change a user between Student and Developer | No | No | Yes | Yes | Yes |
+| Create, remove or change admins | No | No | No | Yes | Yes |
+| Create, remove or change super admins | No | No | No | No | Yes |
+| Business dashboard: growth, plan demand, team activity | No | No | No | No | Yes |
+| Read the full audit log, change platform settings | No | No | Own actions | Yes | Yes |
 
-No one can change their own role. Removing the last super admin is blocked.
+No one can change their own role. The owner role cannot be given or taken away from the app, and the owner
+cannot be muted.
 
 ## Dashboards
 
-**Student:** progress, streak and points; recommended next challenge; today's daily challenge; my proposals and
-their status; unread messages; reviews I have written.
+**Student:** progress, streak and points; today's daily challenge; progress in each field; three suggestions
+(the easiest open challenge in your least practised track, then the next easiest); my proposals and their status;
+conversations; what is coming next (Industry Projects, Team Up) and whether you asked for it.
 
 **Developer:** proposal queue sorted by upvotes, with "adopt into draft"; my challenges by status (draft, in review,
 published); per-challenge stats (attempts, solve rate, most-failed test, average rating, latest reviews);
@@ -44,8 +49,15 @@ discussion threads on my challenges that need an answer.
 for approval, each showing its validation result (solution passes, starter fails); user search with role
 changes between Student and Developer; developer applications; daily active users and submissions per day.
 
-**Super admin:** everything an admin sees, plus admin management, the full audit log, platform settings
+**Admin and super admin (Operations tab):** members, activity today, submissions per day for 14 days, a "needs you"
+list (open reports, drafts to publish, developer applications, open ideas) that jumps to the right tab, members by
+role and the latest audit entries. Super admins also get admin management, the full audit log, platform settings
 (daily challenge, sign-ups on or off, chat on or off) and system health.
+
+**Owner (Business tab):** members and growth (sign-ups per week for 12 weeks), how many come back (solved in
+30 days, 7 days, today), solves by field, demand for each plan (Pro, Campus, Industry Projects, Team Up), the job
+roles members picked for Industry Projects and their notes, the team (super admins, admins, developers) with their
+recent actions, community health and top colleges. Plus everything a super admin sees.
 
 ## Live chat rules
 

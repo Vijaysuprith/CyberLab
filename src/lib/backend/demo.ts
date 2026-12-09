@@ -8,10 +8,13 @@ import migration1 from '../../../supabase/migrations/0001_community.sql?raw'
 import migration2 from '../../../supabase/migrations/0002_profiles_solutions.sql?raw'
 import migration3 from '../../../supabase/migrations/0003_fields.sql?raw'
 import migration4 from '../../../supabase/migrations/0004_dsa_profiles.sql?raw'
+import migration5 from '../../../supabase/migrations/0005_content_plan.sql?raw'
+import migration6 from '../../../supabase/migrations/0006_owner_role.sql?raw'
+import migration7 from '../../../supabase/migrations/0007_owner_dashboard.sql?raw'
 import seed from './demo_seed.sql?raw'
 import type { Backend, Role } from './index'
 
-const DB_NAME = 'idb://skilldeck-demo-v4'
+const DB_NAME = 'idb://skilldeck-demo-v7'
 /** false when another tab owns the saved demo database and this tab uses a temporary copy */
 export let demoShared = true
 const USER_KEY = 'cybercode.demo.user'
@@ -41,6 +44,9 @@ export async function createDemo(): Promise<Backend> {
     await db.exec(migration2)
     await db.exec(migration3)
     await db.exec(migration4)
+    await db.exec(migration5)
+    await db.exec(migration6) // its own run: 0007 uses the enum value it adds
+    await db.exec(migration7)
     await db.exec(seed)
   }
 
@@ -119,7 +125,7 @@ export async function createDemo(): Promise<Backend> {
     async demoReset() {
       persist(null)
       await db.close()
-      await new Promise((res) => { const r = indexedDB.deleteDatabase('/pglite/skilldeck-demo-v4'); r.onsuccess = r.onerror = r.onblocked = () => res(null) })
+      await new Promise((res) => { const r = indexedDB.deleteDatabase('/pglite/skilldeck-demo-v7'); r.onsuccess = r.onerror = r.onblocked = () => res(null) })
     },
   }
 }

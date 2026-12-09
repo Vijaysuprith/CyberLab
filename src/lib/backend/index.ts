@@ -4,9 +4,9 @@
 //   demo: the same migration running in PGlite inside this browser, with sample accounts
 import { useSyncExternalStore } from 'react'
 
-export type Role = 'student' | 'developer' | 'admin' | 'super_admin'
-export const ROLE_LABEL: Record<Role, string> = { student: 'Student', developer: 'Developer', admin: 'Admin', super_admin: 'Super admin' }
-export const RANK: Record<Role, number> = { student: 0, developer: 1, admin: 2, super_admin: 3 }
+export type Role = 'student' | 'developer' | 'admin' | 'super_admin' | 'owner'
+export const ROLE_LABEL: Record<Role, string> = { student: 'Student', developer: 'Developer', admin: 'Admin', super_admin: 'Super admin', owner: 'Owner' }
+export const RANK: Record<Role, number> = { student: 0, developer: 1, admin: 2, super_admin: 3, owner: 4 }
 
 export interface Me {
   id: string

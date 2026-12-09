@@ -1,7 +1,9 @@
 // Plans (pricing) and the policy pages a payment gateway and the Play Store ask for.
 import { useState } from 'react'
-import { api, MODE, useSession } from '../lib/backend'
+import { api, MODE, RANK, useSession } from '../lib/backend'
 import { ErrorLine, useAction, useRpc } from './community/shared'
+import { JOB_ROLES, type RoleId } from '../content/roles'
+import { domainOf } from '../content/challenges'
 
 const PLANS = [
   {
@@ -43,6 +45,7 @@ export function PlansPage() {
           </div>
         ))}
       </div>
+      <ComingNext />
       <div className="panel" style={{ marginTop: 22 }}>
         <h3>Our promises</h3>
         <ul>
@@ -51,7 +54,7 @@ export function PlansPage() {
           <li>Prices above are a plan, shown in Indian rupees. When payments open, the price, renewal and refund rules will be shown before you pay. See the <a href="#refunds">refund policy</a>.</li>
         </ul>
       </div>
-      {s.me?.role === 'super_admin' && <InterestSummary />}
+      {s.me && RANK[s.me.role] >= RANK.super_admin && <InterestSummary />}
     </div>
   )
 }
@@ -80,11 +83,88 @@ function Interest({ plan, label }: { plan: 'pro' | 'campus'; label: string }) {
   )
 }
 
+// ---------------------------------------------------------------- planned: Industry Projects and Team Up
+function ComingNext() {
+  const [role, setRole] = useState<RoleId>('backend-developer')
+  const r = JOB_ROLES.find((x) => x.id === role)!
+  return (
+    <section className="next-plans" aria-labelledby="next-h">
+      <h2 id="next-h">Coming next</h2>
+      <p className="muted">Knowing an algorithm is not the same as using it in a product. These two plans are about building real things, alone or with a team. Tell us which you want and we will build it first.</p>
+      <div className="feature-cards">
+        <div className="plan hot">
+          <span className="plan-flag">Premium, planned</span>
+          <h2>Industry Projects</h2>
+          <p className="muted">Pick the job you want. Work through a real-world project the way a team in that job would: a product brief, tickets with hidden tests, code review notes, and a write-up you can show in interviews.</p>
+          <ul>
+            <li>Every project shows <b>where the algorithm runs</b> in the product, and links to the challenge that teaches it</li>
+            <li>Developer roles build features; data roles answer business questions; security roles work sandboxed case files and practice apps</li>
+            <li>Runs in your browser like the challenges, with harder multi-file projects once the server judge launches</li>
+          </ul>
+          <div className="role-pick" role="group" aria-label="Pick a job role">
+            {JOB_ROLES.map((x) => <button key={x.id} aria-pressed={x.id === role} onClick={() => setRole(x.id)}>{x.name}</button>)}
+          </div>
+          <div className="role-detail">
+            <p><b>{r.name}</b> <span className="muted small">{domainOf(r.domain).name}{r.domain === 'cloud' ? ' (field coming soon)' : ''}</span><br /><span className="muted">{r.blurb}</span></p>
+            {r.projects.map((p) => (
+              <div key={p.title} className="proj">
+                <b>{p.title}</b>
+                <p className="small">{p.brief}</p>
+                <div className="tags">{p.uses.map((u) => <span key={u} className="tag">{u}</span>)}</div>
+              </div>
+            ))}
+          </div>
+          <FeatureInterest feature="industry_projects" role={role} label={`I want ${r.name} projects`} />
+        </div>
+        <div className="plan">
+          <span className="plan-flag soft">Free, with premium extras</span>
+          <h2>Team Up</h2>
+          <p className="muted">Find people anywhere in the world who like what you like, form a small team and build a real application together.</p>
+          <ul>
+            <li>Post a project idea and the skills you need, or browse teams looking for someone like you</li>
+            <li>Matching by interests, field, role and time zone</li>
+            <li>A team room with chat, a task board and milestones; start from an Industry Project brief if you want</li>
+            <li>Safe by default: no phone numbers or emails needed, report and block in every room, moderators watching</li>
+          </ul>
+          <p className="small"><b>Free:</b> browse, join up to 2 teams, start 1. <b>Premium extras:</b> more teams, private team workspaces, mentor matching.</p>
+          <FeatureInterest feature="team_up" label="I would join a team" />
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function FeatureInterest({ feature, role, label }: { feature: 'industry_projects' | 'team_up'; role?: RoleId; label: string }) {
+  const s = useSession()
+  const { data, reload } = useRpc<{ feature: string; role_pick: string | null }[] | null>('my_feature_interest', {}, [s.me?.id])
+  const [note, setNote] = useState('')
+  const [open, setOpen] = useState(false)
+  const a = useAction()
+  if (!s.me) return <a className="btn" href="#login">Sign in to vote for this</a>
+  const mine = data?.find((x) => x.feature === feature)
+  const name = JOB_ROLES.find((x) => x.id === mine?.role_pick)?.name
+  if (mine && (!role || mine.role_pick === role)) return (
+    <p className="ok-line">Thanks, counted{name ? ` for ${name}` : ''}. <button className="link-btn" onClick={() => a.run(async () => (await api()).remove('feature_interest', { user_id: s.me!.id, feature }), reload)}>Undo</button></p>
+  )
+  if (mine && role) return (
+    <p className="small">You voted for {name ?? 'this plan'}. <button className="link-btn" disabled={a.busy} onClick={() => a.run(async () => (await api()).update('feature_interest', { user_id: s.me!.id, feature }, { role_pick: role }), reload)}>Switch my vote to {JOB_ROLES.find((x) => x.id === role)!.name}</button></p>
+  )
+  if (!open) return <button className="btn primary" onClick={() => setOpen(true)}>{label}</button>
+  return (
+    <form className="interest" onSubmit={(e) => { e.preventDefault(); a.run(async () => (await api()).insert('feature_interest', role ? { feature, role_pick: role, note: note.trim() } : { feature, note: note.trim() }), reload) }}>
+      <label htmlFor={`f-${feature}`}>{feature === 'team_up' ? 'What would you like to build with a team?' : 'What would you most want to build?'} <span className="muted small">optional</span></label>
+      <textarea id={`f-${feature}`} rows={2} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
+      <button className="btn primary small" disabled={a.busy}>Count me in</button>
+      <ErrorLine msg={a.error} />
+    </form>
+  )
+}
+
 function InterestSummary() {
   const { data, error } = useRpc<{ pro: number; campus: number; notes: { plan: string; note: string; name: string; college: string | null }[] }>('plan_interest_summary')
   return (
     <div className="panel" style={{ marginTop: 16 }}>
-      <h3>Interest so far (only super admins see this)</h3>
+      <h3>Interest so far (only super admins and the owner see this)</h3>
       <ErrorLine msg={error} />
       {data && <p>Pro: <b>{data.pro}</b>, Campus: <b>{data.campus}</b></p>}
       {data?.notes.slice(0, 20).map((n, i) => <p key={i} className="small"><b>{n.name}</b> ({n.plan}{n.college ? `, ${n.college}` : ''}): {n.note}</p>)}

@@ -13,7 +13,7 @@ What's in it:
 
 - **Challenges:** Python challenges judged in a Web Worker with Pyodide (15 s limit); a SQL-injection lab
   backed by a small SQLite-style engine (`src/lib/minisql.ts`); a network-log forensics investigation.
-- **Accounts and roles:** student, developer, admin and super admin, each with its own dashboard
+- **Accounts and roles:** student, developer, admin, super admin and owner, each with its own dashboard (owner: business view; admins: operations)
   (docs/ROLES.md). Permissions are enforced in Postgres with row-level security.
 - **Community:** live chat (study rooms, challenge channels with a spoiler guard, direct messages), challenge
   reviews, and a problem-ideas board that developers adopt into draft challenges.

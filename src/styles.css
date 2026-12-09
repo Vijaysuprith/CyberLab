@@ -55,7 +55,7 @@ code { overflow-wrap: anywhere }
 pre { overflow-x: auto; background: var(--code-bg); border: 1px solid var(--rule); border-radius: 8px; padding: 12px 14px; margin: 0 0 14px; line-height: 1.6 }
 .wrap { max-width: 1240px; margin: 0 auto; padding-inline: max(4vw, 16px) }
 .muted { color: var(--ink-2) }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0) }
+.sr { position: absolute !important; width: 1px !important; height: 1px !important; min-height: 0 !important; padding: 0 !important; margin: -1px; border: 0 !important; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
 
 /* top bar */
 .top { position: sticky; top: 0; z-index: 20; background: var(--bg); border-bottom: 1px solid var(--rule) }
@@ -271,6 +271,7 @@ footer.foot { border-top: 1px solid var(--rule); padding-block: 22px; color: var
 .role-developer { background: color-mix(in srgb, var(--developer) 14%, transparent); color: var(--developer) }
 .role-admin { background: color-mix(in srgb, var(--forensics) 14%, transparent); color: var(--forensics) }
 .role-super_admin { background: var(--ink); color: var(--bg) }
+.role-owner { background: var(--cobalt); color: #fff }
 .status { display: inline-flex; font-size: 12.5px; font-weight: 600; padding: 3px 9px; border-radius: 6px; white-space: nowrap }
 .st-open { background: var(--panel-2); color: var(--ink-2) }
 .st-under_review { background: color-mix(in srgb, var(--cobalt) 13%, transparent); color: var(--cobalt) }
@@ -530,3 +531,44 @@ table.lb tr.me-row td { background: color-mix(in srgb, var(--cobalt) 8%, transpa
   html { scroll-padding-top: 110px }
   .tabs { top: 104px }
 }
+
+/* ---------------------------------------------------------------- planned plans: Industry Projects, Team Up */
+.next-plans { margin-top: 40px } .next-plans > h2 { margin-bottom: 6px }
+.feature-cards { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; margin-top: 20px; align-items: start }
+@media (max-width: 900px) { .feature-cards { grid-template-columns: 1fr } }
+.plan-flag.soft { background: var(--good) }
+.role-pick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px }
+.role-pick button { border: 1px solid var(--rule); background: var(--bg); color: var(--ink-2); border-radius: 99px; padding: 6px 12px; font-size: 14px; cursor: pointer; min-height: 36px }
+.role-pick button:hover { color: var(--ink); border-color: var(--ink-2) }
+.role-pick button[aria-pressed='true'] { background: var(--cobalt); border-color: var(--cobalt); color: #fff }
+.role-detail { background: var(--panel); border-radius: var(--radius); padding: 14px; display: grid; gap: 10px }
+.role-detail p { margin: 0 }
+.proj { background: var(--bg); border: 1px solid var(--rule); border-radius: 8px; padding: 12px; display: grid; gap: 6px }
+.proj p { margin: 0 } .proj .tags { display: flex; flex-wrap: wrap; gap: 6px }
+
+/* ---------------------------------------------------------------- owner and operations dashboards */
+.dash-h { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap }
+.stat small { display: block; font-size: 13px; color: var(--ink-2); margin-top: 4px }
+.stat.good b { color: var(--good) }
+.colchart { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; align-items: end; height: 120px; padding-top: 6px; border-bottom: 1px solid var(--rule) }
+.colchart .c { display: grid; align-items: end; height: 100%; position: relative }
+.colchart .c > span { display: block; background: var(--cobalt); border-radius: 3px 3px 0 0; min-height: 2px }
+.colchart .c > span.zero { background: var(--panel-2) }
+.colchart .c:hover > span { background: var(--cobalt-deep) }
+.colchart-x { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--ink-2); margin: 4px 0 0 }
+.todo { display: grid; gap: 8px; margin-bottom: 16px }
+.todo button, .todo a { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--bg); color: var(--ink); text-decoration: none; font: inherit; cursor: pointer; text-align: left }
+.todo button:hover, .todo a:hover { border-color: var(--cobalt) }
+.todo b.n { font-family: var(--display); font-size: 20px; min-width: 2ch; text-align: right }
+.todo .hot b.n { color: var(--bad) } .todo .calm b.n { color: var(--ink-2) }
+.funnel .b { grid-template-columns: 170px minmax(0, 1fr) 40px !important }
+@media (max-width: 520px) { .funnel .b { grid-template-columns: 110px minmax(0, 1fr) 34px !important; font-size: 14px } }
+.team-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 15px }
+.team-row .muted { font-size: 13px }
+.field-prog .b { grid-template-columns: 150px minmax(0, 1fr) 64px !important }
+@media (max-width: 520px) { .field-prog .b { grid-template-columns: 96px minmax(0, 1fr) 56px !important; font-size: 14px } }
+.meter > span.cyber { background: var(--cobalt) } .meter > span.data { background: var(--ml) } .meter > span.dsa { background: var(--ds) } .meter > span.cloud { background: var(--cloudc) }
+.suggest { display: grid; gap: 8px; margin-bottom: 16px }
+.suggest a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: var(--radius); text-decoration: none; color: var(--ink) }
+.suggest a:hover { border-color: var(--cobalt) }
+.suggest a .muted { font-size: 13.5px }

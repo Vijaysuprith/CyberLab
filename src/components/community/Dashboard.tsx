@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { CHALLENGES, bySlug, domainOf } from '../../content/challenges'
+import { CHALLENGES, DOMAINS, bySlug, domainOf } from '../../content/challenges'
+import { JOB_ROLES } from '../../content/roles'
 import { useField } from '../../lib/field'
 import { api, atLeast, MODE, RANK, refreshMe, ROLE_LABEL, useSession, type Me, type Role } from '../../lib/backend'
 import { earned, streak, useProgress } from '../../lib/store'
@@ -7,8 +8,10 @@ import { Heatmap } from '../Home'
 import { ago, Avatar, ErrorLine, MembersOnly, RoleBadge, shrinkImage, useAction, useRpc } from './shared'
 import { StatusPill, VoteButton, type IdeaRow } from './Ideas'
 
-type Tab = 'overview' | 'ideas' | 'drafts' | 'stats' | 'moderation' | 'people' | 'audit' | 'settings'
+type Tab = 'business' | 'ops' | 'overview' | 'ideas' | 'drafts' | 'stats' | 'moderation' | 'people' | 'audit' | 'settings'
 const TABS: [Tab, string, Role][] = [
+  ['business', 'Business', 'owner'],
+  ['ops', 'Operations', 'admin'],
   ['overview', 'Overview', 'student'],
   ['ideas', 'Idea queue', 'developer'],
   ['drafts', 'Drafts', 'developer'],
@@ -25,9 +28,10 @@ export function DashboardPage() {
 
 function Dashboard() {
   const me = useSession().me!
-  const tabs = TABS.filter(([, , r]) => RANK[me.role] >= RANK[r])
-  const [tab, setTab] = useState<Tab>('overview')
-  const title: Record<Role, string> = { student: 'Your dashboard', developer: 'Developer dashboard', admin: 'Admin dashboard', super_admin: 'Super admin dashboard' }
+  const staff = RANK[me.role] >= RANK.admin
+  const tabs = TABS.filter(([, , r]) => RANK[me.role] >= RANK[r]).map(([k, l, r]): [Tab, string, Role] => [k, k === 'overview' && staff ? 'My progress' : l, r])
+  const [tab, setTab] = useState<Tab>(me.role === 'owner' ? 'business' : staff ? 'ops' : 'overview')
+  const title: Record<Role, string> = { student: 'Your dashboard', developer: 'Developer dashboard', admin: 'Admin dashboard', super_admin: 'Super admin dashboard', owner: 'Owner dashboard' }
   return (
     <div className="wrap dash">
       <div className="page-h row-h">
@@ -42,6 +46,8 @@ function Dashboard() {
         </div>
       )}
       <div className="dbody">
+        {tab === 'business' && <OwnerHome go={setTab} />}
+        {tab === 'ops' && <OpsHome me={me} go={setTab} />}
         {tab === 'overview' && <Overview me={me} />}
         {tab === 'ideas' && <IdeaQueue />}
         {tab === 'drafts' && <Drafts me={me} />}
@@ -83,6 +89,21 @@ function Overview({ me }: { me: Me }) {
         )}
         <h3 className="sub">Activity, last 16 weeks</h3>
         <Heatmap days={p.days} />
+        <h3 className="sub">Your fields</h3>
+        <div className="bars field-prog">
+          {DOMAINS.filter((d) => d.live).map((d) => {
+            const all = CHALLENGES.filter((c) => c.live && c.domain === d.id)
+            const done = all.filter((c) => p.solved[c.slug]).length
+            return (
+              <div className="b" key={d.id}>
+                <span>{d.short}</span>
+                <div className="meter"><span className={d.id} style={{ width: `${all.length ? (done / all.length) * 100 : 0}%` }} /></div>
+                <span className="muted" style={{ textAlign: 'right' }}>{done}/{all.length}</span>
+              </div>
+            )
+          })}
+        </div>
+        <Suggestions solved={p.solved} field={f} />
         <h3 className="sub">Your ideas</h3>
         {mine.length === 0 ? <div className="empty">You have not shared an idea yet. <a href="#new-idea">Suggest a challenge</a>; if a developer adopts it, you get credited.</div> : (
           <div className="ideas compact">
@@ -101,6 +122,7 @@ function Overview({ me }: { me: Me }) {
         {dms.length === 0 ? <p className="muted">No direct messages yet. Find classmates from the <a href="#chat">chat</a>.</p> : (
           <div className="linklist">{dms.map((d) => <a key={d.id} href={`#chat-${d.id}`}>@ {d.title}</a>)}</div>
         )}
+        <NextPlans />
         <Profile me={me} />
         {me.role === 'student' && <Apply me={me} />}
         {RANK[me.role] >= RANK.developer && <RoleSummary role={me.role} />}
@@ -115,6 +137,7 @@ function RoleSummary({ role }: { role: Role }) {
     developer: ['Adopt ideas from the Idea queue', 'Write and submit drafts for review', 'Watch solve rates in Challenge stats'],
     admin: ['Everything a developer can do', 'Clear the Moderation queue', 'Publish drafts and approve developers', 'Change people between student and developer'],
     super_admin: ['Everything an admin can do', 'Create and remove admins', 'Read the full audit log', 'Change platform settings'],
+    owner: ['Everything a super admin can do', 'Create and remove super admins', 'See growth, plan demand and the team on the Business tab'],
   }
   return <div className="panel"><h3>What you can do as {ROLE_LABEL[role].toLowerCase()}</h3><ul>{items[role].map((i) => <li key={i}>{i}</li>)}</ul></div>
 }
@@ -375,9 +398,11 @@ function People({ me }: { me: Me }) {
   const { data, error, reload } = useRpc<U[]>('list_users', { p_query: q }, [q])
   const { data: apps, reload: reloadApps } = useRpc<{ user_id: string; name: string; college: string | null; note: string; created_at: string }[]>('list_applications')
   const a = useAction()
-  const sup = me.role === 'super_admin'
   const rpc = async (fn: string, args: Record<string, unknown>) => (await api()).rpc(fn, args)
-  const options: Role[] = sup ? ['student', 'developer', 'admin', 'super_admin'] : ['student', 'developer']
+  // who can set which roles: mirrors set_user_role in migration 0007
+  const options: Role[] = me.role === 'owner' ? ['student', 'developer', 'admin', 'super_admin']
+    : me.role === 'super_admin' ? ['student', 'developer', 'admin'] : ['student', 'developer']
+  const top = RANK[options[options.length - 1]]
   return (
     <>
       <h3 className="sub" style={{ marginTop: 0 }}>Developer applications</h3>
@@ -400,7 +425,7 @@ function People({ me }: { me: Me }) {
           <tbody>
             {data?.map((u) => {
               const self = u.id === me.id
-              const locked = self || (!sup && RANK[u.role] >= RANK.admin)
+              const locked = self || u.role === 'owner' || RANK[u.role] > top
               const muted = u.muted_until && new Date(u.muted_until) > new Date()
               return (
                 <tr key={u.id}>
@@ -423,7 +448,10 @@ function People({ me }: { me: Me }) {
           </tbody>
         </table>
       </div>
-      <p className="muted small" style={{ marginTop: 12 }}>{sup ? 'As super admin you can create and remove admins. Nobody can change their own role, and there is always at least one super admin.' : 'Admins move people between student and developer. Only a super admin can create or remove admins.'}</p>
+      <p className="muted small" style={{ marginTop: 12 }}>{{
+        owner: 'As owner you can create and remove super admins and admins. The owner role itself can only be changed in the database.',
+        super_admin: 'As super admin you can create and remove admins. Only the owner can create or remove super admins.',
+      }[me.role as string] ?? 'Admins move people between student and developer. Only a super admin can create or remove admins.'} Nobody can change their own role.</p>
     </>
   )
 }
@@ -432,7 +460,7 @@ function Audit({ me }: { me: Me }) {
   const { data, error } = useRpc<{ id: number; action: string; target: string; detail: Record<string, unknown>; actor: string | null; created_at: string }[]>('list_audit', { p_limit: 200 })
   return (
     <>
-      <p className="muted">{me.role === 'super_admin' ? 'Every privileged action on the platform, newest first.' : 'Your own privileged actions. Super admins see everyone\'s.'}</p>
+      <p className="muted">{RANK[me.role] >= RANK.super_admin ? 'Every privileged action on the platform, newest first.' : 'Your own privileged actions. Super admins see everyone\'s.'}</p>
       <ErrorLine msg={error} />
       <div style={{ overflowX: 'auto' }}>
         <table className="list">
@@ -481,7 +509,7 @@ function Settings() {
           <div className="panel">
             <h3>Platform</h3>
             <ul className="kv">
-              {(['student', 'developer', 'admin', 'super_admin'] as Role[]).map((r) => <li key={r}><span>{ROLE_LABEL[r]}s</span><b>{pf.users?.[r] ?? 0}</b></li>)}
+              {(['student', 'developer', 'admin', 'super_admin', 'owner'] as Role[]).map((r) => <li key={r}><span>{ROLE_LABEL[r]}s</span><b>{pf.users?.[r] ?? 0}</b></li>)}
               <li><span>Open ideas</span><b>{pf.open_proposals}</b></li>
               <li><span>Drafts in review</span><b>{pf.drafts_in_review}</b></li>
               <li><span>Pending developer applications</span><b>{pf.pending_applications}</b></li>
@@ -491,6 +519,235 @@ function Settings() {
         )}
       </div>
     </div>
+  )
+}
+
+// ---------------------------------------------------------------- student extras
+const LEVEL_ORDER = { Easy: 0, Medium: 1, Hard: 2 } as const
+
+function Suggestions({ solved, field }: { solved: Record<string, unknown>; field: string }) {
+  const open = CHALLENGES.filter((c) => c.live && c.domain === field && !solved[c.slug])
+  if (open.length === 0) return null
+  // the track where you have the smallest share solved is where practice helps most
+  const tracks = [...new Set(open.map((c) => c.track))].map((t) => {
+    const all = CHALLENGES.filter((c) => c.live && c.domain === field && c.track === t)
+    return { t, share: all.filter((c) => solved[c.slug]).length / all.length }
+  }).sort((a, b) => a.share - b.share)
+  const easiest = (xs: typeof open) => [...xs].sort((a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level] || a.minutes - b.minutes)
+  const weak = easiest(open.filter((c) => c.track === tracks[0].t))[0]
+  const picks = [weak, ...easiest(open).filter((c) => c.slug !== weak.slug).slice(0, 2)]
+  return (
+    <>
+      <h3 className="sub">Suggested for you</h3>
+      <div className="suggest">
+        {picks.map((c, i) => (
+          <a key={c.slug} href={`#c-${c.slug}`}>
+            <b>{c.title}</b><span className={`lvl-${c.level} small`}>{c.level}</span>
+            <span className="muted">{i === 0 ? `Your least practised track: ${c.track}` : c.track} · about {c.minutes} min</span>
+          </a>
+        ))}
+      </div>
+    </>
+  )
+}
+
+function NextPlans() {
+  const { data } = useRpc<{ feature: string; role_pick: string | null }[]>('my_feature_interest')
+  const ip = data?.find((x) => x.feature === 'industry_projects')
+  const tu = data?.find((x) => x.feature === 'team_up')
+  const role = JOB_ROLES.find((r) => r.id === ip?.role_pick)
+  return (
+    <div className="panel">
+      <h3>Coming next</h3>
+      <p className="small" style={{ margin: 0 }}><b>Industry Projects:</b> build a real-world project for the job you want, and see where each algorithm runs in a product. {role ? <span className="ok-line">You asked for {role.name} projects.</span> : null}</p>
+      <p className="small" style={{ margin: 0 }}><b>Team Up:</b> find people worldwide with the same interests and build an app together. {tu ? <span className="ok-line">You are on the list.</span> : null}</p>
+      <div><a className="btn small" href="#plans">{ip || tu ? 'See the plans' : 'Tell us what you want'}</a></div>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- small charts
+const isoDay = (d: Date) => d.toISOString().slice(0, 10)
+/** the last n days (or Monday-starting weeks), oldest first, with 0 where there is no row */
+function series(rows: { key: string; n: number }[], n: number, step: 'day' | 'week') {
+  const by = new Map(rows.map((r) => [r.key.slice(0, 10), r.n]))
+  const now = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate()))
+  if (step === 'week') now.setUTCDate(now.getUTCDate() - ((now.getUTCDay() + 6) % 7))
+  return Array.from({ length: n }, (_, i) => {
+    const d = new Date(now)
+    d.setUTCDate(d.getUTCDate() - (n - 1 - i) * (step === 'week' ? 7 : 1))
+    return { key: isoDay(d), n: by.get(isoDay(d)) ?? 0 }
+  })
+}
+const short = (k: string) => new Date(k + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+
+function ColChart({ data, label, unit }: { data: { key: string; n: number }[]; label: string; unit: string }) {
+  const max = Math.max(1, ...data.map((d) => d.n))
+  return (
+    <figure style={{ margin: 0 }}>
+      <div className="colchart" role="img" aria-label={`${label}: ${data.map((d) => `${short(d.key)} ${d.n}`).join(', ')}`}>
+        {data.map((d) => <div className="c" key={d.key} title={`${short(d.key)}: ${d.n} ${unit}`}><span className={d.n ? '' : 'zero'} style={{ height: `${(d.n / max) * 100}%` }} /></div>)}
+      </div>
+      <figcaption className="colchart-x"><span>{short(data[0].key)}</span><span>{label}, most {max}</span><span>{short(data[data.length - 1].key)}</span></figcaption>
+    </figure>
+  )
+}
+
+function Bars({ rows, className = 'funnel' }: { rows: { label: string; n: number; of?: number; cls?: string }[]; className?: string }) {
+  const max = Math.max(1, ...rows.map((r) => r.of ?? r.n))
+  return (
+    <div className={`bars ${className}`}>
+      {rows.map((r) => (
+        <div className="b" key={r.label}>
+          <span>{r.label}</span>
+          <div className="meter"><span className={r.cls} style={{ width: `${(r.n / (r.of ?? max)) * 100}%` }} /></div>
+          <span className="muted" style={{ textAlign: 'right' }}>{r.n}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- admin and super admin: operations
+type AuditRow = { id: number; action: string; target: string; detail: Record<string, unknown>; actor: string | null; created_at: string }
+
+function OpsHome({ me, go }: { me: Me; go: (t: Tab) => void }) {
+  const { data: pf, error } = useRpc<Platform>('platform_stats')
+  const { data: log } = useRpc<AuditRow[]>('list_audit', { p_limit: 6 })
+  if (!pf) return <ErrorLine msg={error} />
+  const members = Object.values(pf.users ?? {}).reduce((x, y) => x + y, 0)
+  const subs = series((pf.submissions_14d ?? []).map((d) => ({ key: d.day, n: d.n })), 14, 'day')
+  const todo: [string, number, Tab][] = [
+    ['Reports waiting for a decision', pf.open_reports, 'moderation'],
+    ['Drafts waiting to be published', pf.drafts_in_review, 'drafts'],
+    ['Developer applications', pf.pending_applications, 'people'],
+    ['Open ideas from members', pf.open_proposals, 'ideas'],
+  ]
+  return (
+    <div className="cols">
+      <div>
+        <div className="stats four">
+          <div className="stat"><b>{members}</b><span>members</span></div>
+          <div className="stat"><b>{pf.active_today}</b><span>active today</span></div>
+          <div className="stat"><b>{subs.reduce((x, d) => x + d.n, 0)}</b><span>submissions, 14 days</span></div>
+          <div className="stat"><b>{pf.messages_today}</b><span>messages today</span></div>
+        </div>
+        <h3 className="sub" style={{ marginTop: 6 }}>Needs you</h3>
+        <div className="todo">
+          {todo.map(([l, n, t]) => (
+            <button key={l} className={n === 0 ? 'calm' : t === 'moderation' ? 'hot' : ''} onClick={() => go(t)}>
+              <span>{l}</span><b className="n">{n}</b>
+            </button>
+          ))}
+        </div>
+        <h3 className="sub">Submissions per day</h3>
+        <ColChart data={subs} label="Submissions per day" unit="submissions" />
+      </div>
+      <div>
+        <div className="panel">
+          <h3>Members by role</h3>
+          <ul className="kv">{(['student', 'developer', 'admin', 'super_admin', 'owner'] as Role[]).map((r) => <li key={r}><span>{ROLE_LABEL[r]}</span><b>{pf.users?.[r] ?? 0}</b></li>)}</ul>
+        </div>
+        <div className="panel">
+          <h3>{RANK[me.role] >= RANK.super_admin ? 'Latest team actions' : 'Your latest actions'}</h3>
+          {log?.length === 0 && <p className="muted small">Nothing logged yet.</p>}
+          {log?.map((l) => <div key={l.id} className="team-row"><span><b>{l.actor ?? 'system'}</b> <code>{l.action}</code></span><span className="muted">{ago(l.created_at)}</span></div>)}
+          <div><button className="link-btn" onClick={() => go('audit')}>Full audit log</button></div>
+        </div>
+        <div className="panel">
+          <h3>What you look after</h3>
+          <ul>
+            <li>Keep chat and comments friendly: clear reports within a day</li>
+            <li>Publish drafts only when the solution passes and the starter fails</li>
+            {RANK[me.role] >= RANK.super_admin ? <li>Platform settings and admins are yours; super admins are the owner's</li> : <li>Ask a super admin for settings or admin changes</li>}
+          </ul>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- owner: business view
+type OwnerView = {
+  members: number; roles: Partial<Record<Role, number>>; new_7d: number; new_30d: number; signups_12w: { week: string; n: number }[]
+  active_1d: number; active_7d: number; active_30d: number; submissions_30d: number; solves_by_field: Record<string, number>
+  top_colleges: { college: string; n: number }[]
+  community: { ideas: number; ideas_adopted: number; messages_30d: number; solutions: number; reviews: number; open_reports: number }
+  plan_interest: { pro: number; campus: number; industry_projects: number; team_up: number }
+  role_picks: Record<string, number>
+  interest_notes: { plan: string; note: string; name: string; college: string | null; at: string }[]
+  team: { id: string; name: string; role: Role; last_action: string | null; actions_30d: number }[]
+}
+const PLAN_NAME: Record<string, string> = { pro: 'Pro', campus: 'Campus', industry_projects: 'Industry Projects', team_up: 'Team Up' }
+
+function OwnerHome({ go }: { go: (t: Tab) => void }) {
+  const { data: o, error } = useRpc<OwnerView>('owner_overview')
+  if (!o) return <ErrorLine msg={error} />
+  const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0)
+  const weeks = series(o.signups_12w.map((w) => ({ key: w.week, n: w.n })), 12, 'week')
+  const live = CHALLENGES.filter((c) => c.live).length
+  const picks = JOB_ROLES.map((r) => ({ label: r.name, n: o.role_picks[r.id] ?? 0 })).filter((r) => r.n > 0).sort((a, b) => b.n - a.n)
+  return (
+    <>
+      <div className="stats four">
+        <div className="stat"><b>{o.members}</b><span>members</span><small>+{o.new_7d} this week, +{o.new_30d} in 30 days</small></div>
+        <div className="stat"><b>{o.active_7d}</b><span>active this week</span><small>{pct(o.active_7d, o.members)}% of members</small></div>
+        <div className="stat"><b>{o.submissions_30d}</b><span>submissions, 30 days</span><small>{live} challenges live</small></div>
+        <div className={`stat ${o.plan_interest.industry_projects + o.plan_interest.pro ? 'good' : ''}`}><b>{o.plan_interest.pro + o.plan_interest.campus + o.plan_interest.industry_projects}</b><span>want a paid plan</span><small>nothing is on sale yet</small></div>
+      </div>
+      <div className="cols">
+        <div>
+          <h3 className="sub" style={{ marginTop: 6 }}>Sign-ups per week</h3>
+          <ColChart data={weeks} label="Sign-ups per week" unit="sign-ups" />
+          <h3 className="sub">How many come back</h3>
+          <Bars rows={[
+            { label: 'Members', n: o.members },
+            { label: 'Solved in 30 days', n: o.active_30d },
+            { label: 'Solved in 7 days', n: o.active_7d },
+            { label: 'Solved today', n: o.active_1d },
+          ]} />
+          <h3 className="sub">Demand for plans</h3>
+          <Bars rows={(['pro', 'campus', 'industry_projects', 'team_up'] as const).map((k) => ({ label: PLAN_NAME[k], n: o.plan_interest[k] }))} />
+          <h3 className="sub">Industry Projects: roles asked for</h3>
+          {picks.length === 0 ? <p className="muted">Nobody has picked a role yet. The Plans page asks members which job they want projects for.</p> : <Bars rows={picks} />}
+          <h3 className="sub">What members said</h3>
+          {o.interest_notes.length === 0 && <p className="muted">No notes yet.</p>}
+          {o.interest_notes.slice(0, 8).map((n, i) => <p key={i} className="small" style={{ margin: '0 0 8px' }}><span className="tag">{PLAN_NAME[n.plan] ?? n.plan}</span> <b>{n.name}</b>{n.college ? <span className="muted"> {n.college}</span> : null}: {n.note}</p>)}
+        </div>
+        <div>
+          <div className="panel">
+            <h3>Solves by field</h3>
+            <Bars className="field-prog" rows={DOMAINS.filter((d) => d.live).map((d) => ({ label: d.short, n: o.solves_by_field[d.id] ?? 0, cls: d.id }))} />
+          </div>
+          <div className="panel">
+            <h3>Your team</h3>
+            {o.team.map((t) => (
+              <div key={t.id} className="team-row">
+                <span><a href={`#u-${t.id}`}>{t.name}</a> <RoleBadge role={t.role} /></span>
+                <span className="muted">{t.actions_30d} actions in 30 days</span>
+                <span className="muted" style={{ gridColumn: '1 / -1' }}>{t.last_action ? `Last action ${ago(t.last_action)}` : 'No privileged actions yet'}</span>
+              </div>
+            ))}
+            <div><button className="btn small" onClick={() => go('people')}>Add or remove super admins and admins</button></div>
+          </div>
+          <div className="panel">
+            <h3>Community health</h3>
+            <ul className="kv">
+              <li><span>Ideas posted</span><b>{o.community.ideas}</b></li>
+              <li><span>Ideas adopted into challenges</span><b>{o.community.ideas_adopted}</b></li>
+              <li><span>Chat messages, 30 days</span><b>{o.community.messages_30d}</b></li>
+              <li><span>Shared solutions</span><b>{o.community.solutions}</b></li>
+              <li><span>Reviews</span><b>{o.community.reviews}</b></li>
+              <li><span>Open reports</span><b>{o.community.open_reports}</b></li>
+            </ul>
+          </div>
+          <div className="panel">
+            <h3>Top colleges</h3>
+            {o.top_colleges.length === 0 ? <p className="muted small">Members have not added a college yet.</p> : <ul className="kv">{o.top_colleges.map((c) => <li key={c.college}><span>{c.college}</span><b>{c.n}</b></li>)}</ul>}
+          </div>
+        </div>
+      </div>
+    </>
   )
 }
 
