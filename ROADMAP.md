@@ -46,8 +46,10 @@ row-level-security policies, never only by hiding buttons. See docs/ROLES.md for
       (growth, return rate, solves by field, plan demand, roles asked for, team activity); Operations tab for admins
       and super admins ("needs you" list, submissions per day); student overview with field progress and
       suggestions. Migrations 0006 + 0007 (2026-12-09)
-- [ ] **(needs Vijay)** Run migrations 0006 and then 0007 (two separate runs) in the Supabase SQL editor, then merge
-      branch `owner-dashboards`
+- [x] **(needs Vijay)** Run migrations 0006 and then 0007 in the Supabase SQL editor; branch `owner-dashboards`
+      merged (2026-12-10)
+- [ ] **(needs Vijay)** Make your account the owner (docs/SUPABASE_SETUP.md, step 4): the live database had no super
+      admin, so 0007 could not pick one
 
 ## 100 challenges per field (demo goal)
 
