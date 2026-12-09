@@ -1,5 +1,15 @@
 # Writing a SkillDeck challenge
 
+There are two ways to add a challenge:
+
+1. **In the app** (developers and admins): Dashboard > Drafts > New challenge, or adopt an idea from the Idea queue.
+   The editor has a tab for every section below plus the starter, tests and solution, and a Preview. The database
+   lists what is still missing; **Run checks** runs the solution and starter against the tests in your browser.
+   Send it for review; an admin runs the checks again on their own machine and publishes it. It goes live with no
+   code push, credited to you (and to the member whose idea it was). The same writing rules below apply.
+   Only "write code" challenges can be made in the app so far.
+2. **In the repo** (batches): the files described below, checked by `npm run check` in CI.
+
 SkillDeck aims for 100 challenges in each field (Cybersecurity, Data Science & ML, DSA). The full list of planned
 slugs, titles, sides, tracks and levels is `src/content/plan.ts`; every slug there is already in the database
 catalog (migration 0005), so building one needs **no database change**.

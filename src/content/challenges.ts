@@ -35,6 +35,7 @@ export interface Challenge {
   editorial?: string[]
   visual?: string // id of an Algorithm Lab visualiser (#algo-<id>) that animates this idea
   terms?: string[] // glossary term ids worth reading first
+  community?: { id: number; author: string; authorId: string; credit: string | null } // written in the in-app editor
 }
 
 export const SIDES: Record<Side, string> = {

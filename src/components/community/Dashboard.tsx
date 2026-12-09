@@ -1,5 +1,9 @@
 import { useState } from 'react'
 import { CHALLENGES, DOMAINS, bySlug, domainOf } from '../../content/challenges'
+import { loadCommunity } from '../../lib/community'
+import { PLAN } from '../../content/plan'
+const PLANNED = new Set(PLAN.map((r) => r[0]))
+import { ChallengeEditor, newDraftContent, type Draft } from './ChallengeEditor'
 import { JOB_ROLES } from '../../content/roles'
 import { useField } from '../../lib/field'
 import { api, atLeast, MODE, RANK, refreshMe, ROLE_LABEL, useSession, type Me, type Role } from '../../lib/backend'
@@ -253,67 +257,105 @@ function IdeaQueue() {
   )
 }
 
-interface Draft { id: number; slug: string; title: string; author: string; author_id: string; status: 'draft' | 'in_review' | 'published' | 'rejected'; content: { summary?: string; credit?: string; scenario?: string }; review_note: string | null; updated_at: string }
-
 function Drafts({ me }: { me: Me }) {
   const { data, error, reload } = useRpc<Draft[]>('my_drafts')
+  const [open, setOpen] = useState<number | null>(null)
   const a = useAction()
   const admin = atLeast(me, 'admin')
   const mine = data?.filter((d) => d.author_id === me.id) ?? []
-  const review = admin ? data?.filter((d) => d.status === 'in_review' && d.author_id !== me.id) ?? [] : []
-  const rpc = async (fn: string, args: Record<string, unknown>) => (await api()).rpc(fn, args)
+  const review = admin ? data?.filter((d) => d.status === 'in_review') ?? [] : []
+  const published = admin ? data?.filter((d) => d.status === 'published') ?? [] : []
+  const current = data?.find((d) => d.id === open)
+  if (current) {
+    const mode = admin && current.status === 'in_review' ? 'review' : current.author_id === me.id && (current.status === 'draft' || current.status === 'rejected') ? 'edit' : 'view'
+    return <ChallengeEditor key={current.id} d={current} mode={mode} onClose={() => { setOpen(null); reload() }} onChanged={reload} />
+  }
   return (
     <>
       <ErrorLine msg={error || a.error} />
+      <p className="muted">Write a whole challenge here: lesson, task, hints, industry notes, editorial, and the starter, tests and solution. "Run checks" runs it in your browser the same way the site's build does: the solution must pass every test and the starter must fail one. An admin runs the checks again and publishes it, and it goes live for everyone, no code push needed.</p>
       {admin && (
         <>
           <h3 className="sub" style={{ marginTop: 0 }}>Waiting for your approval</h3>
           {review.length === 0 ? <p className="muted">Nothing to review.</p> : review.map((d) => (
             <div key={d.id} className="row-card">
-              <div><b>{d.title}</b> <code>{d.slug}</code><div className="muted small">by {d.author}, {ago(d.updated_at)}</div>{d.content.summary && <p className="small">{d.content.summary}</p>}</div>
-              <PublishControls onPublish={(note) => a.run(() => rpc('review_draft', { p_id: d.id, p_publish: true, p_note: note }), reload)}
-                onReject={(note) => a.run(() => rpc('review_draft', { p_id: d.id, p_publish: false, p_note: note }), reload)} />
+              <div><b>{d.title}</b> <code>{d.slug}</code><div className="muted small">by {d.author}, sent {ago(d.updated_at)}{d.credit ? `, idea by ${d.credit}` : ''}</div>{d.content.summary && <p className="small" style={{ margin: '4px 0 0' }}>{d.content.summary}</p>}</div>
+              <button className="btn small primary" onClick={() => setOpen(d.id)}>Review</button>
             </div>
           ))}
         </>
       )}
       <h3 className="sub">Your drafts</h3>
-      {mine.length === 0 ? <div className="empty">No drafts yet. Adopt an idea from the <b>Idea queue</b> to start one.</div> : mine.map((d) => <DraftEditor key={d.id} d={d} onDone={reload} />)}
-      <p className="muted small" style={{ marginTop: 16 }}>Code challenges still ship through the repo (starter, tests and solution files, checked by <code>npm run check</code>). Drafts hold the idea, summary and review status until the in-app editor arrives.</p>
+      <NewDraft onDone={(id) => { reload(); setOpen(id) }} />
+      {mine.length === 0 ? <div className="empty">No drafts yet. Start one above, or adopt an idea from the <b>Idea queue</b>.</div> : mine.map((d) => (
+        <div key={d.id} className="row-card">
+          <div>
+            <div className="c-h"><b>{d.title}</b> <code>{d.slug}</code> <DraftStatus s={d.status} /></div>
+            <div className="muted small">
+              {d.problems.length ? `${d.problems.length} thing${d.problems.length === 1 ? '' : 's'} to finish` : 'Every section filled in'}
+              {' · '}{d.check_current && d.checked?.ok ? 'checks passed' : 'checks not run for this code'}{' · '}saved {ago(d.updated_at)}
+            </div>
+            {d.review_note && <div className="note small"><b>Reviewer:</b> {d.review_note}</div>}
+          </div>
+          <button className="btn small" onClick={() => setOpen(d.id)}>{d.status === 'draft' || d.status === 'rejected' ? 'Open editor' : 'View'}</button>
+        </div>
+      ))}
+      {admin && published.length > 0 && (
+        <>
+          <h3 className="sub">Published community challenges</h3>
+          {published.map((d) => <Published key={d.id} d={d} onDone={reload} />)}
+        </>
+      )}
     </>
   )
 }
 
-function PublishControls({ onPublish, onReject }: { onPublish: (n: string) => void; onReject: (n: string) => void }) {
-  const [note, setNote] = useState('')
+const DraftStatus = ({ s }: { s: Draft['status'] }) => (
+  <span className={`status st-${s === 'published' ? 'adopted' : s === 'rejected' ? 'declined' : s === 'in_review' ? 'under_review' : 'open'}`}>{s === 'rejected' ? 'sent back' : s.replace('_', ' ')}</span>
+)
+
+function NewDraft({ onDone }: { onDone: (id: number) => void }) {
+  const [open, setOpen] = useState(false)
+  const [title, setTitle] = useState('')
+  const [slug, setSlug] = useState('')
+  const f = useField()
+  const a = useAction()
+  const auto = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50)
+  const s = slug || auto
+  // built challenges and planned ones (already in the database catalog) keep their ids
+  const taken = !!bySlug(s)?.live || PLANNED.has(s)
+  const okSlug = /^[a-z0-9-]{3,60}$/.test(s) && !taken
+  if (!open) return <p><button className="btn small primary" onClick={() => setOpen(true)}>New challenge</button></p>
   return (
-    <div className="pub">
-      <input placeholder="Note to the author (needed to reject)" value={note} onChange={(e) => setNote(e.target.value)} aria-label="Review note" />
-      <button className="btn small go" onClick={() => onPublish(note)}>Publish</button>
-      <button className="btn small" disabled={note.trim().length < 5} onClick={() => onReject(note)}>Send back</button>
-    </div>
+    <form className="row-card col" onSubmit={(e) => { e.preventDefault(); a.run(async () => {
+      const b = await api()
+      await b.insert('drafts', { slug: s, title: title.trim(), content: newDraftContent(f === 'cloud' ? 'cyber' : f, title.trim()) })
+      const d = (await b.rpc<Draft[]>('my_drafts')).find((x) => x.slug === s)
+      if (d) onDone(d.id)
+    }) }}>
+      <label>Title<input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="Find the phishing email in an inbox export" /></label>
+      <label>Short id for the address <span className="muted small">#c-{s || 'your-id'}; lowercase letters, digits and dashes</span>
+        <input value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} maxLength={60} placeholder={auto || 'phishing-inbox'} /></label>
+      {taken && <span className="form-err small">That id is already used by another challenge.</span>}
+      <div className="tags">
+        <button className="btn small primary" disabled={a.busy || title.trim().length < 5 || !okSlug}>Create and open the editor</button>
+        <button type="button" className="btn small" onClick={() => setOpen(false)}>Cancel</button>
+      </div>
+      <ErrorLine msg={a.error} />
+    </form>
   )
 }
 
-function DraftEditor({ d, onDone }: { d: Draft; onDone: () => void }) {
-  const [title, setTitle] = useState(d.title)
-  const [summary, setSummary] = useState(d.content.summary ?? '')
+function Published({ d, onDone }: { d: Draft; onDone: () => void }) {
+  const [note, setNote] = useState('')
   const a = useAction()
-  const editable = d.status === 'draft' || d.status === 'rejected'
-  const b = async () => api()
   return (
-    <div className="row-card col">
-      <div className="c-h"><code>{d.slug}</code><span className={`status st-${d.status === 'published' ? 'adopted' : d.status === 'rejected' ? 'declined' : d.status === 'in_review' ? 'under_review' : 'open'}`}>{d.status.replace('_', ' ')}</span>
-        {d.content.credit && <span className="muted small">idea by {d.content.credit}</span>}</div>
-      {d.review_note && <div className="note"><b>Reviewer:</b> {d.review_note}</div>}
-      <label>Title<input value={title} onChange={(e) => setTitle(e.target.value)} disabled={!editable} maxLength={120} /></label>
-      <label>Summary<textarea rows={3} value={summary} onChange={(e) => setSummary(e.target.value)} disabled={!editable} /></label>
-      {editable && (
-        <div className="tags">
-          <button className="btn small" disabled={a.busy} onClick={() => a.run(async () => (await b()).update('drafts', { id: d.id }, { title, content: { ...d.content, summary } }), onDone)}>Save</button>
-          <button className="btn small primary" disabled={a.busy} onClick={() => a.run(async () => { await (await b()).update('drafts', { id: d.id }, { title, content: { ...d.content, summary } }); await (await b()).rpc('submit_draft', { p_id: d.id }) }, onDone)}>Send for review</button>
-        </div>
-      )}
+    <div className="row-card">
+      <div><a className="t" href={`#c-${d.slug}`}><b>{d.title}</b></a> <code>{d.slug}</code><div className="muted small">by {d.author}</div></div>
+      <div className="pub">
+        <input placeholder="Why take it down? (sent to the author)" value={note} onChange={(e) => setNote(e.target.value)} aria-label={`Reason to unpublish ${d.title}`} />
+        <button className="btn small" disabled={a.busy || note.trim().length < 5} onClick={() => a.run(async () => { await (await api()).rpc('unpublish_draft', { p_id: d.id, p_note: note.trim() }); await loadCommunity() }, onDone)}>Unpublish</button>
+      </div>
       <ErrorLine msg={a.error} />
     </div>
   )

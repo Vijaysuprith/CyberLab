@@ -579,3 +579,28 @@ table.lb tr.me-row td { background: color-mix(in srgb, var(--cobalt) 8%, transpa
 @media (max-width: 720px) { .dash-btn { padding: 0 10px } }
 .team-add { display: grid; gap: 8px; margin-top: 6px }
 .team-row select { min-height: 34px; border: 1px solid var(--rule); border-radius: 8px; background: var(--bg); color: var(--ink); padding: 0 6px }
+
+/* ---------------------------------------------------------------- in-app challenge editor */
+.editor-shell { display: grid; gap: 12px }
+.ed-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap }
+.ed-head h3 { margin-top: 4px }
+.ed-close { display: flex; gap: 10px; align-items: center; flex-wrap: wrap }
+.editor-shell .dtabs { margin: 0 }
+.ed-body { display: grid; gap: 14px; min-width: 0 }
+.ed-field { display: grid; gap: 6px; font-weight: 600; font-size: 14.5px }
+.ed-field input, .ed-field select, .ed-field textarea, .ed-note { font: inherit; font-weight: 400; font-size: 15px; border: 1px solid var(--rule); border-radius: 8px; background: var(--bg); color: var(--ink); padding: 8px 10px; min-height: 40px; width: 100%; box-sizing: border-box }
+.ed-field textarea { line-height: 1.55; resize: vertical }
+.ed-field :disabled { background: var(--panel); color: var(--ink) }
+.ed-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px }
+.from-idea { background: var(--panel); border-radius: var(--radius); padding: 12px 14px }
+.from-idea p { margin: 6px 0 } .from-idea pre { margin: 6px 0 0 }
+.ed-status { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; border: 1px solid var(--rule); border-radius: var(--radius); padding: 12px 14px; font-size: 14.5px }
+.ed-status ul { margin: 6px 0 0; padding-left: 18px } .ed-status li { margin-bottom: 3px }
+.ed-status pre { margin: 6px 0 0; white-space: pre-wrap }
+.ed-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; position: sticky; bottom: 0; background: var(--bg); padding: 10px 0; border-top: 1px solid var(--rule) }
+.ed-note { flex: 1 1 220px; width: auto }
+.ed-preview { border: 1px dashed var(--rule); border-radius: var(--radius); overflow: hidden }
+.ed-preview .ch-head { padding-top: 16px }
+.bench.preview { grid-template-columns: 1fr; min-height: 0 }
+.bench.preview > .learn { border-right: 0 }
+.community-by { margin: 6px 0 0 }

@@ -9,10 +9,11 @@ import { runPython, runtime, type Phase, type RunResult } from '../lib/python'
 import { earned, progress, useProgress } from '../lib/store'
 import { Check, copy } from './ui'
 import { recordAttempt } from '../lib/sync'
+import { communityCode } from '../lib/community'
 
 export const FILES = import.meta.glob('../content/*/*.py', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 
-const theme = EditorView.theme({
+export const theme = EditorView.theme({
   '&': { backgroundColor: 'var(--code-bg)', color: 'var(--ink)' },
   '.cm-content': { caretColor: 'var(--cobalt)', padding: '12px 0' },
   '.cm-gutters': { backgroundColor: 'var(--code-bg)', color: 'var(--ink-2)', border: 'none' },
@@ -20,7 +21,7 @@ const theme = EditorView.theme({
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground': { backgroundColor: 'color-mix(in srgb, var(--cobalt) 22%, transparent) !important' },
   '.cm-cursor': { borderLeftColor: 'var(--cobalt)', borderLeftWidth: '2px' },
 })
-const hl = syntaxHighlighting(
+export const hl = syntaxHighlighting(
   HighlightStyle.define([
     { tag: [t.keyword, t.controlKeyword, t.definitionKeyword, t.moduleKeyword], color: 'var(--cobalt)', fontWeight: '600' },
     { tag: [t.string, t.special(t.string)], color: 'light-dark(#0a7d45, #6fe0a4)' },
@@ -34,8 +35,8 @@ const hl = syntaxHighlighting(
 type RtStatus = 'idle' | 'loading' | 'ready' | 'failed'
 
 export default function CodeWorkspace({ c, onSolved }: { c: Challenge; onSolved: () => void }) {
-  const starter = FILES[`../content/${c.slug}/starter.py`] || ''
-  const tests = FILES[`../content/${c.slug}/tests.py`] || ''
+  const starter = FILES[`../content/${c.slug}/starter.py`] || communityCode(c.slug)?.starter || ''
+  const tests = FILES[`../content/${c.slug}/tests.py`] || communityCode(c.slug)?.tests || ''
   const p = useProgress()
   const [code, setCode] = useState(() => p.drafts[c.slug] ?? starter)
   const [busy, setBusy] = useState<'' | 'run' | 'submit'>('')

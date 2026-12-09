@@ -42,7 +42,8 @@ cannot be muted.
 conversations; what is coming next (Industry Projects, Team Up) and whether you asked for it.
 
 **Developer:** proposal queue sorted by upvotes, with "adopt into draft"; my challenges by status (draft, in review,
-published); per-challenge stats (attempts, solve rate, most-failed test, average rating, latest reviews);
+published), each opened in the in-app challenge editor (every section, starter, tests and solution, preview, and
+checks that run in the browser); per-challenge stats (attempts, solve rate, most-failed test, average rating, latest reviews);
 discussion threads on my challenges that need an answer.
 
 **Admin:** moderation queue (reported messages, comments, reviews) with hide, warn and mute; drafts waiting

@@ -9,7 +9,7 @@ const db = new PGlite()
 await db.exec(readFileSync(new URL('local_bootstrap.sql', root), 'utf8'))
 try {
   // each file is its own run, as in the Supabase SQL editor (0006 adds an enum value 0007 uses)
-  for (const m of ['0001_community.sql', '0002_profiles_solutions.sql', '0003_fields.sql', '0004_dsa_profiles.sql', '0005_content_plan.sql', '0006_owner_role.sql', '0007_owner_dashboard.sql', '0008_learner_counts.sql']) await db.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))
+  for (const m of ['0001_community.sql', '0002_profiles_solutions.sql', '0003_fields.sql', '0004_dsa_profiles.sql', '0005_content_plan.sql', '0006_owner_role.sql', '0007_owner_dashboard.sql', '0008_learner_counts.sql', '0009_challenge_editor.sql']) await db.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))
 }
 catch (e) { console.error('Migration failed:', e.message); process.exit(1) }
 
@@ -73,8 +73,34 @@ ok('votes and comments show on the proposal', P2.votes === 1 && P2.voted && P2.c
 const adopted = await call(DEV, 'adopt_proposal', `${P.id}, 'dns-tunnel-hunt'`)
 ok('developer adopts a proposal into a draft', adopted.ok && (await call(S1, 'get_proposal', P.id)).status === 'adopted')
 await rejects('students cannot create drafts', S1, `insert into public.drafts (slug, title) values ('x-draft', 'My own draft')`, [], 'row-level security')
+// a complete challenge, as the in-app editor saves it (migration 0009)
+const VALID = {
+  domain: 'cyber', side: 'forensics', track: 'Forensics', level: 'Medium', minutes: 25, kind: 'code',
+  summary: 'Spot DNS tunnelling by the length and randomness of subdomains.',
+  lesson: ['Attackers can hide data inside DNS lookups.', 'Each lookup carries a chunk in a long subdomain.'],
+  hood: { text: ['A DNS name is labels of up to 63 bytes each.'] },
+  task: { statement: ['Write suspicious(names) that returns the names whose first label is longer than 30 characters.'], example: 'suspicious(["a.com"]) -> []', rules: ['Return them in input order'] },
+  hints: ['Split on the dot.', 'Look at the first label only.', 'Compare its length with 30.'],
+  flip: { title: 'How attackers get around this', points: ['Shorter chunks', 'Slower, spread-out lookups'] },
+  industry: { incidents: [], tools: ['Zeek'], refs: [{ label: 'RFC 1035', url: 'https://www.rfc-editor.org/rfc/rfc1035' }] },
+  editorial: ['One pass over the list, checking the first label.'],
+  starter: 'def suspicious(names):\n    return []\n',
+  tests: '__t("long label", lambda: None if suspicious(["' + 'a'.repeat(40) + '.x.com"]) else (_ for _ in ()).throw(AssertionError("should flag it")))\n__t("short", lambda: None, True)\n',
+  solution: 'def suspicious(names):\n    return [n for n in names if len(n.split(".")[0]) > 30]\n',
+}
+await rejects('an incomplete draft cannot go to review', DEV, `select public.submit_draft($1)`, [adopted.draft], 'fix these first')
+await as(DEV, `update public.drafts set content = $2 where id = $1`, [adopted.draft, VALID])
+await rejects('a draft cannot go to review before its checks run', DEV, `select public.submit_draft($1)`, [adopted.draft], 'run the checks')
+await rejects('students cannot record checks', S1, `select public.record_draft_check($1, true)`, [adopted.draft], 'developer role')
+await call(DEV, 'record_draft_check', `${adopted.draft}, true`)
+await as(DEV, `update public.drafts set content = jsonb_set(content, '{solution}', '"def suspicious(names): return names"') where id = $1`, [adopted.draft])
+await rejects('changing the code after a check needs a new check', DEV, `select public.submit_draft($1)`, [adopted.draft], 'run the checks')
+await as(DEV, `update public.drafts set content = $2 where id = $1`, [adopted.draft, VALID])
+await call(DEV, 'record_draft_check', `${adopted.draft}, true`)
 await call(DEV, 'submit_draft', adopted.draft)
 await rejects('developers cannot publish', DEV, `select public.review_draft($1, true)`, [adopted.draft], 'admin role')
+await rejects('admins must run the checks themselves before publishing', ADMIN, `select public.review_draft($1, true)`, [adopted.draft], 'run the checks yourself')
+await call(ADMIN, 'record_draft_check', `${adopted.draft}, true`)
 await call(ADMIN, 'review_draft', `${adopted.draft}, true, 'Nice one'`)
 ok('admin publishes a draft', (await call(S1, 'get_proposal', P.id)).draft.status === 'published')
 
@@ -245,6 +271,36 @@ ok('student solves count as learner activity', (await call(OWNER, 'owner_overvie
 const ps = await call(ADMIN, 'platform_stats')
 ok('operations numbers count learners only', ps.learners === students && ps.users.owner === 1)
 await rejects('learner_submissions view is not readable directly', S1, `select * from public.learner_submissions`, [], 'permission denied')
+// 0009: the in-app challenge editor
+const pub = await call(S1, 'published_challenges')
+const mine = pub.find((x) => x.slug === 'dns-tunnel-hunt')
+ok('published challenges reach every member, credited to the idea', mine && mine.author === 'Rahul' && mine.credit === 'Asha R' && mine.content.hints.length === 3)
+ok('published challenges never include the solution', mine && !('solution' in mine.content))
+ok('visitors who are not signed in can list published challenges', (await as('anon', `select public.published_challenges() as r`)).rows[0].r.length === pub.length)
+ok('members cannot read published draft rows directly (solution stays private)', (await as(S1, `select * from public.drafts`)).rows.length === 0)
+ok('the solution stays hidden until you solve it', (await call(S2, 'community_solution', "'dns-tunnel-hunt'")) === null)
+await call(S2, 'record_submission', `'dns-tunnel-hunt', 2, 2`)
+ok('solving unlocks the reference solution', (await call(S2, 'community_solution', "'dns-tunnel-hunt'")).includes('split'))
+ok('published challenges score by level (Medium = 200)', (await call(late, 'public_profile', `'${S2}'`)).solved.some((x) => x.slug === 'dns-tunnel-hunt' && x.points === 200)
+  || (await db.query(`select points from public.challenge_catalog where slug = 'dns-tunnel-hunt'`)).rows[0].points === 200)
+await as(DEV, `insert into public.drafts (slug, title, content) values ('dsa-two-sum', 'Two sum again', $1)`, [VALID])
+const dup = (await call(DEV, 'my_drafts')).find((d) => d.slug === 'dsa-two-sum')
+ok('a slug used by a built-in challenge is flagged', dup.problems.some((x) => x.startsWith('Slug: already used')))
+await as(DEV, `insert into public.drafts (slug, title, content) values ('bad-link-draft', 'Links that run code', $1)`, [{ ...VALID, industry: { ...VALID.industry, refs: [{ label: 'click', url: 'javascript:alert(1)' }] } }])
+ok('links must be https:// addresses', (await call(DEV, 'my_drafts')).find((d) => d.slug === 'bad-link-draft').problems.some((x) => x.includes('https://')))
+const D2 = (await call(DEV, 'my_drafts')).find((d) => d.slug === 'bad-link-draft').id
+await as(DEV, `update public.drafts set content = $2 where id = $1`, [D2, VALID])
+ok('my drafts shows when the check is out of date', (await call(DEV, 'my_drafts')).find((d) => d.id === D2).check_current === false)
+await call(DEV, 'record_draft_check', `${D2}, true`)
+await call(DEV, 'submit_draft', D2)
+await rejects('sending back needs a note for the author', ADMIN, `select public.review_draft($1, false, '')`, [D2], 'what to change')
+ok('admins see drafts waiting for review', (await call(ADMIN, 'my_drafts')).some((d) => d.id === D2 && d.status === 'in_review'))
+const pubId = mine.id
+await rejects('developers cannot unpublish', DEV, `select public.unpublish_draft($1, 'broken test')`, [pubId], 'admin role')
+await call(ADMIN, 'unpublish_draft', `${pubId}, 'A hidden test is wrong'`)
+ok('unpublished challenges leave the list but keep earned points', !(await call(S1, 'published_challenges')).some((x) => x.slug === 'dns-tunnel-hunt')
+  && (await db.query(`select 1 from public.progress where slug = 'dns-tunnel-hunt'`)).rows.length === 1)
+ok('unpublishing is audited', (await call(OWNER, 'list_audit')).some((a) => a.action === 'draft.unpublish'))
 const fresh = new PGlite()
 await fresh.exec(readFileSync(new URL('local_bootstrap.sql', root), 'utf8'))
 for (const m of ['0001_community.sql', '0002_profiles_solutions.sql', '0003_fields.sql', '0004_dsa_profiles.sql', '0005_content_plan.sql']) await fresh.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))

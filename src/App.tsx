@@ -9,6 +9,7 @@ import ChallengePage from './components/ChallengePage'
 import { ProgressPage, PulsePage, TracksPage } from './components/Pages'
 import { startSession, useSession } from './lib/backend'
 import { syncProgress } from './lib/sync'
+import { loadCommunity, useCommunityVersion } from './lib/community'
 import { AccountChip, DemoBanner, LoginPage } from './components/community/Auth'
 import { IdeaPage, IdeasPage, NewIdeaPage } from './components/community/Ideas'
 import { ChatPage } from './components/community/Chat'
@@ -43,6 +44,8 @@ export default function App() {
   const p = useProgress()
   const session = useSession()
   useEffect(() => { startSession() }, [])
+  useCommunityVersion() // re-render when published community challenges arrive
+  useEffect(() => { loadCommunity() }, [session.me?.id])
   useEffect(() => { if (session.me) syncProgress() }, [session.me])
   const pts = Object.entries(p.solved).reduce((s, [slug, v]) => s + earned(bySlug(slug)?.points || 0, v.hints), 0)
   const slug = route.startsWith('c-') ? route.slice(2) : ''

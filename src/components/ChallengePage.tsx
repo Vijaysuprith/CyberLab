@@ -13,6 +13,7 @@ import { useSession } from '../lib/backend'
 import { go } from '../lib/route'
 import { KeyTerms } from './Learn'
 import { visualById } from './AlgoLab'
+import { useRpc } from './community/shared'
 
 type Tab = 'learn' | 'task' | 'hints' | 'flip' | 'industry' | 'editorial' | 'solutions' | 'reviews'
 const TABS: [Tab, string][] = [
@@ -26,10 +27,11 @@ const TABS: [Tab, string][] = [
   ['reviews', 'Reviews'],
 ]
 
-export default function ChallengePage({ c }: { c: Challenge }) {
+/** preview: the editor's read-only view of a draft (no workspace, community tabs or progress) */
+export default function ChallengePage({ c, preview = false }: { c: Challenge; preview?: boolean }) {
   const [tab, setTab] = useState<Tab>('learn')
   const p = useProgress()
-  const solved = !!p.solved[c.slug]
+  const solved = preview || !!p.solved[c.slug]
   const session = useSession()
   const discuss = () => (session.me ? openChallengeChat(c.slug, c.title) : go('login'))
 
@@ -46,14 +48,15 @@ export default function ChallengePage({ c }: { c: Challenge }) {
   return (
     <>
       <div className="ch-head">
-        <a className="back" href="#problems">Problems</a>
+        {!preview && <a className="back" href="#problems">Problems</a>}
         <h1>{c.title}</h1>
-        <div className="head-row"><ChTags c={c} /><button className="btn small" onClick={discuss}>Discuss with others</button></div>
+        <div className="head-row"><ChTags c={c} />{!preview && <button className="btn small" onClick={discuss}>Discuss with others</button>}</div>
+        {c.community && <p className="muted small community-by">Community challenge written by <a href={`#u-${c.community.authorId}`}>{c.community.author}</a>{c.community.credit ? `, from an idea by ${c.community.credit}` : ''}.</p>}
       </div>
-      <div className="bench">
+      <div className={`bench ${preview ? 'preview' : ''}`}>
         <section className="learn" aria-label="Lesson">
           <div className="tabs" role="tablist">
-            {TABS.map(([k, l]) => (
+            {TABS.filter(([k]) => !preview || (k !== 'solutions' && k !== 'reviews')).map(([k, l]) => (
               <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>
                 {k === 'flip' && c.domain !== 'cyber' ? 'Pitfalls' : l}{k === 'editorial' && !solved && <Lock />}
               </button>
@@ -119,17 +122,18 @@ export default function ChallengePage({ c }: { c: Challenge }) {
                   <h2>Editorial</h2>
                   {c.editorial?.map((t, i) => <p key={i}>{t}</p>)}
                   {FILES[`../content/${c.slug}/solution.py`] && (<><h3>Reference solution</h3><pre>{FILES[`../content/${c.slug}/solution.py`]}</pre></>)}
+                  {c.community && !preview && <CommunitySolution slug={c.slug} />}
                 </>
               ) : (
                 <div className="locked"><Lock /><b>Solve the challenge to unlock the editorial.</b><span>It walks through the model solution and the mistakes most people make.</span></div>
               ))}
           </div>
         </section>
-        <section className="work" aria-label="Workspace">
+        {!preview && <section className="work" aria-label="Workspace">
           {(c.kind === 'code' || c.kind === 'patch') && <CodeWorkspace c={c} onSolved={() => setTab('editorial')} />}
           {c.kind === 'lab' && <LabWorkspace c={c} onSolved={() => setTab('editorial')} />}
           {c.kind === 'investigate' && <Investigate c={c} onSolved={() => setTab('editorial')} />}
-        </section>
+        </section>}
       </div>
     </>
   )
@@ -162,4 +166,12 @@ function Hints({ c, solved }: { c: Challenge; solved: boolean }) {
       })}
     </>
   )
+}
+
+// community challenges keep their solution on the server until you have solved them (migration 0009)
+function CommunitySolution({ slug }: { slug: string }) {
+  const s = useSession()
+  const { data } = useRpc<string | null>('community_solution', { p_slug: slug }, [s.me?.id])
+  if (!s.me) return <p className="muted small">Sign in to see the author's reference solution.</p>
+  return data ? <><h3>Reference solution</h3><pre>{data}</pre></> : null
 }
