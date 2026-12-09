@@ -48,8 +48,7 @@ row-level-security policies, never only by hiding buttons. See docs/ROLES.md for
       suggestions. Migrations 0006 + 0007 (2026-12-09)
 - [x] **(needs Vijay)** Run migrations 0006 and then 0007 in the Supabase SQL editor; branch `owner-dashboards`
       merged (2026-12-10)
-- [ ] **(needs Vijay)** Make your account the owner (docs/SUPABASE_SETUP.md, step 4): the live database had no super
-      admin, so 0007 could not pick one
+- [x] **(needs Vijay)** Make your account the owner (docs/SUPABASE_SETUP.md, step 4) (2026-12-10)
 
 ## 100 challenges per field (demo goal)
 
