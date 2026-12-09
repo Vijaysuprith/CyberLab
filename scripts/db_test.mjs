@@ -9,7 +9,7 @@ const db = new PGlite()
 await db.exec(readFileSync(new URL('local_bootstrap.sql', root), 'utf8'))
 try {
   // each file is its own run, as in the Supabase SQL editor (0006 adds an enum value 0007 uses)
-  for (const m of ['0001_community.sql', '0002_profiles_solutions.sql', '0003_fields.sql', '0004_dsa_profiles.sql', '0005_content_plan.sql', '0006_owner_role.sql', '0007_owner_dashboard.sql']) await db.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))
+  for (const m of ['0001_community.sql', '0002_profiles_solutions.sql', '0003_fields.sql', '0004_dsa_profiles.sql', '0005_content_plan.sql', '0006_owner_role.sql', '0007_owner_dashboard.sql', '0008_learner_counts.sql']) await db.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))
 }
 catch (e) { console.error('Migration failed:', e.message); process.exit(1) }
 
@@ -228,9 +228,23 @@ ok('members see only their own feature interest', (await as(S2, `select * from p
 await rejects('super admins cannot open the owner dashboard', SUPER, `select public.owner_overview()`, [], 'owner role')
 await rejects('students cannot open the owner dashboard', S1, `select public.owner_overview()`, [], 'owner role')
 const ov = await call(OWNER, 'owner_overview')
-ok('owner dashboard counts members, interest and role picks', ov.members >= 8 && ov.plan_interest.industry_projects === 1 && ov.plan_interest.team_up === 1 && ov.role_picks['soc-analyst'] === 1)
+ok('owner dashboard counts interest and role picks', ov.members >= 1 && ov.plan_interest.industry_projects === 1 && ov.plan_interest.team_up === 1 && ov.role_picks['soc-analyst'] === 1)
 ok('owner dashboard shows solves by field and the team', ov.solves_by_field.cyber >= 1 && ov.team.some((t) => t.role === 'super_admin') && ov.team[0].role === 'owner')
 ok('owner dashboard lists interest notes', ov.interest_notes.some((n) => n.plan === 'industry_projects'))
+// 0008: the team is not counted as learners
+const students = (await db.query(`select count(*)::int n from public.profiles where role = 'student'`)).rows[0].n
+const staff = (await db.query(`select count(*)::int n from public.profiles where role <> 'student'`)).rows[0].n
+ok('owner dashboard counts only students as members', ov.members === students && ov.team_size === staff)
+const before = (await call(OWNER, 'owner_overview')).submissions_30d
+await call(OWNER, 'record_submission', `'dsa-two-sum', 6, 6`)
+await call(ADMIN, 'record_submission', `'dsa-two-sum', 6, 6`)
+const after = await call(OWNER, 'owner_overview')
+ok('team members can still solve, but their solves are not learner activity', after.submissions_30d === before && (await call(OWNER, 'get_me')).solved.includes('dsa-two-sum'))
+await call(S2, 'record_submission', `'dsa-two-sum', 6, 6`)
+ok('student solves count as learner activity', (await call(OWNER, 'owner_overview')).submissions_30d === before + 1)
+const ps = await call(ADMIN, 'platform_stats')
+ok('operations numbers count learners only', ps.learners === students && ps.users.owner === 1)
+await rejects('learner_submissions view is not readable directly', S1, `select * from public.learner_submissions`, [], 'permission denied')
 const fresh = new PGlite()
 await fresh.exec(readFileSync(new URL('local_bootstrap.sql', root), 'utf8'))
 for (const m of ['0001_community.sql', '0002_profiles_solutions.sql', '0003_fields.sql', '0004_dsa_profiles.sql', '0005_content_plan.sql']) await fresh.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))

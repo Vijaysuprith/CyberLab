@@ -54,10 +54,10 @@ list (open reports, drafts to publish, developer applications, open ideas) that 
 role and the latest audit entries. Super admins also get admin management, the full audit log, platform settings
 (daily challenge, sign-ups on or off, chat on or off) and system health.
 
-**Owner (Business tab):** members and growth (sign-ups per week for 12 weeks), how many come back (solved in
+**Owner (Business tab):** learners and growth (sign-ups per week for 12 weeks), how many come back (solved in
 30 days, 7 days, today), solves by field, demand for each plan (Pro, Campus, Industry Projects, Team Up), the job
 roles members picked for Industry Projects and their notes, the team (super admins, admins, developers) with their
-recent actions, community health and top colleges. Plus everything a super admin sees.
+recent actions and a role picker to add, change or remove them, community health and top colleges. Plus everything a super admin sees.
 
 ## Live chat rules
 
@@ -83,3 +83,7 @@ recent actions, community health and top colleges. Plus everything a super admin
 adopted_challenge) · `proposal_votes` · `comments` (on proposals or challenges) · `channels` (kind: challenge,
 track or dm) · `channel_members` · `messages` · `reports` (target, reason, status) · `audit_log` (actor,
 action, target, before, after, time) · `challenges` (moved from src/content once the developer dashboard exists).
+
+Dashboard numbers (members, sign-ups, activity, solves, colleges) count **learners**, meaning students. The owner,
+super admins, admins and developers can learn and solve too, but they are the team and are counted separately
+(migration 0008).

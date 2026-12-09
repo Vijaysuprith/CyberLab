@@ -49,6 +49,10 @@ row-level-security policies, never only by hiding buttons. See docs/ROLES.md for
 - [x] **(needs Vijay)** Run migrations 0006 and then 0007 in the Supabase SQL editor; branch `owner-dashboards`
       merged (2026-12-10)
 - [x] **(needs Vijay)** Make your account the owner (docs/SUPABASE_SETUP.md, step 4) (2026-12-10)
+- [x] Owner feedback: dashboards count learners (students) only, the team separately; "Your team" panel on the
+      Business tab to add, change or remove super admins, admins and developers; Dashboard button always visible in
+      the header. Migration 0008 (2026-12-10)
+- [ ] **(needs Vijay)** Run migration 0008 in the Supabase SQL editor, then merge branch `team-counts`
 
 ## 100 challenges per field (demo goal)
 

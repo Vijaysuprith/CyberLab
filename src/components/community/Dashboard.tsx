@@ -349,7 +349,7 @@ function Stats() {
 
 // ---------------------------------------------------------------- admin
 type Report = { id: number; target_kind: string; target_id: string; reason: string; snapshot: string; status: string; resolution: string | null; created_at: string; reporter: string; target_author: string | null; target_author_id: string | null }
-type Platform = { users: Record<Role, number>; active_today: number; messages_today: number; open_reports: number; drafts_in_review: number; pending_applications: number; open_proposals: number; submissions_14d: { day: string; n: number }[] }
+type Platform = { users: Record<Role, number>; learners?: number; active_today: number; messages_today: number; open_reports: number; drafts_in_review: number; pending_applications: number; open_proposals: number; submissions_14d: { day: string; n: number }[] }
 
 function Moderation() {
   const [status, setStatus] = useState<'open' | 'resolved'>('open')
@@ -615,7 +615,7 @@ function OpsHome({ me, go }: { me: Me; go: (t: Tab) => void }) {
   const { data: pf, error } = useRpc<Platform>('platform_stats')
   const { data: log } = useRpc<AuditRow[]>('list_audit', { p_limit: 6 })
   if (!pf) return <ErrorLine msg={error} />
-  const members = Object.values(pf.users ?? {}).reduce((x, y) => x + y, 0)
+  const members = pf.learners ?? pf.users?.student ?? 0
   const subs = series((pf.submissions_14d ?? []).map((d) => ({ key: d.day, n: d.n })), 14, 'day')
   const todo: [string, number, Tab][] = [
     ['Reports waiting for a decision', pf.open_reports, 'moderation'],
@@ -627,9 +627,9 @@ function OpsHome({ me, go }: { me: Me; go: (t: Tab) => void }) {
     <div className="cols">
       <div>
         <div className="stats four">
-          <div className="stat"><b>{members}</b><span>members</span></div>
-          <div className="stat"><b>{pf.active_today}</b><span>active today</span></div>
-          <div className="stat"><b>{subs.reduce((x, d) => x + d.n, 0)}</b><span>submissions, 14 days</span></div>
+          <div className="stat"><b>{members}</b><span>learners</span></div>
+          <div className="stat"><b>{pf.active_today}</b><span>learners active today</span></div>
+          <div className="stat"><b>{subs.reduce((x, d) => x + d.n, 0)}</b><span>learner submissions, 14 days</span></div>
           <div className="stat"><b>{pf.messages_today}</b><span>messages today</span></div>
         </div>
         <h3 className="sub" style={{ marginTop: 6 }}>Needs you</h3>
@@ -640,8 +640,9 @@ function OpsHome({ me, go }: { me: Me; go: (t: Tab) => void }) {
             </button>
           ))}
         </div>
-        <h3 className="sub">Submissions per day</h3>
+        <h3 className="sub">Learner submissions per day</h3>
         <ColChart data={subs} label="Submissions per day" unit="submissions" />
+        <p className="muted small">Numbers count learners (students) only. The team can solve challenges too, but is not counted here.</p>
       </div>
       <div>
         <div className="panel">
@@ -669,7 +670,7 @@ function OpsHome({ me, go }: { me: Me; go: (t: Tab) => void }) {
 
 // ---------------------------------------------------------------- owner: business view
 type OwnerView = {
-  members: number; roles: Partial<Record<Role, number>>; new_7d: number; new_30d: number; signups_12w: { week: string; n: number }[]
+  members: number; team_size: number; roles: Partial<Record<Role, number>>; new_7d: number; new_30d: number; signups_12w: { week: string; n: number }[]
   active_1d: number; active_7d: number; active_30d: number; submissions_30d: number; solves_by_field: Record<string, number>
   top_colleges: { college: string; n: number }[]
   community: { ideas: number; ideas_adopted: number; messages_30d: number; solutions: number; reviews: number; open_reports: number }
@@ -678,6 +679,58 @@ type OwnerView = {
   interest_notes: { plan: string; note: string; name: string; college: string | null; at: string }[]
   team: { id: string; name: string; role: Role; last_action: string | null; actions_30d: number }[]
 }
+// the owner adds, changes and removes super admins, admins and developers here (set_user_role, migration 0007)
+const TEAM_ROLES: Role[] = ['developer', 'admin', 'super_admin']
+function ManageTeam({ team, go }: { team: OwnerView['team']; go: (t: Tab) => void }) {
+  const me = useSession().me!
+  const [rows, setRows] = useState(team)
+  const [q, setQ] = useState('')
+  const { data: found } = useRpc<U[]>('list_users', { p_query: q }, [q])
+  const a = useAction()
+  const rpc = async (fn: string, args: Record<string, unknown>) => (await api()).rpc(fn, args)
+  const setRole = (id: string, name: string, role: Role) => a.run(() => rpc('set_user_role', { p_target: id, p_role: role }), () => {
+    setRows((r) => role === 'student' ? r.filter((t) => t.id !== id)
+      : r.some((t) => t.id === id) ? r.map((t) => t.id === id ? { ...t, role } : t)
+      : [...r, { id, name, role, last_action: null, actions_30d: 0 }])
+    setQ('')
+  })
+  const candidates = q.trim().length >= 2 ? (found ?? []).filter((u) => u.role === 'student').slice(0, 6) : []
+  return (
+    <div className="panel">
+      <h3>Your team</h3>
+      <p className="muted small" style={{ margin: 0 }}>As owner you can add, change or remove super admins, admins and developers. Removing someone makes them a learner again.</p>
+      {rows.map((t) => (
+        <div key={t.id} className="team-row">
+          <span><a href={`#u-${t.id}`}>{t.name}</a> {t.id === me.id ? <RoleBadge role={t.role} /> : null}</span>
+          {t.id === me.id ? <span className="muted">you</span> : (
+            <select value={t.role} aria-label={`Role for ${t.name}`} disabled={a.busy} onChange={(e) => setRole(t.id, t.name, e.target.value as Role)}>
+              {TEAM_ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+              <option value="student">Remove from team</option>
+            </select>
+          )}
+          <span className="muted" style={{ gridColumn: '1 / -1' }}>{t.last_action ? `Last action ${ago(t.last_action)} · ${t.actions_30d} in 30 days` : 'No privileged actions yet'}</span>
+        </div>
+      ))}
+      <div className="team-add">
+        <label htmlFor="team-q">Add someone to the team</label>
+        <input id="team-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search learners by name or college" />
+        {q.trim().length >= 2 && candidates.length === 0 && <p className="muted small" style={{ margin: 0 }}>No learners match.</p>}
+        {candidates.map((u) => (
+          <div key={u.id} className="team-row">
+            <span><b>{u.display_name}</b>{u.college ? <span className="muted"> {u.college}</span> : null}</span>
+            <select value="" aria-label={`Add ${u.display_name} as`} disabled={a.busy} onChange={(e) => e.target.value && setRole(u.id, u.display_name, e.target.value as Role)}>
+              <option value="">Add as…</option>
+              {TEAM_ROLES.map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+            </select>
+          </div>
+        ))}
+      </div>
+      <ErrorLine msg={a.error} />
+      <div><button className="link-btn" onClick={() => go('people')}>Everyone, with mutes and developer applications: People tab</button></div>
+    </div>
+  )
+}
+
 const PLAN_NAME: Record<string, string> = { pro: 'Pro', campus: 'Campus', industry_projects: 'Industry Projects', team_up: 'Team Up' }
 
 function OwnerHome({ go }: { go: (t: Tab) => void }) {
@@ -690,9 +743,9 @@ function OwnerHome({ go }: { go: (t: Tab) => void }) {
   return (
     <>
       <div className="stats four">
-        <div className="stat"><b>{o.members}</b><span>members</span><small>+{o.new_7d} this week, +{o.new_30d} in 30 days</small></div>
-        <div className="stat"><b>{o.active_7d}</b><span>active this week</span><small>{pct(o.active_7d, o.members)}% of members</small></div>
-        <div className="stat"><b>{o.submissions_30d}</b><span>submissions, 30 days</span><small>{live} challenges live</small></div>
+        <div className="stat"><b>{o.members}</b><span>learners</span><small>+{o.new_7d} this week, +{o.new_30d} in 30 days · team of {o.team_size ?? 0} not counted</small></div>
+        <div className="stat"><b>{o.active_7d}</b><span>learners active this week</span><small>{pct(o.active_7d, o.members)}% of learners</small></div>
+        <div className="stat"><b>{o.submissions_30d}</b><span>learner submissions, 30 days</span><small>{live} challenges live</small></div>
         <div className={`stat ${o.plan_interest.industry_projects + o.plan_interest.pro ? 'good' : ''}`}><b>{o.plan_interest.pro + o.plan_interest.campus + o.plan_interest.industry_projects}</b><span>want a paid plan</span><small>nothing is on sale yet</small></div>
       </div>
       <div className="cols">
@@ -701,7 +754,7 @@ function OwnerHome({ go }: { go: (t: Tab) => void }) {
           <ColChart data={weeks} label="Sign-ups per week" unit="sign-ups" />
           <h3 className="sub">How many come back</h3>
           <Bars rows={[
-            { label: 'Members', n: o.members },
+            { label: 'Learners', n: o.members },
             { label: 'Solved in 30 days', n: o.active_30d },
             { label: 'Solved in 7 days', n: o.active_7d },
             { label: 'Solved today', n: o.active_1d },
@@ -719,17 +772,7 @@ function OwnerHome({ go }: { go: (t: Tab) => void }) {
             <h3>Solves by field</h3>
             <Bars className="field-prog" rows={DOMAINS.filter((d) => d.live).map((d) => ({ label: d.short, n: o.solves_by_field[d.id] ?? 0, cls: d.id }))} />
           </div>
-          <div className="panel">
-            <h3>Your team</h3>
-            {o.team.map((t) => (
-              <div key={t.id} className="team-row">
-                <span><a href={`#u-${t.id}`}>{t.name}</a> <RoleBadge role={t.role} /></span>
-                <span className="muted">{t.actions_30d} actions in 30 days</span>
-                <span className="muted" style={{ gridColumn: '1 / -1' }}>{t.last_action ? `Last action ${ago(t.last_action)}` : 'No privileged actions yet'}</span>
-              </div>
-            ))}
-            <div><button className="btn small" onClick={() => go('people')}>Add or remove super admins and admins</button></div>
-          </div>
+          <ManageTeam team={o.team} go={go} />
           <div className="panel">
             <h3>Community health</h3>
             <ul className="kv">

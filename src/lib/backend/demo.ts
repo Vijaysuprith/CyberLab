@@ -11,10 +11,11 @@ import migration4 from '../../../supabase/migrations/0004_dsa_profiles.sql?raw'
 import migration5 from '../../../supabase/migrations/0005_content_plan.sql?raw'
 import migration6 from '../../../supabase/migrations/0006_owner_role.sql?raw'
 import migration7 from '../../../supabase/migrations/0007_owner_dashboard.sql?raw'
+import migration8 from '../../../supabase/migrations/0008_learner_counts.sql?raw'
 import seed from './demo_seed.sql?raw'
 import type { Backend, Role } from './index'
 
-const DB_NAME = 'idb://skilldeck-demo-v7'
+const DB_NAME = 'idb://skilldeck-demo-v8'
 /** false when another tab owns the saved demo database and this tab uses a temporary copy */
 export let demoShared = true
 const USER_KEY = 'cybercode.demo.user'
@@ -47,6 +48,7 @@ export async function createDemo(): Promise<Backend> {
     await db.exec(migration5)
     await db.exec(migration6) // its own run: 0007 uses the enum value it adds
     await db.exec(migration7)
+    await db.exec(migration8)
     await db.exec(seed)
   }
 
@@ -125,7 +127,7 @@ export async function createDemo(): Promise<Backend> {
     async demoReset() {
       persist(null)
       await db.close()
-      await new Promise((res) => { const r = indexedDB.deleteDatabase('/pglite/skilldeck-demo-v7'); r.onsuccess = r.onerror = r.onblocked = () => res(null) })
+      await new Promise((res) => { const r = indexedDB.deleteDatabase('/pglite/skilldeck-demo-v8'); r.onsuccess = r.onerror = r.onblocked = () => res(null) })
     },
   }
 }

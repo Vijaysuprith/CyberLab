@@ -89,9 +89,9 @@ export default function App() {
           <FieldSwitch />
           <nav className="nav" aria-label="Main">
             {NAV.map(([r, l]) => <a key={r} href={`#${r}`} aria-current={section === r ? 'page' : undefined}>{l}</a>)}
-            {session.me && <a href="#dashboard" aria-current={section === 'dashboard' ? 'page' : undefined}>Dashboard</a>}
           </nav>
           <div className="me">
+            {session.me && <a className={`btn small dash-btn ${section === 'dashboard' ? 'on' : ''}`} href="#dashboard" aria-current={section === 'dashboard' ? 'page' : undefined}>Dashboard</a>}
             <span className="pill" title="Day streak"><Flame />{streak(p.days)}</span>
             <span className="pill pts" title="Points">{pts} pts</span>
             <AccountChip />
