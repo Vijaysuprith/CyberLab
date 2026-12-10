@@ -144,8 +144,9 @@ same interests and build an app together.
 
 ## Phase 3: more content (2 challenges per run, each with lesson, diagram, hints, flip side, industry, editorial)
 
-- [ ] Self-host Pyodide as a fallback when cdn.jsdelivr.net is blocked (college networks); show load progress in MB
-- [ ] Mobile pass on the challenge page: editor and lesson as two tabs under 980px
+- [x] Self-host Pyodide (scripts/mirror_pyodide.mjs, sha256-checked) so Python runs when cdn.jsdelivr.net is blocked;
+      CDN is the fallback; load progress shown in MB; service worker keeps it for the next visit (2026-12-10)
+- [x] Mobile pass on the challenge page: Lesson and Code as two panes with a switch under 980px (2026-12-10)
 - [ ] Unit tests for `src/lib/minisql.ts` and `src/lib/store.ts` with Vitest, run in CI
 - [ ] Port scan detector (defence, code): flag sources hitting 20+ ports in 10 s from firewall logs
 - [ ] Read a TCP handshake (forensics, investigate): packet table, questions on SYN/SYN-ACK/ACK, flags, seq numbers

@@ -2,7 +2,11 @@
 // Demo judge: in production this call goes to the API, which runs code in an isolated container.
 import harness from './harness.py?raw'
 
-const PYODIDE = 'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/'
+const VERSION = '0.26.4'
+const CDN = `https://cdn.jsdelivr.net/pyodide/v${VERSION}/full/`
+// The deploy copies Pyodide and the packages the challenges use next to the site (scripts/mirror_pyodide.mjs),
+// so Python still loads on networks that block the CDN. The mirror is tried first; the CDN is the fallback.
+const MIRROR = new URL(`pyodide/v${VERSION}/`, document.baseURI).href
 const TIMEOUT_MS = 15000
 
 export interface TestResult { name: string; ok: boolean; hidden: boolean; msg?: string }
@@ -11,13 +15,44 @@ export type Phase = 'packages' | 'running'
 
 const workerSrc = `
 let py
+// Count downloaded bytes so the page can show progress in MB.
+let loaded = 0, lastSent = 0
+const realFetch = self.fetch.bind(self)
+self.fetch = async (...args) => {
+  const res = await realFetch(...args)
+  if (!res.body) return res
+  const reader = res.body.getReader()
+  const body = new ReadableStream({
+    async pull(ctrl) {
+      const { done, value } = await reader.read()
+      if (done) { ctrl.close(); postMessage({ type: 'mb', mb: loaded / 1e6 }); return }
+      loaded += value.byteLength
+      if (loaded - lastSent > 250000) { lastSent = loaded; postMessage({ type: 'mb', mb: loaded / 1e6 }) }
+      ctrl.enqueue(value)
+    },
+    cancel(r) { reader.cancel(r) },
+  })
+  return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers })
+}
+async function start(base) {
+  importScripts(base + 'pyodide.js')
+  return await loadPyodide({ indexURL: base })
+}
 const ready = (async () => {
-  importScripts('${PYODIDE}pyodide.js')
-  py = await loadPyodide({ indexURL: '${PYODIDE}' })
+  let source = 'cdn'
+  let useMirror = false
+  try {
+    const ok = await realFetch('${MIRROR}complete.json', { cache: 'no-cache' })
+    const info = ok.ok ? await ok.json().catch(() => ({})) : {}
+    useMirror = info.version === '${VERSION}'
+  } catch (e) { useMirror = true } // offline: the service worker may still have the mirror cached
+  if (useMirror) { try { py = await start('${MIRROR}'); source = 'mirror' } catch (e) { py = undefined } }
+  if (!py) py = await start('${CDN}')
   try { await py.loadPackage('sqlite3') } catch (e) {}
   py.runPython(${JSON.stringify(harness)})
+  return source
 })()
-ready.then(() => postMessage({ type: 'ready' }), (e) => postMessage({ type: 'fail', error: String(e) }))
+ready.then((source) => postMessage({ type: 'ready', source }), (e) => postMessage({ type: 'fail', error: String(e) }))
 onmessage = async (e) => {
   const { id, user, tests, hidden } = e.data
   try {
@@ -40,6 +75,8 @@ type Status = 'idle' | 'loading' | 'ready' | 'failed'
 let worker: Worker | null = null
 let status: Status = 'idle'
 let failMsg = ''
+let mb = 0
+let source = ''
 const listeners = new Set<(s: Status) => void>()
 const setStatus = (s: Status) => { status = s; listeners.forEach((f) => f(s)) }
 let seq = 0
@@ -49,11 +86,13 @@ const phases = new Map<number, (p: Phase) => void>()
 function boot() {
   if (worker) return
   setStatus('loading')
+  mb = 0
   const url = URL.createObjectURL(new Blob([workerSrc], { type: 'text/javascript' }))
   worker = new Worker(url)
   worker.onmessage = (e) => {
     const m = e.data
-    if (m.type === 'ready') setStatus('ready')
+    if (m.type === 'mb') { mb = m.mb; listeners.forEach((f) => f(status)) }
+    else if (m.type === 'ready') { source = m.source; setStatus('ready') }
     else if (m.type === 'fail') { failMsg = m.error; setStatus('failed') }
     else if (m.type === 'phase') phases.get(m.id)?.(m.phase)
     else if (m.type === 'result') { pending.get(m.id)?.(m.out); pending.delete(m.id); phases.delete(m.id) }
@@ -64,6 +103,10 @@ function boot() {
 export const runtime = {
   status: () => status,
   failMsg: () => failMsg,
+  /** megabytes downloaded so far by this tab's Python worker (Python itself and any packages) */
+  mb: () => mb,
+  /** where Python loaded from: 'mirror' (this site) or 'cdn' */
+  source: () => source,
   on: (f: (s: Status) => void) => { listeners.add(f); return () => { listeners.delete(f) } },
   warm: boot,
 }

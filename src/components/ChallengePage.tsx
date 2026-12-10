@@ -30,6 +30,11 @@ const TABS: [Tab, string][] = [
 /** preview: the editor's read-only view of a draft (no workspace, community tabs or progress) */
 export default function ChallengePage({ c, preview = false }: { c: Challenge; preview?: boolean }) {
   const [tab, setTab] = useState<Tab>('learn')
+  // On narrow screens the lesson and the workspace are two panes; only one shows at a time (CSS below 980px).
+  const [pane, setPane] = useState<'lesson' | 'code'>('lesson')
+  const toCode = () => { setPane('code'); window.scrollTo({ top: 0 }) }
+  const solvedTo = () => { setTab('editorial'); setPane('lesson') }
+  const workLabel = c.kind === 'investigate' ? 'Investigate' : c.kind === 'lab' ? 'Lab' : 'Code'
   const p = useProgress()
   const solved = preview || !!p.solved[c.slug]
   const session = useSession()
@@ -53,7 +58,13 @@ export default function ChallengePage({ c, preview = false }: { c: Challenge; pr
         <div className="head-row"><ChTags c={c} />{!preview && <button className="btn small" onClick={discuss}>Discuss with others</button>}</div>
         {c.community && <p className="muted small community-by">Community challenge written by <a href={`#u-${c.community.authorId}`}>{c.community.author}</a>{c.community.credit ? `, from an idea by ${c.community.credit}` : ''}.</p>}
       </div>
-      <div className={`bench ${preview ? 'preview' : ''}`}>
+      {!preview && (
+        <div className="pane-switch seg" role="group" aria-label="Show">
+          <button aria-pressed={pane === 'lesson'} onClick={() => setPane('lesson')}>Lesson</button>
+          <button aria-pressed={pane === 'code'} onClick={toCode}>{workLabel}</button>
+        </div>
+      )}
+      <div className={`bench ${preview ? 'preview' : ''} pane-${pane}`}>
         <section className="learn" aria-label="Lesson">
           <div className="tabs" role="tablist">
             {TABS.filter(([k]) => !preview || (k !== 'solutions' && k !== 'reviews')).map(([k, l]) => (
@@ -88,6 +99,7 @@ export default function ChallengePage({ c, preview = false }: { c: Challenge; pr
                 {c.task.example && (<><h3>Example</h3><pre>{c.task.example}</pre></>)}
                 <h3>Rules</h3>
                 <ul>{c.task.rules.map((r) => <li key={r}>{r}</li>)}</ul>
+                {!preview && <p className="only-narrow"><button className="btn small primary" onClick={toCode}>Start: open the {workLabel.toLowerCase()} pane</button></p>}
               </>
             )}
             {tab === 'hints' && <Hints c={c} solved={solved} />}
@@ -130,9 +142,9 @@ export default function ChallengePage({ c, preview = false }: { c: Challenge; pr
           </div>
         </section>
         {!preview && <section className="work" aria-label="Workspace">
-          {(c.kind === 'code' || c.kind === 'patch') && <CodeWorkspace c={c} onSolved={() => setTab('editorial')} />}
-          {c.kind === 'lab' && <LabWorkspace c={c} onSolved={() => setTab('editorial')} />}
-          {c.kind === 'investigate' && <Investigate c={c} onSolved={() => setTab('editorial')} />}
+          {(c.kind === 'code' || c.kind === 'patch') && <CodeWorkspace c={c} onSolved={solvedTo} />}
+          {c.kind === 'lab' && <LabWorkspace c={c} onSolved={solvedTo} />}
+          {c.kind === 'investigate' && <Investigate c={c} onSolved={solvedTo} />}
         </section>}
       </div>
     </>

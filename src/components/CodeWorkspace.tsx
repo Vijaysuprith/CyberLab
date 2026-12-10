@@ -43,11 +43,12 @@ export default function CodeWorkspace({ c, onSolved }: { c: Challenge; onSolved:
   const [phase, setPhase] = useState<Phase | ''>('')
   const [res, setRes] = useState<(RunResult & { mode: 'run' | 'submit' }) | null>(null)
   const [rt, setRt] = useState<RtStatus>(runtime.status())
+  const [mb, setMb] = useState(runtime.mb())
   const ext = useMemo(() => [python(), theme, hl, EditorView.lineWrapping], [])
   const solved = p.solved[c.slug]
 
   useEffect(() => {
-    const off = runtime.on(setRt)
+    const off = runtime.on((s) => { setRt(s); setMb(runtime.mb()) })
     runtime.warm() // start downloading Python while the student reads
     return off
   }, [])
@@ -92,8 +93,8 @@ export default function CodeWorkspace({ c, onSolved }: { c: Challenge; onSolved:
       </div>
       <p className="rt">
         <span className={`dot ${rt}`} />
-        {rt === 'ready' && (busy && phase === 'packages' ? 'Loading the libraries your code imports (pandas or scikit-learn can take a little while the first time)…' : 'Python 3 ready. Your code runs in this browser tab.')}
-        {rt === 'loading' && 'Loading Python 3 (about 10 MB, first time only)…'}
+        {rt === 'ready' && (busy && phase === 'packages' ? `Loading the libraries your code imports (first time only)… ${mb.toFixed(1)} MB downloaded` : 'Python 3 ready. Your code runs in this browser tab.')}
+        {rt === 'loading' && `Loading Python 3 (about 14 MB, first time only)… ${mb.toFixed(1)} MB`}
         {rt === 'idle' && 'Python starts when you run your code.'}
         {rt === 'failed' && `Python could not load here: ${runtime.failMsg()}. Check your connection and reload.`}
       </p>

@@ -47,7 +47,7 @@ src/
   lib/
     backend/                 one data API: demo.ts (PGlite in the browser) or live.ts (Supabase)
     harness.py               runs student code, then tests, returns JSON
-    python.ts                Pyodide worker + timeout (swap for the API judge later)
+    python.ts                Pyodide worker + timeout; loads Python from this site's copy, CDN as fallback
     minisql.ts               lab target's SQL engine
     store.ts                 progress, streaks, points
   components/                Home, Problems, ChallengePage, workspaces, diagrams

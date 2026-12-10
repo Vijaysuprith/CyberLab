@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "typecheck": "tsc -b",
     "check": "python3 scripts/check_challenges.py",
-    "test:db": "node scripts/db_test.mjs"
+    "test:db": "node scripts/db_test.mjs",
+    "mirror:pyodide": "node scripts/mirror_pyodide.mjs"
   },
   "dependencies": {
     "@codemirror/lang-python": "^6.2.1",
@@ -30,6 +31,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "oxlint": "^1.94.0",
+    "pyodide": "0.26.4",
     "typescript": "~7.0.2",
     "vite": "^8.4.0"
   }

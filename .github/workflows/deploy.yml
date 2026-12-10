@@ -42,6 +42,8 @@ jobs:
           # set these in Settings > Secrets and variables > Actions > Variables; empty = demo mode
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+      - name: Copy Python (Pyodide) next to the site for networks that block the CDN
+        run: npm run mirror:pyodide
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with:
