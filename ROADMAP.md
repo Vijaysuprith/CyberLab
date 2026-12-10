@@ -68,8 +68,10 @@ Each run builds the next batch from plan.ts (first unbuilt rows per field), in p
 - [x] Batch 1: 54 challenges, 18 per field (networking, network defence, web; wrangling, statistics, ML basics;
       arrays, linked lists, trees and graphs). Totals: Cyber 23, Data & ML 24, DSA 26 live (2026-12-07)
 - [x] **(needs Vijay)** Run migration 0005 in the Supabase SQL editor; branch content-batch-1 merged (2026-12-07)
-- [ ] Batch 2 onwards: next ~18 per field per run until each field has 100
-- [ ] Load challenge packs lazily per field once the main bundle passes 2.5 MB (it is 1.7 MB after batch 1)
+- [x] Batch 2: 54 challenges, 18 per field (beaconing, DNS tunnels, ACLs, web fixes, JWT, classic ciphers;
+      wrangling and statistics; arrays, stacks, lists and trees). Totals: Cyber 41, Data & ML 42, DSA 44 live (2026-12-10)
+- [ ] Batch 3 onwards: next ~18 per field per run until each field has 100
+- [ ] Load challenge packs lazily per field once the main bundle passes 2.5 MB (it is 2.3 MB after batch 2)
 
 ## Fields (SkillDeck covers several fields of computer science)
 
