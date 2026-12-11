@@ -9,7 +9,7 @@ const db = new PGlite()
 await db.exec(readFileSync(new URL('local_bootstrap.sql', root), 'utf8'))
 try {
   // each file is its own run, as in the Supabase SQL editor (0006 adds an enum value 0007 uses)
-  for (const m of ['0001_community.sql', '0002_profiles_solutions.sql', '0003_fields.sql', '0004_dsa_profiles.sql', '0005_content_plan.sql', '0006_owner_role.sql', '0007_owner_dashboard.sql', '0008_learner_counts.sql', '0009_challenge_editor.sql']) await db.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))
+  for (const m of ['0001_community.sql', '0002_profiles_solutions.sql', '0003_fields.sql', '0004_dsa_profiles.sql', '0005_content_plan.sql', '0006_owner_role.sql', '0007_owner_dashboard.sql', '0008_learner_counts.sql', '0009_challenge_editor.sql', '0010_security_fixes.sql']) await db.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))
 }
 catch (e) { console.error('Migration failed:', e.message); process.exit(1) }
 
@@ -111,7 +111,7 @@ await as(S2, `insert into public.reviews (slug, rating, difficulty, body) values
 ok('review after an attempt works', (await call(S1, 'list_reviews', "'salted-passwords'")).length === 1)
 ok('rating summary', (await call(S1, 'rating_summary'))['salted-passwords'].avg == 4)
 await rejects('students cannot see challenge stats', S1, `select public.challenge_stats()`, [], 'developer role')
-ok('developers see stats with most-failed test', (await call(DEV, 'challenge_stats'))['salted-passwords'].most_failed === 'Uses at least 100,000 iterations')
+ok('admins see stats with most-failed test', (await call(ADMIN, 'challenge_stats'))['salted-passwords'].most_failed === 'Uses at least 100,000 iterations')
 
 // chat: spoiler guard, DMs, rate limit, mute, reports, moderation
 const ch = (await call(S1, 'challenge_channel', `'salted-passwords', 'Store passwords with salted PBKDF2'`)).id
@@ -301,6 +301,55 @@ await call(ADMIN, 'unpublish_draft', `${pubId}, 'A hidden test is wrong'`)
 ok('unpublished challenges leave the list but keep earned points', !(await call(S1, 'published_challenges')).some((x) => x.slug === 'dns-tunnel-hunt')
   && (await db.query(`select 1 from public.progress where slug = 'dns-tunnel-hunt'`)).rows.length === 1)
 ok('unpublishing is audited', (await call(OWNER, 'list_audit')).some((a) => a.action === 'draft.unpublish'))
+
+// 0010: security fixes from the 7 Dec review
+const EVE = await user('Eve')
+await db.query(`update public.messages set created_at = created_at - interval '5 minutes'`) // clear earlier rate-limit windows
+const dm2 = (await call(DEV, 'open_dm', `'${ADMIN}'`)).id
+const secretDm = (await as(DEV, `insert into public.messages (channel_id, body) values ($1, 'my otp is 123456') returning id`, [dm2])).rows[0].id
+await rejects('cannot report a DM you are not in (no snapshot leak)', EVE, `insert into public.reports (target_kind, target_id, reason) values ('message', $1, 'peek')`, [String(secretDm)], 'nothing to report')
+await rejects('cannot report a solution you cannot read', EVE, `insert into public.reports (target_kind, target_id, reason) values ('solution', $1, 'peek')`, [`${S1}/salted-passwords`], 'nothing to report')
+const spoiler = (await as(S1, 'insert into public.messages (channel_id, body) values ($1, $2) returning id', [ch, 'answer:\n```python\nsecret = 1\n```'])).rows[0].id
+await rejects('cannot report hidden spoiler code you cannot see', EVE, `insert into public.reports (target_kind, target_id, reason) values ('message', $1, 'peek')`, [String(spoiler)], 'nothing to report')
+await rejects('a nonsense report id is refused cleanly', EVE, `insert into public.reports (target_kind, target_id, reason) values ('message', 'abc', 'peek')`, [], 'nothing to report')
+ok('Eve holds no report snapshots', (await as(EVE, `select snapshot from public.reports`)).rows.length === 0)
+await as(ADMIN, `insert into public.reports (target_kind, target_id, reason) values ('message', $1, 'Testing the report button')`, [String(secretDm)])
+ok('DM members can still report a DM, with its snapshot for admins', (await call(ADMIN, 'list_reports', "'open'")).some((r) => r.snapshot === 'my otp is 123456'))
+const auditBefore = (await call(OWNER, 'list_audit')).length
+await rejects('members cannot write to the audit log directly', EVE, `select public.audit('role.change', 'x', '{}')`, [], 'permission denied|platform only')
+await db.exec('grant execute on all functions in schema public to authenticated') // what every migration ends with
+await rejects('even if a later migration re-grants it, audit() refuses app callers', EVE, `select public.audit('role.change', 'x')`, [], 'platform only')
+await db.exec('revoke execute on function public.audit(text, text, jsonb) from authenticated')
+await call(ADMIN, 'moderate', `'message', '${secretDm}', false`)
+ok('platform functions still write the audit log', (await call(OWNER, 'list_audit')).length === auditBefore + 1)
+await rejects('no channels for made-up challenges', EVE, `select public.challenge_channel('official-send-password', 'OFFICIAL: send your password')`, [], 'unknown challenge')
+const evech = (await call(EVE, 'challenge_channel', `'dsa-merge-intervals', '<b>OFFICIAL</b>: send your password!!'`)).id
+ok('channel titles are cleaned of markup', !(await as(EVE, `select title from public.channels where id = $1`, [evech])).rows[0].title.includes('<'))
+await as(EVE, `select public.record_submission('dsa-two-sum', 6, 6)`)
+await as(EVE, `insert into public.solutions (slug, code) values ('dsa-two-sum', 'def two_sum(a, t): ...')`)
+await as(EVE, `insert into public.reviews (slug, rating, difficulty, body) values ('dsa-two-sum', 5, 'about right', 'Nice')`)
+await call(OWNER, 'mute_user', `'${EVE}', 60`)
+await rejects('muted members cannot edit their solution', EVE, `update public.solutions set code = 'rude text' where user_id = $1`, [EVE], 'row-level security')
+await rejects('muted members cannot edit their review', EVE, `update public.reviews set body = 'rude text' where user_id = $1`, [EVE], 'row-level security')
+await rejects('adopted ideas cannot be reopened', DEV, `select public.set_proposal_status($1, 'open')`, [P.id], 'already adopted')
+for (const fake of ['Аdmin Team', 'Adm1n Asha', 'S​upport desk', 'Ѕkill Deck staff', 'M0derator'])
+  await rejects(`look-alike reserved name refused: ${JSON.stringify(fake)}`, S1, `update public.profiles set display_name = $2 where id = $1`, [S1, fake], 'reserved')
+await as(S1, `update public.profiles set display_name = 'Asha R 2026' where id = $1`, [S1])
+ok('ordinary names with digits still work', (await call(S1, 'get_me')).display_name === 'Asha R 2026')
+const devStats = await call(DEV, 'challenge_stats')
+ok('developers see stats for their own published challenges only', Object.keys(devStats).every((k) => k === 'dns-tunnel-hunt') && !('dsa-two-sum' in devStats))
+ok('admins still see stats for every challenge', 'dsa-two-sum' in (await call(ADMIN, 'challenge_stats')))
+// students cannot reach moderator tools or write protected tables
+await rejects('students cannot hide content', S1, `select public.moderate('message', $1, true)`, [String(bad)], 'admin role')
+await rejects('students cannot mute people', S1, `select public.mute_user($1, 60)`, [S2], 'admin|only')
+await rejects('students cannot resolve reports', S1, `select public.resolve_report(1, 'done')`, [], 'admin role')
+await rejects('students cannot insert progress directly', S1, `insert into public.progress (user_id, slug) values ($1, 'dsa-coin-change')`, [S1], 'permission denied|row-level security')
+await rejects('students cannot insert submissions directly', S1, `insert into public.submissions (user_id, slug, passed, total) values ($1, 'dsa-coin-change', 1, 1)`, [S1], 'permission denied|row-level security')
+await rejects('students cannot write the audit log table', S1, `insert into public.audit_log (actor, action) values ($1, 'x')`, [S1], 'permission denied|row-level security')
+await rejects('students cannot change settings directly', S1, `update public.settings set value = 'false' where key = 'chat_enabled'`, [], 'permission denied')
+await rejects('students cannot create channels directly', S1, `insert into public.channels (kind, key, title) values ('track', 'track:x', 'X')`, [], 'permission denied|row-level security')
+await rejects('students cannot unhide their own hidden message', DEV, `update public.messages set hidden = false where id = $1`, [bad], 'permission denied')
+await rejects('signed-out visitors cannot call member functions', 'anon', `select public.list_channels()`, [], 'permission denied')
 const fresh = new PGlite()
 await fresh.exec(readFileSync(new URL('local_bootstrap.sql', root), 'utf8'))
 for (const m of ['0001_community.sql', '0002_profiles_solutions.sql', '0003_fields.sql', '0004_dsa_profiles.sql', '0005_content_plan.sql']) await fresh.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))
