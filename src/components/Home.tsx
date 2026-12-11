@@ -110,6 +110,7 @@ function FieldHome() {
             {f === 'cyber' && DAILY_LABS[0] && <a className="learn-card lc-forensics" href={`#daily-${DAILY_LABS[0].date}`}><b>Daily Cyber Lab</b><span className="muted">Latest: {DAILY_LABS[0].topic}</span></a>}
             <a className="learn-card lc-algo" href="#algo"><b>Algorithm Lab</b><span className="muted">{f === 'cyber' ? 'Watch hashing, Diffie-Hellman and a sliding-window alert work step by step.' : 'Play with sorting, binary search, BFS, Dijkstra and DP, one step at a time.'}</span></a>
             <a className="learn-card lc-ds" href="#glossary"><b>Glossary</b><span className="muted">New word in a lesson? Every key term in plain English.</span></a>
+            {f === 'cyber' && <a className="learn-card lc-attack" href="#project-soc-night-shift"><b>Work a SOC night shift</b><span className="muted">Premium, free in beta: tickets, a team lead and a company terminal full of evidence.</span></a>}
             <a className="learn-card lc-attack" href="#careers"><b>What interviews ask</b><span className="muted">Roles, skills and common questions with model answers.</span></a>
           </div>
         </div>

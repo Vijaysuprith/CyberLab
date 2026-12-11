@@ -69,3 +69,17 @@ Good examples to copy the style from: `brute-force-detector` in `challenges.ts`,
 python3 scripts/check_challenges.py   # every solution passes, every starter fails one
 npm run typecheck
 ```
+
+## Industry Projects (src/content/projects/)
+
+A project is a job worked like a real shift: brief, a ticket queue where each answer unlocks the next, a
+read-only lab terminal over the project's own files, review notes per ticket and a generated report.
+
+- Invent everything: company, people, hosts. Public IP addresses only from the documentation ranges
+  (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24, RFC 5737); domains end in `.example` (RFC 2606).
+  `npm run check` fails on anything that looks real.
+- Generate logs with a seeded random generator so answers never change.
+- Every text ticket needs a `solve` command; `npm run check` runs it in `src/lib/shell.ts` and requires the answer
+  in the output. Choice tickets need exactly one right option, and every option explains why.
+- Evidence only: no working exploit code or real malware in any file. Describe what an attacker ran, as logs and
+  shell history show it.

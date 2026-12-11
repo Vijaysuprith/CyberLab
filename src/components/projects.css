@@ -1,0 +1,111 @@
+/* Industry Projects: ticket queue on the left, company terminal on the right. The terminal is dark in both themes. */
+:root {
+  --term-bg: #0b1020;
+  --term-bar: #141b33;
+  --term-ink: #d7def7;
+  --term-dim: #8d97bd;
+  --term-ps: #5fd38f;
+  --term-err: #ff8a80;
+  --term-sys: #ffc96b;
+}
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0 }
+
+.pj-premium { display: inline-flex; align-items: center; vertical-align: middle; margin-left: 8px; font-family: var(--body); font-size: 12.5px; font-weight: 700; letter-spacing: .02em; color: light-dark(#7a4a00, #ffcf70); background: color-mix(in srgb, var(--star) 22%, transparent); border: 1px solid color-mix(in srgb, var(--star) 55%, transparent); border-radius: 99px; padding: 2px 9px; white-space: nowrap }
+h1 .pj-premium { font-size: 13px; position: relative; top: -4px }
+
+.pj-list { padding-bottom: 56px }
+.pj-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 14px; margin-top: 8px }
+.pj-card { display: grid; gap: 6px; align-content: start; border: 1px solid var(--rule); border-top: 4px solid var(--attack); border-radius: var(--radius); padding: 16px 18px; color: var(--ink); text-decoration: none }
+a.pj-card:hover { border-color: var(--cobalt); border-top-color: var(--attack); background: var(--panel) }
+.pj-card b { font-family: var(--display); font-size: 19px; line-height: 1.25 }
+.pj-card .muted { font-size: 15px }
+.pj-card.soon { border-top-color: var(--rule); background: var(--panel) }
+.pj-role { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--attack) }
+.pj-card.soon .pj-role { color: var(--ink-2) }
+.pj-meta { font-size: 13.5px; color: var(--ink-2); margin-top: 4px }
+.pj-gate { padding-bottom: 40px; max-width: 860px }
+.pj-brief-p { max-width: 72ch }
+
+/* workspace */
+.pj { display: flex; flex-direction: column; min-height: calc(100vh - 64px) }
+.pj-top { border-bottom: 1px solid var(--rule); background: var(--panel) }
+.pj-top-in { display: flex; align-items: center; gap: 14px; padding: 12px max(2vw, 16px) }
+.pj-top h1 { font-size: clamp(18px, 2.4vw, 24px); line-height: 1.2 }
+.pj-co { font-size: 13.5px; color: var(--ink-2); font-weight: 600 }
+.pj-co .pj-premium { margin-left: 6px }
+.pj-back { font-size: 22px; text-decoration: none; color: var(--ink-2); width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; flex: none }
+.pj-back:hover { background: var(--panel-2); color: var(--ink) }
+.pj-progress { margin-left: auto; display: flex; gap: 4px; flex: none }
+.pj-progress span { width: 16px; height: 6px; border-radius: 3px; background: var(--panel-2) }
+.pj-progress .done { background: var(--good) }
+.pj-progress .now { background: var(--star) }
+
+.pj-body { flex: 1; display: grid; grid-template-columns: minmax(340px, 440px) minmax(0, 1fr); min-height: 0 }
+.pj-side { border-right: 1px solid var(--rule); padding: 14px 16px 32px; overflow-y: auto; max-height: calc(100vh - 140px) }
+.pj-side > * + * { margin-top: 12px }
+.pj-term-wrap { padding: 14px; min-width: 0; display: flex }
+
+.pj-brief { border: 1px solid var(--rule); border-radius: var(--radius); padding: 8px 12px }
+.pj-brief summary { cursor: pointer; font-weight: 700; min-height: 32px; display: flex; align-items: center }
+.pj-brief p { font-size: 14.5px; margin: 6px 0 }
+
+.pj-queue { list-style: none; margin: 0; padding: 0; border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden }
+.pj-queue li + li { border-top: 1px solid var(--rule) }
+.pj-qitem { width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; text-align: left; border: 0; background: var(--bg); color: var(--ink); padding: 9px 12px; min-height: 44px; cursor: pointer; font: inherit; font-size: 14.5px }
+.pj-qitem:hover:not(:disabled) { background: var(--panel) }
+.pj-qitem.on { background: color-mix(in srgb, var(--cobalt) 10%, var(--bg)); box-shadow: inset 3px 0 0 var(--cobalt) }
+.pj-qitem:disabled { cursor: default; color: var(--ink-2) }
+.pj-ttl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.pj-tid { font-family: var(--mono); font-size: 12.5px; font-weight: 600; color: var(--ink-2) }
+.pj-st { font-size: 12.5px; font-weight: 700 }
+.pj-st.ok { color: var(--good) } .pj-st.open { color: var(--star) }
+
+.pj-ticket { border: 1px solid var(--rule); border-radius: var(--radius); padding: 16px; display: grid; gap: 10px }
+.pj-th { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+.pj-ticket h2 { font-size: 20px; line-height: 1.25 }
+.pj-ticket p { margin: 0 }
+.pj-ticket h3 { font-size: 14px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); font-family: var(--body); font-weight: 700; margin-top: 6px }
+.pj-ticket ul { margin: 0; padding-left: 18px }
+.pj-cmd { display: block; margin-top: 4px; background: var(--code-bg); border: 1px solid var(--rule); border-radius: 6px; padding: 6px 8px; overflow-x: auto; white-space: pre; overflow-wrap: normal }
+.pj-answer { display: flex; gap: 8px }
+.pj-answer input { flex: 1; min-width: 0; min-height: 44px; border: 1px solid var(--rule); border-radius: 8px; padding: 0 12px; font-family: var(--mono); font-size: 15px; background: var(--bg); color: var(--ink) }
+.pj-ok { color: var(--good); font-weight: 600 }
+.pj-bad { color: var(--bad); background: color-mix(in srgb, var(--bad) 8%, transparent); border-radius: 8px; padding: 8px 10px }
+.pj-hints { display: grid; gap: 6px; font-size: 14.5px }
+.pj-hints p { background: var(--panel); border-radius: 8px; padding: 8px 10px }
+.pj-hints .link-btn { justify-self: start }
+.pj-review { border-top: 1px solid var(--rule); padding-top: 10px; display: grid; gap: 8px }
+.pj-review .btn { justify-self: start }
+.pj-choices { display: grid; gap: 8px }
+.pj-choice { text-align: left; border: 1px solid var(--rule); border-radius: 8px; background: var(--bg); color: var(--ink); padding: 10px 12px; font: inherit; font-size: 14.5px; cursor: pointer; display: grid; gap: 6px }
+.pj-choice:hover:not(:disabled) { border-color: var(--cobalt) }
+.pj-choice.right { border-color: var(--good); background: color-mix(in srgb, var(--good) 8%, var(--bg)) }
+.pj-choice.wrong { border-color: var(--bad) }
+.pj-choice:disabled { opacity: .55; cursor: default }
+.pj-why { font-size: 14px; color: var(--ink-2) }
+.pj-report .pj-md { background: var(--code-bg); border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; max-height: 320px; overflow: auto; font-size: 12.5px }
+
+/* terminal */
+.pj-term { flex: 1; display: flex; flex-direction: column; background: var(--term-bg); color: var(--term-ink); border-radius: var(--radius); overflow: hidden; min-height: 420px; max-height: calc(100vh - 140px); font-family: var(--mono); font-size: 13.5px; cursor: text; color-scheme: dark }
+.pj-term-bar { display: flex; align-items: center; gap: 6px; background: var(--term-bar); padding: 8px 12px; font-size: 12.5px; color: var(--term-dim) }
+.pj-term-bar span { width: 10px; height: 10px; border-radius: 50%; background: #3a4468 }
+.pj-term-bar b { margin-left: 8px; font-weight: 600 }
+.pj-term-out { flex: 1; overflow: auto; padding: 10px 12px 14px; line-height: 1.5 }
+.pj-l { white-space: pre-wrap; overflow-wrap: anywhere }
+.pj-l.err { color: var(--term-err) }
+.pj-l.sys { color: var(--term-sys) }
+.pj-ps { color: var(--term-ps); font-weight: 600 }
+.pj-live { display: flex; gap: 8px; align-items: baseline }
+.pj-live input { flex: 1; min-width: 0; background: transparent; border: 0; outline: none; color: var(--term-ink); font: inherit; caret-color: var(--term-ps); padding: 0 }
+.pj-term-keys { display: none; gap: 6px; padding: 6px 8px; background: var(--term-bar); overflow-x: auto }
+.pj-term-keys button { flex: none; min-width: 44px; min-height: 38px; border: 1px solid #2b355c; background: #1a2240; color: var(--term-ink); border-radius: 6px; font: inherit; cursor: pointer }
+
+@media (max-width: 980px) {
+  .pj-body { grid-template-columns: 1fr }
+  .pj-side { border-right: 0; max-height: none; overflow: visible }
+  .pj-term-wrap { padding: 0 16px 24px }
+  .pj-term { min-height: 60vh; max-height: 75vh }
+  .pj-term-keys { display: flex }
+  .pj-top-in { flex-wrap: wrap }
+  .pj-progress { margin-left: 50px }
+}

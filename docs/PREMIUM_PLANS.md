@@ -1,7 +1,8 @@
 # Industry Projects and Team Up
 
-Two new plans, agreed with Vijay on 9 December 2026. Both are shown on the Plans page (#plans) with interest votes;
-neither is built yet. The roadmap section "Industry Projects and Team Up" lists the build order.
+Two new plans, agreed with Vijay on 9 December 2026. Both are shown on the Plans page (#plans) with interest votes.
+Industry Projects started on 11 December 2026 (#projects): free for every signed-in member while in beta, marked
+Premium, and locked to the Pro plan only once payments exist. Team Up is not built yet. The roadmap section "Industry Projects and Team Up" lists the build order.
 
 ## The problem they solve
 

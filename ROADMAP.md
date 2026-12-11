@@ -100,6 +100,7 @@ Each run builds the next batch from plan.ts (first unbuilt rows per field), in p
 - [x] Careers: 10 roles across security, data and SDE, 85 interview questions with model answers (2026-12-06)
 - [x] Daily Cyber Lab archive, fed nightly by the Daily Cyber Lab task (2026-12-06)
 - [ ] Algorithm Lab: heap, trie, union-find, topological sort, quicksort partition game, AES round, TLS handshake
+- [x] Interview question bank grown from 85 to 196 (about 20 per role), answers checked against primary sources (2026-12-11)
 - [x] Interview mode: a timed round of 3 or 5 questions per role (easy to hard, 2-4 min each, or no timer), notes,
       model answer, self-check (covered / partly / missed, nothing called a score); missed questions come back first
       next time (kept in this browser); linked from Learn and every role on Careers (2026-12-11)
@@ -125,14 +126,18 @@ same interests and build an app together.
 
 - [x] Plans page "Coming next" section with a role explorer (9 roles, 2 sample projects each) and interest votes
       per role; `feature_interest` table; owner dashboard shows the votes (2026-12-09)
-- [ ] Project format (`src/content/projects/`), project page with brief, tickets, "where the algorithm runs" and
-      review notes; `npm run check` validates every ticket
-- [ ] First 3 Industry Projects, one per live field, picked from the role votes
+- [x] Project format (`src/content/projects/`), project page with brief, ticket queue, team-lead review notes and a
+      generated incident report; read-only lab terminal (`src/lib/shell.ts`: pipes, grep, sort, uniq, cut, awk, wc,
+      head/tail, find, base64, tab completion); `npm run check` runs every ticket's solve command in that terminal and
+      unit-tests the shell; Premium badge, free for signed-in members during beta (2026-12-11)
+- [x] First Industry Project: SOC night shift at an invented online grocery (8 tickets: brute force, compromised
+      account, timeline, tool download, base64-hidden DNS exfiltration, data volume, web shell, containment) (2026-12-11)
+- [ ] Two more Industry Projects (data and developer fields), then a pentest engagement and a DFIR case file
 - [ ] Team Up database: teams, members, posts, tasks, `team` chat channels, row-level security and tests
 - [ ] Team Up pages: team board (#teams), team room, join requests, report and block
 - [ ] Team Up matching by interests, field, role and time zone
 - [ ] More roles as members ask (QA, data engineer, mobile developer, threat-intel analyst, SRE)
-- [ ] Premium gating for Industry Projects and Team Up extras, after payments exist
+- [ ] Premium gating for Industry Projects and Team Up extras, after payments exist (projects are free in beta until then)
 
 ## Phase 2b: friendly extras (a practice community, not a course: no certificates, marks or exam claims)
 
