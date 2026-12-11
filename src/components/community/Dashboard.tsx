@@ -55,7 +55,7 @@ function Dashboard() {
         {tab === 'overview' && <Overview me={me} />}
         {tab === 'ideas' && <IdeaQueue />}
         {tab === 'drafts' && <Drafts me={me} />}
-        {tab === 'stats' && <Stats />}
+        {tab === 'stats' && <Stats me={me} />}
         {tab === 'moderation' && <Moderation />}
         {tab === 'people' && <People me={me} />}
         {tab === 'audit' && <Audit me={me} />}
@@ -362,14 +362,19 @@ function Published({ d, onDone }: { d: Draft; onDone: () => void }) {
 }
 
 type Stat = { attempts: number; people: number; solvers: number; solve_rate: number; most_failed: string | null; rating: number | null; reviews: number }
-function Stats() {
+function Stats({ me }: { me: Me }) {
   const { data, error } = useRpc<Record<string, Stat>>('challenge_stats')
-  const rows = CHALLENGES.filter((c) => c.live).map((c) => ({ c, s: data?.[c.slug] }))
+  // admins see every challenge; developers see only the challenges they published from the editor
+  const all = atLeast(me, 'admin')
+  const rows = all
+    ? CHALLENGES.filter((c) => c.live).map((c) => ({ c: { slug: c.slug, title: c.title }, s: data?.[c.slug] }))
+    : Object.entries(data ?? {}).map(([slug, s]) => ({ c: { slug, title: bySlug(slug)?.title ?? slug }, s }))
   return (
     <>
       <ErrorLine msg={error} />
+      {!all && data && rows.length === 0 && <p className="muted">Stats appear here once a challenge you wrote in the editor is published and people try it.</p>}
       <p className="muted">From submissions on this platform. A low solve rate with one test failing most often usually means the lesson or a hint should cover that case.</p>
-      <div style={{ overflowX: 'auto' }}>
+      {rows.length > 0 && <div style={{ overflowX: 'auto' }}>
         <table className="list">
           <thead><tr><th>Challenge</th><th style={{ textAlign: 'right' }}>People</th><th style={{ textAlign: 'right' }}>Solve rate</th><th>Most failed test</th><th style={{ textAlign: 'right' }}>Rating</th></tr></thead>
           <tbody>
@@ -384,7 +389,7 @@ function Stats() {
             ))}
           </tbody>
         </table>
-      </div>
+      </div>}
     </>
   )
 }

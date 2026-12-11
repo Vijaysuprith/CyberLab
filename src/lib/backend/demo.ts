@@ -13,6 +13,7 @@ import migration6 from '../../../supabase/migrations/0006_owner_role.sql?raw'
 import migration7 from '../../../supabase/migrations/0007_owner_dashboard.sql?raw'
 import migration8 from '../../../supabase/migrations/0008_learner_counts.sql?raw'
 import migration9 from '../../../supabase/migrations/0009_challenge_editor.sql?raw'
+import migration10 from '../../../supabase/migrations/0010_security_fixes.sql?raw'
 import seed from './demo_seed.sql?raw'
 import type { Backend, Role } from './index'
 
@@ -51,6 +52,7 @@ export async function createDemo(): Promise<Backend> {
     await db.exec(migration7)
     await db.exec(migration8)
     await db.exec(migration9)
+    await db.exec(migration10)
     await db.exec(seed)
   }
 

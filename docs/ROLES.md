@@ -65,7 +65,8 @@ recent actions and a role picker to add, change or remove them, community health
 - Channels: one per challenge, one study room per track, and direct messages between users.
 - Spoiler guard: in a challenge channel, code blocks are hidden from users who have not solved that challenge,
   with a "solve it to reveal" note. Hints in words are fine.
-- Every message has a report button. Reports go to the admin moderation queue.
+- Every message has a report button. Reports go to the admin moderation queue. You can only report what you can
+  already see; the copy kept for admins is never more than you were shown (migration 0010).
 - Rate limit of 10 messages a minute per user; a basic word filter; muted users can read but not post.
 - DMs can be turned off per user; anyone can block another user.
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, atLeast, useSession, type Role } from '../../lib/backend'
 import { go } from '../../lib/route'
+import { bySlug } from '../../content/challenges'
 import { ago, ErrorLine, MembersOnly, ReportButton, RichText, RoleBadge, useAction, useRpc, UserLink } from './shared'
 
 interface Channel { id: number; kind: 'challenge' | 'track' | 'dm'; key: string; title: string; last_id: number | null }
@@ -9,6 +10,9 @@ interface Msg { id: number; body: string; author: string; author_id: string; rol
 export function ChatPage({ id }: { id?: number }) {
   return <MembersOnly what="chat with other learners"><Chat id={id} /></MembersOnly>
 }
+
+// built-in challenge channels show the title from the app's own content, never the stored one
+const titleOf = (c: Channel) => (c.kind === 'challenge' && bySlug(c.key.replace(/^challenge:/, ''))?.title) || c.title
 
 const GROUPS: [Channel['kind'], string][] = [['track', 'Study rooms'], ['challenge', 'Challenge discussions'], ['dm', 'Direct messages']]
 
@@ -27,7 +31,7 @@ function Chat({ id }: { id?: number }) {
             <div key={k}>
               <h3>{label}</h3>
               {list.map((c) => (
-                <a key={c.id} href={`#chat-${c.id}`} aria-current={c.id === id ? 'page' : undefined}>{c.kind === 'dm' ? '@ ' : '# '}{c.title}</a>
+                <a key={c.id} href={`#chat-${c.id}`} aria-current={c.id === id ? 'page' : undefined}>{c.kind === 'dm' ? '@ ' : '# '}{titleOf(c)}</a>
               ))}
               {k === 'challenge' && list.length === 0 && <p className="muted small">Open "Discuss" on any challenge to start one.</p>}
               {k === 'dm' && <NewDm onOpen={(cid) => { reload(); go(`chat-${cid}`) }} />}
@@ -91,7 +95,7 @@ function Room({ ch }: { ch: Channel }) {
   return (
     <>
       <header className="room-h">
-        <h2>{ch.kind === 'dm' ? '@ ' : '# '}{ch.title}</h2>
+        <h2>{ch.kind === 'dm' ? '@ ' : '# '}{titleOf(ch)}</h2>
         {slug && <a href={`#c-${slug}`}>Open the challenge</a>}
         {ch.kind === 'challenge' && <p className="muted small">Code is only shown to people who have solved this challenge. Explain ideas in words to help others.</p>}
       </header>
@@ -123,7 +127,7 @@ function Room({ ch }: { ch: Channel }) {
       ) : (
         <form className="composer" onSubmit={(e) => { e.preventDefault(); send() }}>
           <textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} aria-label="Message"
-            placeholder={`Message ${ch.kind === 'dm' ? ch.title : '#' + ch.title}`}
+            placeholder={`Message ${ch.kind === 'dm' ? ch.title : '#' + titleOf(ch)}`}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }} />
           <button className="btn primary" disabled={a.busy || !text.trim()}>Send</button>
         </form>
