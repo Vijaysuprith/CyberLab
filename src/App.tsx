@@ -19,6 +19,7 @@ import { useRpc } from './components/community/shared'
 import { FieldPicker, FieldSwitch } from './components/Fields'
 import { AlgoLabPage, AlgoPage } from './components/AlgoLab'
 import { CareersPage, GlossaryPage, TermPage } from './components/Learn'
+import { InterviewPage } from './components/Interview'
 import { DailyLabPage, LearnPage } from './components/Daily'
 import { LegalLinks, LegalPage, PlansPage } from './components/Plans'
 
@@ -51,7 +52,7 @@ export default function App() {
   const slug = route.startsWith('c-') ? route.slice(2) : ''
   const ch = slug ? bySlug(slug) : undefined
   const section = ch ? 'problems' : route.startsWith('idea') || route === 'new-idea' ? 'ideas' : route.startsWith('chat') ? 'chat'
-    : route.startsWith('algo') ? 'algo' : /^(glossary|term-|daily|tracks|pulse|careers)/.test(route) ? 'learn' : route
+    : route.startsWith('algo') ? 'algo' : /^(glossary|term-|daily|tracks|pulse|careers|interview)/.test(route) ? 'learn' : route
   const num = (prefix: string) => Number(route.slice(prefix.length)) || undefined
 
   let view
@@ -63,6 +64,8 @@ export default function App() {
   else if (route === 'glossary') view = <GlossaryPage />
   else if (route.startsWith('term-')) view = <TermPage key={route} id={route.slice(5)} />
   else if (route === 'careers') view = <CareersPage />
+  else if (route === 'interview') view = <InterviewPage />
+  else if (route.startsWith('interview-')) view = <InterviewPage key={route} roleId={route.slice(10)} />
   else if (route === 'daily') view = <DailyLabPage />
   else if (/^daily-\d{4}-\d{2}-\d{2}$/.test(route)) view = <DailyLabPage key={route} date={route.slice(6)} />
   else if (route === 'plans' || route === 'pricing') view = <PlansPage />

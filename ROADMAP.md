@@ -10,7 +10,7 @@ Live site: https://vijaysuprith.github.io/CyberLab/ (deploys on every push to `m
 
 - [x] Frontend prototype: home, problems, challenge pages, 3 code challenges, SQLi lab, DNS exfil investigation (2026-12-03)
 - [x] `npm run check`: every solution passes, every starter fails; GitHub Actions check + Pages deploy (2026-12-03)
-- [ ] **(needs Vijay)** Turn on GitHub Pages: repo Settings > Pages > Source: GitHub Actions
+- [x] **(needs Vijay)** Turn on GitHub Pages: repo Settings > Pages > Source: GitHub Actions (site live; ticked 2026-12-11)
 
 ## Phase 2: accounts, roles and community (top priority)
 
@@ -18,7 +18,7 @@ Stack: **Supabase** (free tier) for login, PostgreSQL, row-level security and re
 React app, so the site stays on GitHub Pages with no server to run. Roles are enforced in the database by
 row-level-security policies, never only by hiding buttons. See docs/ROLES.md for the full permission table.
 
-- [ ] **(needs Vijay)** Connect Supabase: follow docs/SUPABASE_SETUP.md (create project, run the migration,
+- [x] **(needs Vijay)** Connect Supabase: follow docs/SUPABASE_SETUP.md (create project, run the migration,
       add two repo variables, make yourself super admin). Until then the site runs in demo mode
 - [x] Database migration (supabase/migrations): profiles(role), submissions, progress, reviews, proposals,
       proposal_votes, comments, channels, channel_members, messages, reports, audit_log + RLS policies for every table;
@@ -100,7 +100,9 @@ Each run builds the next batch from plan.ts (first unbuilt rows per field), in p
 - [x] Careers: 10 roles across security, data and SDE, 85 interview questions with model answers (2026-12-06)
 - [x] Daily Cyber Lab archive, fed nightly by the Daily Cyber Lab task (2026-12-06)
 - [ ] Algorithm Lab: heap, trie, union-find, topological sort, quicksort partition game, AES round, TLS handshake
-- [ ] Interview mode: a timed set of 3 questions per role, self-graded, nothing called a score
+- [x] Interview mode: a timed round of 3 or 5 questions per role (easy to hard, 2-4 min each, or no timer), notes,
+      model answer, self-check (covered / partly / missed, nothing called a score); missed questions come back first
+      next time (kept in this browser); linked from Learn and every role on Careers (2026-12-11)
 
 ## Profiles, plans and launch
 

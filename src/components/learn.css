@@ -87,3 +87,51 @@
   .cr-a { padding-left: 4px }
   .cr-stages li { grid-template-columns: 32px minmax(0, 1fr); padding: 12px }
 }
+
+/* ---------- Interview mode ---------- */
+.cr-qbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 18px 0 8px }
+.cr-qbar .cr-qh { margin: 0 }
+.iv { padding-bottom: 56px; max-width: 860px }
+.iv-back { margin: 20px 0 -16px; font-size: 15px }
+.iv-note { background: var(--panel); border-radius: var(--radius); padding: 10px 14px }
+.iv-field { margin-top: 22px }
+.iv-field > h2 { font-size: 18px; margin-bottom: 10px }
+.iv-roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 10px }
+.iv-role { display: grid; gap: 4px; border: 1px solid var(--rule); border-radius: var(--radius); padding: 14px 16px; color: var(--ink); text-decoration: none }
+.iv-role:hover { border-color: var(--cobalt); background: var(--panel) }
+.iv-role .muted { font-size: 14px }
+.iv-due { justify-self: start; font-size: 13px; font-weight: 600; color: var(--attack); background: color-mix(in srgb, var(--attack) 12%, transparent); border-radius: 6px; padding: 2px 8px }
+.iv-foot { margin-top: 28px }
+.iv-setup { max-width: 560px; margin-top: 8px }
+.iv-setup h2 { font-size: 18px; margin-bottom: 4px }
+.iv-setup label { font-weight: 600; margin-top: 6px }
+.iv-setup .seg { justify-self: start }
+.iv-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 24px 0 12px; font-size: 15px }
+.iv-dots { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0 }
+.iv-dots li { width: 22px; height: 6px; border-radius: 3px; background: var(--panel-2) }
+.iv-dots li.done { background: var(--cobalt) }
+.iv-dots li.now { background: color-mix(in srgb, var(--cobalt) 45%, var(--panel-2)) }
+.iv-q { border: 1px solid var(--rule); border-radius: var(--radius); padding: 20px; display: grid; gap: 10px }
+.iv-qhead { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+.iv-q > h2 { font-size: clamp(20px, 3vw, 24px); line-height: 1.3 }
+.iv-clock { font-family: var(--mono); font-weight: 600; font-size: 18px; padding: 2px 10px; border-radius: 6px; background: var(--panel) }
+.iv-clock.low { color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, transparent) }
+.iv-q textarea { width: 100%; font: inherit; border: 1px solid var(--rule); border-radius: 8px; padding: 10px 12px; background: var(--bg); color: var(--ink); resize: vertical }
+.iv-q textarea[readonly] { background: var(--panel) }
+.iv-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 4px }
+.iv-answer { border-top: 1px solid var(--rule); padding-top: 14px; display: grid; gap: 8px; outline: none }
+.iv-answer h3 { font-size: 14px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); font-family: var(--body); font-weight: 700 }
+.iv-answer p { margin: 0; max-width: 75ch }
+.iv-ask { font-weight: 600; margin-top: 8px !important }
+.iv-check { justify-self: start; flex-wrap: wrap }
+.iv-review { list-style: none; padding: 0; margin: 12px 0 20px; display: grid; gap: 12px }
+.iv-r { border: 1px solid var(--rule); border-left: 4px solid var(--rule); border-radius: var(--radius); padding: 14px 16px }
+.iv-r.covered { border-left-color: var(--good) }
+.iv-r.partly { border-left-color: var(--star) }
+.iv-r.missed { border-left-color: var(--attack) }
+.iv-rhead { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 6px }
+.iv-mark { font-weight: 600; font-size: 14px }
+.iv-r h3 { font-size: 17px; margin-bottom: 6px }
+.iv-r h4 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); margin: 10px 0 2px }
+.iv-r p { margin: 0 0 4px; max-width: 75ch }
+.iv-notes { white-space: pre-wrap; background: var(--panel); border-radius: 8px; padding: 8px 10px }

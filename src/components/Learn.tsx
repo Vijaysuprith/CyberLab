@@ -187,7 +187,7 @@ export function KeyTerms({ text }: { text: string[] }) {
 
 /* ---------- Careers ---------- */
 
-function QLinks({ q }: { q: Question }) {
+export function QLinks({ q }: { q: Question }) {
   const term = q.term ? termById(q.term) : undefined
   if (!q.challenge && !q.visual && !term) return null
   return (
@@ -208,6 +208,7 @@ export function CareersPage() {
       <div className="page-h">
         <h1>Careers</h1>
         <p>What people in each role actually do, what employers look for, and questions that commonly come up in interviews, with short model answers. Use the answers to check your understanding, not to memorise.</p>
+        <p><a className="btn primary small" href="#interview">Try interview mode</a></p>
       </div>
       <div className="filters">
         <div className="seg" role="group" aria-label="Field">
@@ -237,7 +238,10 @@ export function CareersPage() {
                 <ul>{r.paths.map((s) => <li key={s}>{s}</li>)}</ul>
               </div>
             </div>
-            <h3 className="cr-qh">Interview questions</h3>
+            <div className="cr-qbar">
+              <h3 className="cr-qh">Interview questions</h3>
+              <a className="btn small" href={`#interview-${r.id}`}>Practise in interview mode</a>
+            </div>
             <div className="cr-qs">
               {r.questions.map((q) => (
                 <details key={q.q}>

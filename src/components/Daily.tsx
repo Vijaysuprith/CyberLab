@@ -57,6 +57,7 @@ export function LearnPage() {
     ['#algo', 'Algorithm Lab', `${VISUALS.length} interactive visualisers: sorting, searching, graphs, dynamic programming and cryptography, with games.`, 'algo'],
     ['#glossary', 'Glossary', `${GLOSSARY.length} key terms explained in plain English, each linked to a challenge or animation.`, 'ds'],
     ['#careers', 'Careers and interviews', 'What security, data and software teams expect, and the questions they ask, with model answers.', 'attack'],
+    ['#interview', 'Interview mode', 'A timed round of 3 or 5 questions for one role. Answer out loud, compare with the model answer, revisit what you missed.', 'defence'],
     ['#daily', 'Daily Cyber Lab', `A new security topic every day with a hands-on lab. ${DAILY_LABS.length} so far.`, 'forensics'],
     ['#tracks', 'Learning tracks', 'Every challenge in the current field, in a suggested order.', 'defence'],
   ]
