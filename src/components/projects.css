@@ -109,3 +109,24 @@ a.pj-card:hover { border-color: var(--cobalt); border-top-color: var(--attack); 
   .pj-top-in { flex-wrap: wrap }
   .pj-progress { margin-left: 50px }
 }
+
+/* shelves: network lab, attack, defence, forensics */
+.pj-shelves { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 18px }
+.pj-shelves button { font: inherit; font-size: 14.5px; font-weight: 600; color: var(--ink); background: transparent; border: 1px solid var(--rule); border-radius: 99px; padding: 6px 14px; cursor: pointer }
+.pj-shelves button:hover { border-color: var(--cobalt) }
+.pj-shelves button.on { background: var(--ink); color: var(--bg); border-color: var(--ink) }
+.pj-shelf { margin-bottom: 26px }
+.pj-shelf h2 { font-family: var(--display); font-size: 22px; margin: 0 0 2px }
+.pj-shelf > .muted { margin: 0 0 10px; font-size: 15px }
+.pj-card.cat-network { border-top-color: var(--cobalt) }
+.pj-card.cat-defence { border-top-color: var(--defence, var(--cobalt)) }
+.pj-card.cat-forensics { border-top-color: var(--forensics, var(--star)) }
+.pj-card.cat-network .pj-role { color: var(--cobalt) }
+.pj-card.cat-defence .pj-role { color: var(--defence, var(--cobalt)) }
+.pj-card.cat-forensics .pj-role { color: var(--forensics) }
+.pj-more { margin-top: 6px }
+.pj-where p, .pj-scope p { margin: 6px 0 }
+.pj-where ul, .pj-scope ul { margin: 4px 0 8px; padding-left: 20px }
+.pj-where li, .pj-scope li { margin: 3px 0 }
+.pj-scope { border-left: 3px solid var(--attack); padding: 4px 0 4px 12px; margin: 10px 0 }
+.pj-h2 { font-family: var(--display); font-size: 21px; margin: 18px 0 4px }

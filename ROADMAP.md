@@ -132,7 +132,14 @@ same interests and build an app together.
       unit-tests the shell; Premium badge, free for signed-in members during beta (2026-12-11)
 - [x] First Industry Project: SOC night shift at an invented online grocery (8 tickets: brute force, compromised
       account, timeline, tool download, base64-hidden DNS exfiltration, data volume, web shell, containment) (2026-12-11)
-- [ ] Two more Industry Projects (data and developer fields), then a pentest engagement and a DFIR case file
+- [x] 15 more security Industry Projects on four shelves (network lab, attack, defence, forensics), each with a
+      "where and why this is done in industry" section: firewall change review, ARP spoofing, rogue Wi-Fi, ticket-rush
+      DDoS; authorised external pentest, API BOLA test, IoT camera teardown, leaked secrets; phishing triage, ransomware
+      on a file server, WAF tuning, patch prioritisation with CISA KEV; insider USB theft, memory triage, disk carving.
+      Lab terminal gains sandboxed nmap/curl/dig over stored lab hosts, strings, xxd, file, sha256sum, diff, sed,
+      grep -n/-l/-r/-A/-B; each project loads on its own (2026-12-14)
+- [ ] Two more Industry Projects (data and developer fields)
+- [ ] Industry Projects: save progress to the account (today it is kept in the browser), and a shelf for cloud security
 - [ ] Team Up database: teams, members, posts, tasks, `team` chat channels, row-level security and tests
 - [ ] Team Up pages: team board (#teams), team room, join requests, report and block
 - [ ] Team Up matching by interests, field, role and time zone

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { PROJECTS, projectById, type Project, type Ticket } from '../content/projects'
+import type { Project, ProjectCategory, Ticket } from '../content/projects/types'
+import { CATALOG, loadProject } from '../content/projects/catalog'
 import { complete, run, type Ctx } from '../lib/shell'
 import { useSession } from '../lib/backend'
 import './projects.css'
@@ -19,39 +20,105 @@ const norm = (s: string) => s.trim().toLowerCase().replace(/^["'`]+|["'`.]+$/g, 
 const Premium = () => <span className="pj-premium" title="Part of the planned Pro plan. Free for everyone signed in while SkillDeck is in beta.">Premium · free in beta</span>
 
 export default function ProjectsRoute({ id }: { id?: string }) {
+  const [state, setState] = useState<{ id: string; p?: Project; failed?: boolean } | null>(null)
+  useEffect(() => {
+    if (!id) return
+    const job = loadProject(id)
+    if (!job) { setState({ id, failed: true }); return }
+    let live = true
+    job.then((p) => { if (live) setState({ id, p }) }, () => { if (live) setState({ id, failed: true }) })
+    return () => { live = false }
+  }, [id])
   if (!id) return <ProjectList />
-  const p = projectById(id)
-  return p ? <ProjectPage key={p.id} p={p} /> : <ProjectList note="That project was not found." />
+  if (!CATALOG.some((m) => m.id === id)) return <ProjectList note="That project was not found." />
+  if (state?.id === id && state.failed) return <ProjectList note="That project could not be loaded. Check your connection and try again." />
+  if (state?.id !== id || !state.p) return <div className="wrap page-h"><p className="muted">Opening the project…</p></div>
+  return <ProjectPage key={state.p.id} p={state.p} />
 }
 
+const SHELVES: { id: ProjectCategory; label: string; blurb: string }[] = [
+  { id: 'network', label: 'Network lab', blurb: 'Firewalls, traffic, Wi-Fi and outages: read the network like an engineer.' },
+  { id: 'attack', label: 'Attack (authorised tests)', blurb: 'Scoped penetration tests against sandboxed lab hosts, written up as a pentest report.' },
+  { id: 'defence', label: 'Defence (blue team)', blurb: 'Alerts, phishing, ransomware and patching: detect, decide and contain.' },
+  { id: 'forensics', label: 'Digital forensics', blurb: 'Case files with disk, memory and device evidence: prove what happened, with a clean chain of custody.' },
+]
+const SHELF_KEY = 'skilldeck.projects.shelf'
+
 function ProjectList({ note }: { note?: string }) {
+  const [shelf, setShelf] = useState<ProjectCategory | 'all'>(() => {
+    try { const v = localStorage.getItem(SHELF_KEY); if (v && (v === 'all' || SHELVES.some((x) => x.id === v))) return v as ProjectCategory | 'all' } catch { /* ignore */ }
+    return 'all'
+  })
+  const pickShelf = (v: ProjectCategory | 'all') => { setShelf(v); try { localStorage.setItem(SHELF_KEY, v) } catch { /* ignore */ } }
+  const shelves = SHELVES.filter((x) => shelf === 'all' || x.id === shelf)
   return (
     <div className="wrap pj-list">
       <div className="page-h">
         <h1>Industry Projects <Premium /></h1>
         <p>Work a real job scenario end to end: a company, a team lead, a ticket queue and a terminal with the evidence. Each answer unlocks the next ticket, and you finish with a report built from your own findings.
-          Everything runs in a sandbox in your browser; the companies, people and addresses are invented.</p>
+          Everything runs in a sandbox in your browser; the companies, people and addresses are invented, and the lab tools only reach the lab's own hosts.</p>
       </div>
       {note && <p className="iv-note">{note}</p>}
-      <div className="pj-cards">
-        {PROJECTS.map((p) => {
-          const s = load(p.id)
-          const n = Object.keys(s.solved).length
-          return (
-            <a key={p.id} className="pj-card" href={`#project-${p.id}`}>
-              <span className="pj-role">{p.role} · {p.company}</span>
-              <b>{p.title}</b>
-              <span className="muted">{p.summary}</span>
-              <span className="pj-meta">{p.tickets.length} tickets · about {p.minutes} min{n > 0 && ` · ${n === p.tickets.length ? 'finished' : `${n} done`}`}</span>
-            </a>
-          )
+      <div className="pj-shelves" role="group" aria-label="Show projects for">
+        <button className={shelf === 'all' ? 'on' : ''} aria-pressed={shelf === 'all'} onClick={() => pickShelf('all')}>All ({CATALOG.length})</button>
+        {SHELVES.map((x) => {
+          const n = CATALOG.filter((p) => p.category === x.id).length
+          return <button key={x.id} className={shelf === x.id ? 'on' : ''} aria-pressed={shelf === x.id} onClick={() => pickShelf(x.id)}>{x.label} ({n})</button>
         })}
+      </div>
+      {shelves.map((x) => {
+        const list = CATALOG.filter((p) => p.category === x.id)
+        if (!list.length) return null
+        return (
+          <section key={x.id} className="pj-shelf">
+            <h2>{x.label}</h2>
+            <p className="muted">{x.blurb}</p>
+            <div className="pj-cards">
+              {list.map((p) => {
+                const s = load(p.id)
+                const n = Object.keys(s.solved).length
+                return (
+                  <a key={p.id} className={`pj-card cat-${p.category}`} href={`#project-${p.id}`}>
+                    <span className="pj-role">{p.role} · {p.company}</span>
+                    <b>{p.title}</b>
+                    <span className="muted">{p.summary}</span>
+                    <span className="pj-meta">{p.tickets} tickets · about {p.minutes} min{n > 0 && ` · ${n === p.tickets ? 'finished' : `${n} done`}`}</span>
+                  </a>
+                )
+              })}
+            </div>
+          </section>
+        )
+      })}
+      <div className="pj-cards pj-more">
         <div className="pj-card soon">
           <span className="pj-role">Coming next</span>
-          <b>Pentest engagement, DFIR case file, data and developer projects</b>
+          <b>Data science and developer projects</b>
           <span className="muted">Vote for the roles you want on the <a href="#plans">Plans page</a>; the most wanted get built first.</span>
         </div>
       </div>
+    </div>
+  )
+}
+
+/** Where and why this work happens in real companies. */
+function WhereWhy({ p }: { p: Project }) {
+  return (
+    <div className="pj-where">
+      <p><b>Who does this:</b> {p.where.who}</p>
+      <p><b>When:</b> {p.where.when}</p>
+      <p><b>Why it matters:</b></p>
+      <ul>{p.where.why.map((w) => <li key={w}>{w}</li>)}</ul>
+    </div>
+  )
+}
+
+function Scope({ p }: { p: Project }) {
+  if (!p.scope?.length) return null
+  return (
+    <div className="pj-scope">
+      <p><b>Scope and rules of engagement</b> (signed by the client before any testing):</p>
+      <ul>{p.scope.map((x) => <li key={x}>{x}</li>)}</ul>
     </div>
   )
 }
@@ -73,6 +140,9 @@ function ProjectPage({ p }: { p: Project }) {
         <p className="iv-back"><a href="#projects">All projects</a></p>
         <div className="page-h"><h1>{p.title} <Premium /></h1><p>{p.summary}</p></div>
         {p.brief.map((b) => <p key={b} className="pj-brief-p">{b}</p>)}
+        <Scope p={p} />
+        <h2 className="pj-h2">Where and why this is done</h2>
+        <WhereWhy p={p} />
         <div className="gate">
           <h2>Sign in to start the shift</h2>
           <p>Industry Projects are part of the planned Pro plan. While SkillDeck is in beta they are free for everyone with an account.</p>
@@ -99,9 +169,14 @@ function ProjectPage({ p }: { p: Project }) {
       <div className="pj-body">
         <section className="pj-side" aria-label="Tickets">
           <details className="pj-brief" open={Object.keys(saved.solved).length === 0}>
-            <summary>Shift brief</summary>
+            <summary>Brief</summary>
             {p.brief.map((b) => <p key={b}>{b}</p>)}
+            <Scope p={p} />
             <p className="muted small">Team: {p.team.map((m) => `${m.name} (${m.role})`).join(', ')}. You are signed in as <code>{p.user}</code> on <code>{p.host}</code>.</p>
+          </details>
+          <details className="pj-brief">
+            <summary>Where and why this is done in industry</summary>
+            <WhereWhy p={p} />
           </details>
           <ol className="pj-queue">
             {p.tickets.map((t) => {
@@ -124,7 +199,7 @@ function ProjectPage({ p }: { p: Project }) {
               onHint={() => update((s) => ({ ...s, hints: { ...s.hints, [shown.id]: (s.hints[shown.id] ?? 0) + 1 } }))}
               onSolve={(ans) => { update((s) => ({ ...s, solved: { ...s.solved, [shown.id]: ans }, startedAt: s.startedAt ?? Date.now(), doneAt: Object.keys(s.solved).length + 1 === p.tickets.length ? Date.now() : s.doneAt })); setOpen(shown.id) }}
               onNext={() => setOpen(null)}
-              next={done ? 'See the incident report' : 'Next ticket'} />}
+              next={done ? `See the ${p.reportName.toLowerCase()}` : 'Next ticket'} />}
         </section>
         <section className="pj-term-wrap" aria-label="Terminal">
           <Terminal p={p} />
@@ -212,7 +287,7 @@ function TicketView({ t, solvedWith, hints, onHint, onSolve, onNext, next }: {
 
 // show commands written after a colon (or the whole hint if it starts with a command) in monospace
 function renderCode(s: string) {
-  const m = s.match(/^(.*?:\s)((?:grep|cat|head|tail|cut|awk|sort|wc|ls|cd|find|base64|uniq|echo)\b.*)$/)
+  const m = s.match(/^(.*?:\s)((?:grep|cat|head|tail|cut|awk|sort|wc|ls|cd|find|base64|uniq|echo|sed|diff|strings|xxd|file|sha256sum|nmap|curl|dig|nslookup|tr)\b.*)$/)
   if (!m) return s
   return <>{m[1]}<code className="pj-cmd">{m[2]}</code></>
 }
@@ -220,7 +295,7 @@ function renderCode(s: string) {
 function Report({ p, saved, onReset }: { p: Project; saved: Saved; onReset: () => void }) {
   const [copied, setCopied] = useState(false)
   const md = useMemo(() => [
-    `# Incident report: ${p.title}`,
+    `# ${p.reportName}: ${p.title}`,
     `${p.company} (training scenario) · ${p.role}`,
     '',
     '## Findings',
@@ -234,13 +309,15 @@ function Report({ p, saved, onReset }: { p: Project; saved: Saved; onReset: () =
   const copy = async () => { try { await navigator.clipboard.writeText(md); setCopied(true) } catch { setCopied(false) } }
   return (
     <article className="pj-ticket pj-report">
-      <h2>Shift complete</h2>
-      <p>You worked every ticket. Here is the incident report built from your answers. Copy it into your notes or a GitHub README to show how you investigate.</p>
+      <h2>All tickets done</h2>
+      <p>You worked every ticket. Here is the {p.reportName.toLowerCase()} built from your answers. Copy it into your notes or a GitHub README to show how you work.</p>
       <pre className="pj-md">{md}</pre>
       <div className="iv-actions">
         <button className="btn primary" onClick={copy}>{copied ? 'Copied' : 'Copy report (Markdown)'}</button>
         <button className="btn" onClick={() => { if (window.confirm('Start this project again from the first ticket?')) onReset() }}>Start again</button>
       </div>
+      <h3>Where and why this is done</h3>
+      <WhereWhy p={p} />
       <h3>Practise the skills you used</h3>
       <ul>{p.skills.map((s) => <li key={s.href}><a href={s.href}>{s.label}</a></li>)}</ul>
       <h3>Further reading</h3>
@@ -255,9 +332,9 @@ type Line = { k: 'in' | 'out' | 'err' | 'sys'; t: string; cwd?: string }
 const MAX_LINES = 1500
 
 function Terminal({ p }: { p: Project }) {
-  const ctx = useRef<Ctx>({ files: p.files, state: { cwd: `/home/${p.user}`, history: [] }, user: p.user, host: p.host })
+  const ctx = useRef<Ctx>({ files: p.files, state: { cwd: `/home/${p.user}`, history: [] }, user: p.user, host: p.host, lab: p.lab, date: p.date })
   const [lines, setLines] = useState<Line[]>([
-    { k: 'sys', t: `${p.company} analyst workstation (training lab, read-only). Type help for commands, cat README.txt to start.` },
+    { k: 'sys', t: `${p.company} ${p.category === 'attack' ? 'test laptop' : 'workstation'} (training lab, read-only${p.lab ? '; lab tools reach only the lab hosts' : ''}). Type help for commands, cat README.txt to start.` },
   ])
   const [input, setInput] = useState('')
   const [cwdNow, setCwdNow] = useState(`/home/${p.user}`)

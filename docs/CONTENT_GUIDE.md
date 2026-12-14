@@ -83,3 +83,14 @@ read-only lab terminal over the project's own files, review notes per ticket and
   in the output. Choice tickets need exactly one right option, and every option explains why.
 - Evidence only: no working exploit code or real malware in any file. Describe what an attacker ran, as logs and
   shell history show it.
+- Every project has a `category` (network, attack, defence, forensics), a `where` section (who does this work, when,
+  and why it matters), a `reportName` and the `date` the lab terminal prints.
+- Attack projects are authorised engagements: they need a written `scope` (in scope, window, what is not allowed,
+  what to do with a critical finding), and every action goes only against hosts in `p.lab`. Prove a flaw with test
+  accounts and minimal evidence; never "use" a found credential or download personal data.
+- `p.lab` is a sandboxed network: `scan` (target -> stored nmap output), `http` (URL or "METHOD URL" -> stored
+  responses; variants pick by an `if` substring of the request; a key ending in `*` matches any URL with that prefix)
+  and `dns` ("name" or "name TYPE" -> records). Lab hosts must be private, documentation-range or `.example`.
+- Register a new file in `index.ts` and add its entry to `catalog.ts` (the light list the page uses; each project
+  loads on its own). `npm run check` fails if the two drift apart.
+- Check one file while writing it: `npx tsx scripts/check_projects.ts src/content/projects/<id>.ts`

@@ -115,9 +115,9 @@ function resolverLog(): string {
   }
   for (let t = at(20, 0); t < at(23, 59); t += int(4, 14)) q(t, pick(clients), pick(normal), r() < 0.15 ? 'AAAA' : 'A')
   // exfiltration: 30-byte chunks of a customer export, hex encoded, from web-01 only
-  const rows = ['order_id,name,phone,city,total', '880142,Anita R,+91-90000-11021,Bengaluru,1249.00', '880143,Farhan K,+91-90000-11577,Mysuru,312.50', '880144,Lakshmi S,+91-90000-12930,Hubballi,2088.00']
+  const rows = ['order_id,name,phone,city,total', '880142,Anita R,+91-XXXXX-11021,Bengaluru,1249.00', '880143,Farhan K,+91-XXXXX-11577,Mysuru,312.50', '880144,Lakshmi S,+91-XXXXX-12930,Hubballi,2088.00']
   let data = rows.join('\n')
-  while (data.length < EXFIL_QUERIES * 30) data += `\n${880145 + Math.floor(data.length / 60)},Customer ${int(10, 99)},+91-90000-${int(10000, 99999)},${pick(['Bengaluru', 'Mysuru', 'Mangaluru', 'Hubballi'])},${int(100, 4000)}.00`
+  while (data.length < EXFIL_QUERIES * 30) data += `\n${880145 + Math.floor(data.length / 60)},Customer ${int(10, 99)},+91-XXXXX-${int(10000, 99999)},${pick(['Bengaluru', 'Mysuru', 'Mangaluru', 'Hubballi'])},${int(100, 4000)}.00`
   const hex = (s: string) => [...s].map((c) => c.charCodeAt(0).toString(16).padStart(2, '0')).join('')
   for (let i = 0, t = at(23, 2, 14); i < EXFIL_QUERIES; i++, t += int(1, 3)) q(t, WEB01, `${hex(data.slice(i * 30, i * 30 + 30))}.t.${EXFIL}`)
   // a decoy: the same registered domain appears once from a laptop clicking a link in a phishing test
@@ -153,6 +153,18 @@ const PLAYBOOK = `SSH BRUTE-FORCE PLAYBOOK (short version)
 export const SOC_NIGHT_SHIFT: Project = {
   id: 'soc-night-shift',
   field: 'cyber',
+  category: 'defence',
+  reportName: 'Incident report',
+  date: 'Fri Dec 11 23:58:02 IST 2026',
+  where: {
+    who: 'SOC analysts (L1 and L2) in a company\'s own security team or at a managed security service provider (MSSP) watching many clients\' logs around the clock.',
+    when: 'Every shift: an alert fires in the SIEM, and the analyst decides whether it is noise or an intrusion, then scopes it and hands containment to the incident lead.',
+    why: [
+      'Brute-force alerts are among the most common in any SOC, and most are harmless scanners; the job is to spot the one that succeeded.',
+      'Fast triage shrinks the time between break-in and containment, which decides how much data is lost.',
+      'Personal data leaks trigger legal duties (India\'s Digital Personal Data Protection Act 2023, CERT-In\'s 6-hour reporting direction), so the timeline and data volume you build feed straight into those reports.',
+    ],
+  },
   role: 'SOC Analyst',
   title: 'Night shift: the shop server alert',
   company: 'Kestrel Foods',
