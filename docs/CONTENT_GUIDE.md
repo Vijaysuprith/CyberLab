@@ -7,7 +7,18 @@ There are two ways to add a challenge:
    lists what is still missing; **Run checks** runs the solution and starter against the tests in your browser.
    Send it for review; an admin runs the checks again on their own machine and publishes it. It goes live with no
    code push, credited to you (and to the member whose idea it was). The same writing rules below apply.
-   Only "write code" challenges can be made in the app so far.
+   Three kinds can be made in the app (migration 0010):
+   - **Write code**: starter, tests and solution in Python, checked as above.
+   - **Investigate**: evidence files (logs, configs, exports under `/home/learner`) and 1 to 8 questions. Learners
+     work in the same read-only lab terminal as Industry Projects. Each question has accepted answers and a command
+     that finds the answer; **Run checks** runs every command and requires an accepted answer in its output, and
+     rejects real-looking IP addresses and domains. Published challenges keep only SHA-256 hashes of the answers.
+   - **Lab** (Cybersecurity only): the same, plus a sandboxed lab network (stored nmap scans, web responses for
+     curl, DNS records for dig). Only the lab's own hosts exist; see "Industry Projects" below for the format.
+   **Start from a planned challenge** in the New challenge form to write one of the "coming soon" slugs from
+   `plan.ts`: field, side, track, level and kind are filled in, and the slug stays the same, so the placeholder
+   becomes your challenge when it is published. If a planned slug is later built in the repo instead, the built
+   version wins in the app.
 2. **In the repo** (batches): the files described below, checked by `npm run check` in CI.
 
 SkillDeck aims for 100 challenges in each field (Cybersecurity, Data Science & ML, DSA). The full list of planned

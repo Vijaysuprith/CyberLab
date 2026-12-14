@@ -609,6 +609,16 @@ table.lb tr.me-row td { background: color-mix(in srgb, var(--cobalt) 8%, transpa
 .ed-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; position: sticky; bottom: 0; background: var(--bg); padding: 10px 0; border-top: 1px solid var(--rule) }
 .ed-note { flex: 1 1 220px; width: auto }
 .ed-preview { border: 1px dashed var(--rule); border-radius: var(--radius); overflow: hidden }
+.shell-ed { display: grid; gap: 10px; min-width: 0 }
+.shell-ed h4 { margin: 10px 0 0; font-size: 16px }
+.shell-ed p { margin: 0 }
+.shell-ed textarea, .shell-file input { font: 14px/1.5 var(--mono); border: 1px solid var(--rule); border-radius: 8px; background: var(--bg); color: var(--ink); padding: 8px 10px; width: 100%; box-sizing: border-box; resize: vertical }
+.shell-ed :disabled { background: var(--panel) }
+.shell-file { display: grid; gap: 6px; border: 1px solid var(--rule); border-radius: var(--radius); padding: 10px }
+.shell-file-h { display: flex; gap: 8px; align-items: center }
+.shell-q { display: grid; gap: 10px; border: 1px solid var(--rule); border-radius: var(--radius); padding: 10px 12px; margin: 0; min-width: 0 }
+.shell-q legend { font-weight: 700; padding: 0 6px }
+.shell-ed > .btn { justify-self: start }
 .ed-preview .ch-head { padding-top: 16px }
 .bench.preview { grid-template-columns: 1fr; min-height: 0 }
 .bench.preview > .learn { border-right: 0 }

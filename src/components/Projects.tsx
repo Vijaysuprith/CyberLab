@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { Project, ProjectCategory, Ticket } from '../content/projects/types'
 import { CATALOG, loadProject } from '../content/projects/catalog'
-import { complete, run, type Ctx } from '../lib/shell'
+import LabTerminal from './LabTerminal'
+import { normAnswer as norm } from '../lib/answers'
 import { useSession } from '../lib/backend'
 import './projects.css'
 
@@ -16,7 +17,6 @@ function load(id: string): Saved {
 }
 function save(id: string, s: Saved) { try { localStorage.setItem(KEY(id), JSON.stringify(s)) } catch { /* storage may be blocked */ } }
 
-const norm = (s: string) => s.trim().toLowerCase().replace(/^["'`]+|["'`.]+$/g, '').replace(/\/+$/, '')
 const Premium = () => <span className="pj-premium" title="Part of the planned Pro plan. Free for everyone signed in while SkillDeck is in beta.">Premium · free in beta</span>
 
 export default function ProjectsRoute({ id }: { id?: string }) {
@@ -326,76 +326,7 @@ function Report({ p, saved, onReset }: { p: Project; saved: Saved; onReset: () =
   )
 }
 
-// ---------------------------------------------------------------- terminal
-
-type Line = { k: 'in' | 'out' | 'err' | 'sys'; t: string; cwd?: string }
-const MAX_LINES = 1500
-
 function Terminal({ p }: { p: Project }) {
-  const ctx = useRef<Ctx>({ files: p.files, state: { cwd: `/home/${p.user}`, history: [] }, user: p.user, host: p.host, lab: p.lab, date: p.date })
-  const [lines, setLines] = useState<Line[]>([
-    { k: 'sys', t: `${p.company} ${p.category === 'attack' ? 'test laptop' : 'workstation'} (training lab, read-only${p.lab ? '; lab tools reach only the lab hosts' : ''}). Type help for commands, cat README.txt to start.` },
-  ])
-  const [input, setInput] = useState('')
-  const [cwdNow, setCwdNow] = useState(`/home/${p.user}`)
-  const [hi, setHi] = useState<number | null>(null)
-  const box = useRef<HTMLDivElement>(null)
-  const inp = useRef<HTMLInputElement>(null)
-
-  useEffect(() => { box.current?.scrollTo({ top: box.current.scrollHeight }) }, [lines])
-  const prompt = (cwd: string) => `${p.user}@${p.host}:${cwd.replace(`/home/${p.user}`, '~')}$`
-
-  const exec = () => {
-    const cmd = input
-    const cwd = ctx.current.state.cwd
-    const res = run(cmd, ctx.current)
-    setInput('')
-    setHi(null)
-    setCwdNow(ctx.current.state.cwd)
-    if (res.clear) { setLines([]); return }
-    const out = res.out.replace(/\n$/, '').split('\n')
-    const cut = out.length > MAX_LINES
-    setLines((ls) => [
-      ...ls.slice(-4000),
-      { k: 'in', t: cmd, cwd },
-      ...(res.out ? (cut ? out.slice(0, MAX_LINES) : out).map((t): Line => ({ k: res.error ? 'err' : 'out', t })) : []),
-      ...(cut ? [{ k: 'sys' as const, t: `… ${out.length - MAX_LINES} more lines not shown. Narrow it down with grep, head or tail.` }] : []),
-    ])
-  }
-  const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
-    const h = ctx.current.state.history
-    if (e.key === 'Enter') { e.preventDefault(); exec() }
-    else if (e.key === 'Tab') { e.preventDefault(); setInput(complete(input, ctx.current)) }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); if (!h.length) return; const i = hi === null ? h.length - 1 : Math.max(0, hi - 1); setHi(i); setInput(h[i]) }
-    else if (e.key === 'ArrowDown') { e.preventDefault(); if (hi === null) return; const i = hi + 1; if (i >= h.length) { setHi(null); setInput('') } else { setHi(i); setInput(h[i]) } }
-    else if (e.key === 'l' && e.ctrlKey) { e.preventDefault(); setLines([]) }
-    else if (e.key === 'c' && e.ctrlKey && !window.getSelection()?.toString()) { e.preventDefault(); setLines((ls) => [...ls, { k: 'in', t: input + '^C', cwd: cwdNow }]); setInput('') }
-  }
-
-  return (
-    <div className="pj-term" onClick={() => { if (!window.getSelection()?.toString()) inp.current?.focus() }}>
-      <div className="pj-term-bar"><span /><span /><span /><b>{p.user}@{p.host}</b></div>
-      <div className="pj-term-out" ref={box} role="log" aria-live="polite" aria-label="Terminal output">
-        {lines.map((l, i) => l.k === 'in'
-          ? <div key={i} className="pj-l in"><span className="pj-ps">{prompt(l.cwd!)}</span> {l.t}</div>
-          : <div key={i} className={`pj-l ${l.k}`}>{l.t || ' '}</div>)}
-        <div className="pj-l in pj-live">
-          <label htmlFor="pj-cmd" className="pj-ps">{prompt(cwdNow)}</label>
-          <input id="pj-cmd" ref={inp} value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={onKey}
-            autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} aria-label="Command" />
-        </div>
-      </div>
-      <div className="pj-term-keys">
-        {['|', '"', '-', '/', 'Tab', '↑'].map((k) => (
-          <button key={k} type="button" onClick={(e) => {
-            e.stopPropagation()
-            if (k === 'Tab') setInput((v) => complete(v, ctx.current))
-            else if (k === '↑') { const h = ctx.current.state.history; if (h.length) { const i = hi === null ? h.length - 1 : Math.max(0, hi - 1); setHi(i); setInput(h[i]) } }
-            else setInput((v) => v + (k === '|' ? ' | ' : k))
-            inp.current?.focus()
-          }}>{k}</button>
-        ))}
-      </div>
-    </div>
-  )
+  return <LabTerminal files={p.files} user={p.user} host={p.host} lab={p.lab} date={p.date}
+    greeting={`${p.company} ${p.category === 'attack' ? 'test laptop' : 'workstation'} (training lab, read-only${p.lab ? '; lab tools reach only the lab hosts' : ''}). Type help for commands, cat README.txt to start.`} />
 }

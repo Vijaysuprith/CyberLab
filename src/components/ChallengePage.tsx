@@ -6,6 +6,7 @@ import { ChTags, Lock } from './ui'
 import CodeWorkspace, { FILES } from './CodeWorkspace'
 import LabWorkspace from './LabWorkspace'
 import Investigate from './Investigate'
+import ShellChallenge from './ShellChallenge'
 import { ReviewsTab } from './community/Reviews'
 import { SolutionsTab } from './community/Solutions'
 import { openChallengeChat } from './community/Chat'
@@ -141,10 +142,13 @@ export default function ChallengePage({ c, preview = false }: { c: Challenge; pr
               ))}
           </div>
         </section>
+        {preview && c.shell && <section className="work" aria-label="Try it"><p className="muted small">Try it as a learner: answers are checked here but nothing is recorded.</p><ShellChallenge c={c} onSolved={solvedTo} preview /></section>}
         {!preview && <section className="work" aria-label="Workspace">
-          {(c.kind === 'code' || c.kind === 'patch') && <CodeWorkspace c={c} onSolved={solvedTo} />}
-          {c.kind === 'lab' && <LabWorkspace c={c} onSolved={solvedTo} />}
-          {c.kind === 'investigate' && <Investigate c={c} onSolved={solvedTo} />}
+          {c.shell ? <ShellChallenge c={c} onSolved={solvedTo} /> : <>
+            {(c.kind === 'code' || c.kind === 'patch') && <CodeWorkspace c={c} onSolved={solvedTo} />}
+            {c.kind === 'lab' && <LabWorkspace c={c} onSolved={solvedTo} />}
+            {c.kind === 'investigate' && <Investigate c={c} onSolved={solvedTo} />}
+          </>}
         </section>}
       </div>
     </>

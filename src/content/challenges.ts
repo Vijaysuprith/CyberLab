@@ -36,6 +36,15 @@ export interface Challenge {
   visual?: string // id of an Algorithm Lab visualiser (#algo-<id>) that animates this idea
   terms?: string[] // glossary term ids worth reading first
   community?: { id: number; author: string; authorId: string; credit: string | null } // written in the in-app editor
+  shell?: ShellSpec // investigate and lab challenges written in the editor: evidence, lab network, questions
+}
+
+/** A terminal challenge: evidence files (and for labs a sandboxed lab network), with questions answered from them.
+ *  Learners' answers are compared with SHA-256 hashes, so published challenges do not carry the answers. */
+export interface ShellSpec {
+  files: Record<string, string>
+  lab?: import('./projects/types').Lab
+  questions: { q: string; hashes: string[]; placeholder?: string }[]
 }
 
 export const SIDES: Record<Side, string> = {

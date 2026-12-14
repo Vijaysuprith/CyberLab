@@ -9,7 +9,7 @@ const db = new PGlite()
 await db.exec(readFileSync(new URL('local_bootstrap.sql', root), 'utf8'))
 try {
   // each file is its own run, as in the Supabase SQL editor (0006 adds an enum value 0007 uses)
-  for (const m of ['0001_community.sql', '0002_profiles_solutions.sql', '0003_fields.sql', '0004_dsa_profiles.sql', '0005_content_plan.sql', '0006_owner_role.sql', '0007_owner_dashboard.sql', '0008_learner_counts.sql', '0009_challenge_editor.sql']) await db.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))
+  for (const m of ['0001_community.sql', '0002_profiles_solutions.sql', '0003_fields.sql', '0004_dsa_profiles.sql', '0005_content_plan.sql', '0006_owner_role.sql', '0007_owner_dashboard.sql', '0008_learner_counts.sql', '0009_challenge_editor.sql', '0010_editor_kinds.sql']) await db.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))
 }
 catch (e) { console.error('Migration failed:', e.message); process.exit(1) }
 
@@ -301,6 +301,60 @@ await call(ADMIN, 'unpublish_draft', `${pubId}, 'A hidden test is wrong'`)
 ok('unpublished challenges leave the list but keep earned points', !(await call(S1, 'published_challenges')).some((x) => x.slug === 'dns-tunnel-hunt')
   && (await db.query(`select 1 from public.progress where slug = 'dns-tunnel-hunt'`)).rows.length === 1)
 ok('unpublishing is audited', (await call(OWNER, 'list_audit')).some((a) => a.action === 'draft.unpublish'))
+
+// 0010: investigate and lab drafts, planned slugs, answers kept private
+const INV = {
+  ...VALID, kind: 'investigate', starter: undefined, tests: undefined, solution: undefined,
+  files: { '/home/learner/auth.log': 'Failed password for root from 203.0.113.7\nAccepted password for deploy from 203.0.113.7\n' },
+  questions: [{ q: 'Which account did the attacker log in as?', accept: ['deploy'], hashes: ['a1'], solve: 'grep Accepted /home/learner/auth.log', placeholder: 'account' }],
+}
+delete INV.starter; delete INV.tests; delete INV.solution
+await as(DEV, `insert into public.drafts (slug, title, content) values ('inv-auth-log', 'Read an auth log', $1)`, [INV])
+const inv = () => call(DEV, 'my_drafts').then((ds) => ds.find((d) => d.slug === 'inv-auth-log'))
+ok('a complete investigate draft needs no starter, tests or solution', (await inv()).problems.length === 0)
+const INVID = (await inv()).id
+await as(DEV, `update public.drafts set content = jsonb_set(content, '{questions}', '[]') where id = $1`, [INVID])
+ok('an investigation needs questions', (await inv()).problems.some((x) => x.startsWith('Questions')))
+await as(DEV, `update public.drafts set content = jsonb_set(content, '{files}', '{"../etc/passwd": "x"}') where id = $1`, [INVID])
+ok('evidence paths must be clean absolute paths', (await inv()).problems.some((x) => x.startsWith('Evidence: file paths')))
+await as(DEV, `update public.drafts set content = $2 where id = $1`, [INVID, { ...INV, kind: 'lab' }])
+ok('a lab needs a lab network', (await inv()).problems.some((x) => x.startsWith('Lab network')))
+await as(DEV, `update public.drafts set content = $2 where id = $1`, [INVID, { ...INV, kind: 'lab', domain: 'data', side: 'analysis', track: 'Statistics', lab: { http: { 'http://10.0.0.5/': { status: 200, body: 'hi' } } } }])
+ok('labs are for Cybersecurity only', (await inv()).problems.includes('Kind: labs are for Cybersecurity only'))
+await as(DEV, `update public.drafts set content = $2 where id = $1`, [INVID, INV])
+await call(DEV, 'record_draft_check', `${INVID}, true`)
+ok('a passing check counts for the evidence it was run on', (await inv()).check_current === true)
+await as(DEV, `update public.drafts set content = jsonb_set(content, '{files,/home/learner/auth.log}', '"changed"') where id = $1`, [INVID])
+ok('changing the evidence after a check needs a new check', (await inv()).check_current === false)
+await as(DEV, `update public.drafts set content = $2 where id = $1`, [INVID, INV])
+await call(DEV, 'record_draft_check', `${INVID}, true`)
+await call(DEV, 'submit_draft', INVID)
+await call(ADMIN, 'record_draft_check', `${INVID}, true`)
+await call(ADMIN, 'review_draft', `${INVID}, true, 'Good evidence'`)
+const pubInv = (await call(S1, 'published_challenges')).find((x) => x.slug === 'inv-auth-log')
+ok('published investigations keep the questions but not the answers or solve commands', pubInv && pubInv.content.questions.length === 1
+  && pubInv.content.questions[0].q.includes('account') && !('accept' in pubInv.content.questions[0]) && !('solve' in pubInv.content.questions[0]) && pubInv.content.questions[0].hashes.length === 1)
+ok('code drafts checked under 0009 stay checked (same hash)', (await call(DEV, 'my_drafts')).find((d) => d.id === D2)?.check_current !== false)
+
+const PLANNED = 'cyber-totp'
+ok('migration 0010 marks unbuilt planned challenges', (await db.query(`select planned from public.challenge_catalog where slug = $1`, [PLANNED])).rows[0]?.planned === true)
+ok('built challenges are not marked planned', (await db.query(`select planned from public.challenge_catalog where slug = 'brute-force-detector'`)).rows[0]?.planned === false)
+await as(DEV, `insert into public.drafts (slug, title, content) values ($1, 'Build a TOTP checker', $2)`, [PLANNED, VALID])
+const pd = (await call(DEV, 'my_drafts')).find((d) => d.slug === PLANNED)
+ok('a planned slug can be built in the editor', !pd.problems.some((x) => x.startsWith('Slug')))
+await call(DEV, 'record_draft_check', `${pd.id}, true`)
+await call(DEV, 'submit_draft', pd.id)
+await call(ADMIN, 'record_draft_check', `${pd.id}, true`)
+await call(ADMIN, 'review_draft', `${pd.id}, true`)
+const claimed = (await db.query(`select planned, draft_id, points from public.challenge_catalog where slug = $1`, [PLANNED])).rows[0]
+ok('publishing a planned challenge claims its catalog row', claimed.planned === false && Number(claimed.draft_id) === Number(pd.id) && claimed.points === 200)
+await as(DEV, `insert into public.drafts (slug, title, content) values ('cyber-hmac-webhook', 'Verify a webhook', $1)`, [VALID])
+ok('a second planned slug is still free', !(await call(DEV, 'my_drafts')).find((d) => d.slug === 'cyber-hmac-webhook').problems.some((x) => x.startsWith('Slug')))
+ok('a claimed planned slug is taken for everyone else', await (async () => {
+  await db.query(`insert into public.drafts (slug, title, author_id, content) values ('cyber-totp-copy', 'Copy of TOTP', $1, $2)`, [DEV, VALID])
+  const r = await db.query(`select public.draft_problems('cyber-totp', (select id from public.drafts where slug = 'cyber-totp-copy'), $1::jsonb) as p`, [VALID])
+  return r.rows[0].p.some((x) => x.startsWith('Slug: already used'))
+})())
 const fresh = new PGlite()
 await fresh.exec(readFileSync(new URL('local_bootstrap.sql', root), 'utf8'))
 for (const m of ['0001_community.sql', '0002_profiles_solutions.sql', '0003_fields.sql', '0004_dsa_profiles.sql', '0005_content_plan.sql']) await fresh.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))

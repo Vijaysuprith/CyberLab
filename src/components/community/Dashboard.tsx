@@ -1,8 +1,6 @@
 import { useState } from 'react'
 import { CHALLENGES, DOMAINS, bySlug, domainOf } from '../../content/challenges'
 import { loadCommunity } from '../../lib/community'
-import { PLAN } from '../../content/plan'
-const PLANNED = new Set(PLAN.map((r) => r[0]))
 import { ChallengeEditor, newDraftContent, type Draft } from './ChallengeEditor'
 import { JOB_ROLES } from '../../content/roles'
 import { useField } from '../../lib/field'
@@ -318,24 +316,42 @@ function NewDraft({ onDone }: { onDone: (id: number) => void }) {
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [slug, setSlug] = useState('')
+  const [planned, setPlanned] = useState('')
   const f = useField()
   const a = useAction()
   const auto = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50)
   const s = slug || auto
-  // built challenges and planned ones (already in the database catalog) keep their ids
-  const taken = !!bySlug(s)?.live || PLANNED.has(s)
+  // built and published challenges keep their ids; a planned ("coming soon") one is free to build (migration 0010)
+  const taken = !!bySlug(s)?.live
   const okSlug = /^[a-z0-9-]{3,60}$/.test(s) && !taken
+  const domain = f === 'cloud' ? 'cyber' : f
+  const plan = CHALLENGES.filter((c) => !c.live && c.domain === domain)
+  const from = planned ? bySlug(planned) : undefined
+  const pickPlan = (id: string) => {
+    setPlanned(id)
+    const c = id ? bySlug(id) : undefined
+    if (c) { setTitle(c.title); setSlug(c.slug) } else { setTitle(''); setSlug('') }
+  }
   if (!open) return <p><button className="btn small primary" onClick={() => setOpen(true)}>New challenge</button></p>
   return (
     <form className="row-card col" onSubmit={(e) => { e.preventDefault(); a.run(async () => {
       const b = await api()
-      await b.insert('drafts', { slug: s, title: title.trim(), content: newDraftContent(f === 'cloud' ? 'cyber' : f, title.trim()) })
+      const fromPlan = from && from.slug === s
+        ? { side: from.side, track: from.track, level: from.level, kind: from.kind === 'investigate' || (from.kind === 'lab' && domain === 'cyber') ? from.kind : 'code' as const }
+        : undefined
+      await b.insert('drafts', { slug: s, title: title.trim(), content: newDraftContent(domain, title.trim(), fromPlan) })
       const d = (await b.rpc<Draft[]>('my_drafts')).find((x) => x.slug === s)
       if (d) onDone(d.id)
     }) }}>
+      {plan.length > 0 && <label>Start from a planned challenge <span className="muted small">optional; {plan.length} in {domainOf(domain).short} are waiting to be written</span>
+        <select value={planned} onChange={(e) => pickPlan(e.target.value)}>
+          <option value="">A new idea of my own</option>
+          {plan.map((c) => <option key={c.slug} value={c.slug}>{c.title} ({c.level}, {c.track})</option>)}
+        </select></label>}
+      {from && <p className="muted small">Field, side, track, level and kind come from the plan. The id stays <code>{from.slug}</code> so the "coming soon" card becomes your challenge when it is published.</p>}
       <label>Title<input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="Find the phishing email in an inbox export" /></label>
       <label>Short id for the address <span className="muted small">#c-{s || 'your-id'}; lowercase letters, digits and dashes</span>
-        <input value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} maxLength={60} placeholder={auto || 'phishing-inbox'} /></label>
+        <input value={slug} disabled={!!from} onChange={(e) => setSlug(e.target.value.toLowerCase())} maxLength={60} placeholder={auto || 'phishing-inbox'} /></label>
       {taken && <span className="form-err small">That id is already used by another challenge.</span>}
       <div className="tags">
         <button className="btn small primary" disabled={a.busy || title.trim().length < 5 || !okSlug}>Create and open the editor</button>

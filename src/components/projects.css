@@ -130,3 +130,13 @@ a.pj-card:hover { border-color: var(--cobalt); border-top-color: var(--attack); 
 .pj-where li, .pj-scope li { margin: 3px 0 }
 .pj-scope { border-left: 3px solid var(--attack); padding: 4px 0 4px 12px; margin: 10px 0 }
 .pj-h2 { font-family: var(--display); font-size: 21px; margin: 18px 0 4px }
+
+/* terminal challenges written in the editor (ShellChallenge) */
+.shell-ch { display: grid; gap: 14px }
+.shell-term .pj-term { min-height: 360px; max-height: 520px }
+.shell-qs ol { padding-left: 20px; margin: 6px 0 12px }
+.shell-qs li { margin: 0 0 12px }
+.shell-qs label { display: block; margin-bottom: 6px }
+.shell-a { display: flex; gap: 8px; align-items: center }
+.shell-a input { flex: 1; min-width: 0; font: 15px var(--mono, monospace); padding: 8px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--bg); color: var(--ink) }
+.shell-a .mark { width: 24px }

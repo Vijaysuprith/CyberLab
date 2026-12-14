@@ -3,11 +3,12 @@
 // list, challenge pages, dashboards and leaderboards treat them like built-in ones.
 import { useSyncExternalStore } from 'react'
 import { CHALLENGES, type Challenge, type Domain, type Level, type Side } from '../content/challenges'
+import type { Lab } from '../content/projects/types'
 import { api } from './backend'
 
 /** What a draft holds in its `content` column. */
 export interface DraftContent {
-  domain?: Domain; side?: Side; track?: string; level?: Level; minutes?: number; kind?: 'code'
+  domain?: Domain; side?: Side; track?: string; level?: Level; minutes?: number; kind?: DraftKind
   summary?: string
   lesson?: string[]
   hood?: { text: string[] }
@@ -17,9 +18,17 @@ export interface DraftContent {
   industry?: { incidents: { name: string; year: string; text: string; url?: string }[]; tools: string[]; refs: { label: string; url: string }[] }
   editorial?: string[]
   starter?: string; tests?: string; solution?: string
+  // investigate and lab (migration 0010): evidence files under /home/learner, a lab network for labs, and questions.
+  // `accept` and `solve` stay in the draft; published challenges carry only the SHA-256 `hashes` of normalised answers.
+  files?: Record<string, string>
+  lab?: Lab
+  questions?: DraftQuestion[]
   // set by "adopt into draft" from an idea
   scenario?: string; example?: string; credit?: string
 }
+
+export type DraftKind = 'code' | 'investigate' | 'lab'
+export interface DraftQuestion { q: string; accept?: string[]; hashes: string[]; solve?: string; placeholder?: string }
 
 type Row = { id: number; slug: string; title: string; author: string; author_id: string; credit: string | null; content: DraftContent }
 
@@ -30,11 +39,14 @@ export const communityCode = (slug: string) => code.get(slug)
 export function toChallenge(slug: string, title: string, c: DraftContent, meta?: Challenge['community']): Challenge {
   const level = c.level ?? 'Easy'
   return {
-    slug, title, domain: c.domain ?? 'cyber', side: c.side ?? 'defence', kind: 'code', track: c.track ?? '', level,
+    slug, title, domain: c.domain ?? 'cyber', side: c.side ?? 'defence', kind: c.kind ?? 'code', track: c.track ?? '', level,
     points: level === 'Easy' ? 100 : level === 'Medium' ? 200 : 300, minutes: Number(c.minutes) || 0, live: true,
     summary: c.summary ?? '', lesson: c.lesson, hood: c.hood, task: c.task, hints: c.hints, flip: c.flip,
     industry: c.industry && { incidents: c.industry.incidents ?? [], tools: c.industry.tools ?? [], refs: c.industry.refs ?? [] },
     editorial: c.editorial, community: meta,
+    shell: c.kind === 'investigate' || c.kind === 'lab'
+      ? { files: c.files ?? {}, lab: c.kind === 'lab' ? c.lab : undefined, questions: (c.questions ?? []).map((x) => ({ q: x.q, hashes: x.hashes ?? [], placeholder: x.placeholder })) }
+      : undefined,
   }
 }
 

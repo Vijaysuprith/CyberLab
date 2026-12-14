@@ -1,6 +1,8 @@
-// In-app challenge editor (Dashboard > Drafts). Developers write every part of a code challenge here; the
-// database lists what is still missing (draft_problems), and "Run checks" runs the same test as `npm run check`
-// in this browser: the solution must pass every test and the starter must fail at least one.
+// In-app challenge editor (Dashboard > Drafts). Developers write every part of a challenge here: code challenges
+// (Python, checked by tests), investigations (evidence files and questions in the lab terminal) and labs (the same
+// plus a sandboxed lab network). The database lists what is still missing (draft_problems), and "Run checks" runs
+// in this browser: for code, the solution must pass every test and the starter must fail one; for investigations
+// and labs, every question's command must print an accepted answer and the evidence must use invented addresses.
 // Admins open drafts in review mode, run the checks themselves, and publish. See migration 0009.
 import { useMemo, useState } from 'react'
 import CodeMirror from '@uiw/react-codemirror'
@@ -9,7 +11,10 @@ import { EditorView } from '@codemirror/view'
 import { DOMAINS, SIDES, TRACKS, type Domain, type Level, type Side } from '../../content/challenges'
 import { runPython, runtime, type Phase } from '../../lib/python'
 import { api } from '../../lib/backend'
-import { loadCommunity, toChallenge, type DraftContent } from '../../lib/community'
+import { loadCommunity, toChallenge, type DraftContent, type DraftKind } from '../../lib/community'
+import { run } from '../../lib/shell'
+import { answerHash } from '../../lib/answers'
+import type { Lab } from '../../content/projects/types'
 import { hl, theme } from '../CodeWorkspace'
 import ChallengePage from '../ChallengePage'
 import { ago, ErrorLine, useAction } from './shared'
@@ -21,7 +26,12 @@ export interface Draft {
   checked: { ok: boolean; at: string; by_role: string; detail?: CheckDetail } | null
   problems: string[]; check_current: boolean
 }
-interface CheckDetail { tests: number; hidden: number; solution_passed: number; starter_failed: boolean; failing: string[]; error?: string }
+interface CheckDetail {
+  tests: number; hidden: number; solution_passed: number; starter_failed: boolean; failing: string[]; error?: string
+  // investigate and lab drafts: how many questions' commands printed an accepted answer, and any safety problems
+  questions?: number; answered?: number; safety?: string[]
+}
+type QF = { q: string; accept: string; solve: string; placeholder: string }
 
 type F = {
   title: string; domain: Domain; side: Side; track: string; level: Level; minutes: string; summary: string
@@ -29,7 +39,9 @@ type F = {
   hint1: string; hint2: string; hint3: string; flipTitle: string; flipPoints: string
   tools: string; refs: string; incidents: string; editorial: string
   starter: string; tests: string; solution: string
+  kind: DraftKind; files: { path: string; text: string }[]; lab: string; questions: QF[]
 }
+const shellKind = (k: DraftKind) => k === 'investigate' || k === 'lab'
 
 const paras = (s: string) => s.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean)
 const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean)
@@ -56,6 +68,16 @@ def _big():
     assert solve(list(range(100000))) == 4999950000, "Should handle 100 000 numbers quickly"
 __t("Large input", _big, True)
 `
+const README = `Evidence for this challenge (read-only).
+Describe here what each file is and where it came from.
+Everything here is invented for practice: addresses come from 192.0.2.0/24, 198.51.100.0/24 or 203.0.113.0/24,
+and domain names end in .example.
+`
+const LAB_SAMPLE: Lab = {
+  scan: { '10.10.0.5': 'Nmap scan report for 10.10.0.5\nHost is up (0.010s latency).\nPORT   STATE SERVICE VERSION\n80/tcp open  http    nginx 1.26.2' },
+  http: { 'http://10.10.0.5/': { status: 200, headers: { 'Content-Type': 'text/html' }, body: '<h1>Lab target</h1>' } },
+  dns: {},
+}
 const SOLUTION = `def solve(numbers):
     """Return the sum of the numbers in the list."""
     return sum(numbers)
@@ -77,14 +99,27 @@ function fromContent(title: string, c: DraftContent): F {
     incidents: (c.industry?.incidents ?? []).map((x) => [x.name, x.year, x.text, x.url].filter(Boolean).join(' | ')).join('\n'),
     editorial: (c.editorial ?? []).join('\n\n'),
     starter: c.starter ?? STARTER, tests: c.tests ?? TESTS, solution: c.solution ?? SOLUTION,
+    kind: c.kind ?? 'code',
+    files: Object.entries(c.files ?? { '/home/learner/README.txt': README }).map(([path, text]) => ({ path, text })),
+    lab: JSON.stringify(c.lab ?? LAB_SAMPLE, null, 2),
+    questions: (c.questions ?? [{ q: '', hashes: [] }]).map((x) => ({ q: x.q, accept: (x.accept ?? []).join('\n'), solve: x.solve ?? '', placeholder: x.placeholder ?? '' })),
   }
+}
+
+/** the lab network typed as JSON, or an error message */
+function parseLab(text: string): { lab?: Lab; error?: string } {
+  try {
+    const v = JSON.parse(text) as Lab
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return { error: 'The lab network must be a JSON object with scan, http and dns' }
+    return { lab: v }
+  } catch (e) { return { error: `The lab network is not valid JSON: ${(e as Error).message}` } }
 }
 
 function toContent(f: F, base: DraftContent): DraftContent {
   const split = (l: string) => { const p = l.split('|').map((x) => x.trim()); return p }
   return {
     ...base,
-    domain: f.domain, side: f.side, track: f.track, level: f.level, minutes: Number(f.minutes) || 0, kind: 'code',
+    domain: f.domain, side: f.side, track: f.track, level: f.level, minutes: Number(f.minutes) || 0,
     summary: f.summary.trim(),
     lesson: paras(f.lesson), hood: { text: paras(f.hood) },
     task: { statement: paras(f.statement), example: f.example.replace(/\s+$/, ''), rules: lines(f.rules) },
@@ -97,17 +132,60 @@ function toContent(f: F, base: DraftContent): DraftContent {
     },
     editorial: paras(f.editorial),
     starter: f.starter, tests: f.tests, solution: f.solution,
+    kind: f.kind,
+    ...(shellKind(f.kind) ? {
+      files: Object.fromEntries(f.files.filter((x) => x.path.trim()).map((x) => [x.path.trim(), x.text])),
+      lab: f.kind === 'lab' ? parseLab(f.lab).lab ?? base.lab : undefined,
+      questions: f.questions.map((x) => {
+        const accept = lines(x.accept)
+        return { q: x.q.trim(), accept, hashes: accept.map(answerHash), solve: x.solve.trim(), ...(x.placeholder.trim() ? { placeholder: x.placeholder.trim() } : {}) }
+      }),
+    } : {}),
   }
 }
 
 /** what a new draft starts with: sensible basics and the code templates, so only the writing is left */
-export function newDraftContent(domain: Domain, title: string): DraftContent {
-  const c = toContent(fromContent(title, { domain }), {})
-  return { ...c, track: '', summary: '' }
+export function newDraftContent(domain: Domain, title: string, from?: { side: Side; track: string; level: Level; kind: DraftKind }): DraftContent {
+  const c = toContent(fromContent(title, { domain, ...(from ?? {}) }), {})
+  return { ...c, track: from?.track ?? '', summary: '' }
+}
+
+// the same safety rules as scripts/check_projects.ts: invented addresses and names only
+function safetyProblems(c: DraftContent): string[] {
+  const out: string[] = []
+  const all = Object.values(c.files ?? {}).join('\n') + '\n' + JSON.stringify(c.kind === 'lab' ? c.lab ?? {} : {})
+  const ips = [...all.matchAll(/\b(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\b/g)].map((m) => m[0])
+  const bad = [...new Set(ips.filter((ip) => !/^(0\.0\.0\.0$|10\.|127\.|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.)/.test(ip)))]
+  if (bad.length) out.push(`Use private or documentation IP addresses only (192.0.2.x, 198.51.100.x, 203.0.113.x, 10.x): found ${bad.slice(0, 3).join(', ')}`)
+  const hosts = [...new Set([...all.matchAll(/\b([a-z0-9-]+\.)+([a-z]{2,})\b/g)].map((m) => m[0]).filter((h) => /\.(com|in|net|org|io|co)$/.test(h)))]
+  if (hosts.length) out.push(`Use invented domain names ending in .example: found ${hosts.slice(0, 3).join(', ')}`)
+  if (c.kind === 'lab') for (const k of Object.keys(c.lab?.http ?? {})) {
+    let host = ''
+    try { host = new URL(k.replace(/^[A-Z]+ /, '').replace(/\*$/, '')).hostname } catch { /* below */ }
+    if (!(/^(10\.|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.)/.test(host) || host.endsWith('.example') || host.endsWith('.internal'))) out.push(`Lab web address ${k.slice(0, 60)} must be a lab host (private, documentation range or .example)`)
+  }
+  return out
+}
+
+/** For investigate and lab drafts: every question's command, run in the lab terminal, must print an accepted answer. */
+function runShellChecks(c: DraftContent): { ok: boolean; detail: CheckDetail } {
+  const qs = c.questions ?? []
+  const failing: string[] = []
+  let answered = 0
+  qs.forEach((q, i) => {
+    const res = run(q.solve ?? '', { files: c.files ?? {}, state: { cwd: '/home/learner', history: [] }, user: 'learner', host: 'check', lab: c.kind === 'lab' ? c.lab : undefined })
+    const hit = !res.error && (q.accept ?? []).some((a) => a.trim() && res.out.toLowerCase().includes(a.trim().toLowerCase()))
+    if (hit) answered++
+    else failing.push(`Question ${i + 1}: ${res.error ? 'the command failed: ' + res.out.trim().slice(0, 120) : 'the command\'s output does not contain any accepted answer'}`)
+  })
+  const safety = safetyProblems(c)
+  const detail: CheckDetail = { tests: 0, hidden: 0, solution_passed: 0, starter_failed: true, failing: failing.slice(0, 8), questions: qs.length, answered, safety }
+  return { ok: qs.length > 0 && answered === qs.length && safety.length === 0, detail }
 }
 
 /** The same rule as scripts/check_challenges.py, run in this browser. */
 async function runChecks(c: DraftContent, onPhase: (p: string) => void): Promise<{ ok: boolean; detail: CheckDetail }> {
+  if (c.kind === 'investigate' || c.kind === 'lab') return runShellChecks(c)
   onPhase('Running the solution against every test…')
   const sol = await runPython(c.solution ?? '', c.tests ?? '', true, (p: Phase) => p === 'packages' && onPhase('Loading the libraries the code imports…'))
   if (runtime.status() === 'failed' || (sol.error && /importScripts|NetworkError|Failed to fetch|took too long to load/i.test(sol.error))) {
@@ -128,6 +206,11 @@ async function runChecks(c: DraftContent, onPhase: (p: string) => void): Promise
 
 function checkProblems(d: CheckDetail): string[] {
   const out: string[] = []
+  if (d.questions !== undefined) {
+    if (d.questions === 0) out.push('Add at least one question')
+    else if ((d.answered ?? 0) < d.questions) out.push(`${d.answered ?? 0} of ${d.questions} questions are answered by their command`)
+    return [...out, ...(d.safety ?? [])]
+  }
   if (d.error) out.push('The solution crashed before the tests could run')
   else {
     if (d.tests < 3) out.push(`Only ${d.tests} test${d.tests === 1 ? '' : 's'}: write at least 3`)
@@ -140,6 +223,7 @@ function checkProblems(d: CheckDetail): string[] {
 
 type Tab = 'basics' | 'lesson' | 'task' | 'hints' | 'industry' | 'editorial' | 'code' | 'preview'
 const TABS: [Tab, string][] = [['basics', 'Basics'], ['lesson', 'Lesson'], ['task', 'Task'], ['hints', 'Hints & pitfalls'], ['industry', 'In industry'], ['editorial', 'Editorial'], ['code', 'Code'], ['preview', 'Preview']]
+const KIND_LABEL: Record<DraftKind, string> = { code: 'Write code (Python, checked by tests)', investigate: 'Investigate (evidence files and questions in a terminal)', lab: 'Lab (evidence plus a sandboxed lab network: nmap, curl, dig)' }
 
 export function ChallengeEditor({ d, mode, onClose, onChanged }: { d: Draft; mode: 'edit' | 'view' | 'review'; onClose: () => void; onChanged: () => Promise<void> | void }) {
   const [f, setF] = useState<F>(() => fromContent(d.title, d.content))
@@ -174,7 +258,8 @@ export function ChallengeEditor({ d, mode, onClose, onChanged }: { d: Draft; mod
   const checkedNow = !dirty && d.check_current && d.checked?.ok
   const sides = DOMAINS.find((x) => x.id === f.domain)!.sides
   const tracks = TRACKS.filter((t) => t.domain === f.domain)
-  const field = (k: keyof F, label: string, hint: string, rows = 0, ph = '') => (
+  type TextKey = { [K in keyof F]: F[K] extends string ? K : never }[keyof F]
+  const field = (k: TextKey, label: string, hint: string, rows = 0, ph = '') => (
     <label className="ed-field">
       <span>{label} {hint && <span className="muted small">{hint}</span>}</span>
       {rows ? <textarea rows={rows} value={f[k]} disabled={ro} placeholder={ph} onChange={(e) => set({ [k]: e.target.value } as Partial<F>)} />
@@ -196,7 +281,7 @@ export function ChallengeEditor({ d, mode, onClose, onChanged }: { d: Draft; mod
       </div>
       {d.review_note && <div className="note"><b>Reviewer:</b> {d.review_note}</div>}
       <div className="dtabs" role="tablist">
-        {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}
+        {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{k === 'code' && shellKind(f.kind) ? 'Evidence & questions' : l}</button>)}
       </div>
 
       <div className="ed-body">
@@ -223,6 +308,11 @@ export function ChallengeEditor({ d, mode, onClose, onChanged }: { d: Draft; mod
             <label className="ed-field"><span>Minutes <span className="muted small">a fair estimate</span></span>
               <input type="number" min={5} max={120} value={f.minutes} disabled={ro} onChange={(e) => set({ minutes: e.target.value })} /></label>
           </div>
+          <label className="ed-field"><span>Kind <span className="muted small">how learners work on it</span></span>
+            <select value={f.kind} disabled={ro} onChange={(e) => set({ kind: e.target.value as DraftKind })}>
+              {(['code', 'investigate', 'lab'] as DraftKind[]).filter((k) => k !== 'lab' || f.domain === 'cyber').map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
+            </select></label>
+          {f.kind === 'lab' && f.domain !== 'cyber' && <p className="form-err small">Labs are for Cybersecurity only. Pick another kind.</p>}
           {field('summary', 'Summary', 'one sentence for the problem list', 2)}
           {d.content.scenario && <div className="from-idea"><b>From the idea{d.credit ? ` by ${d.credit}` : ''}</b><p>{d.content.scenario}</p>{d.content.example && <pre>{d.content.example}</pre>}</div>}
         </>}
@@ -231,8 +321,8 @@ export function ChallengeEditor({ d, mode, onClose, onChanged }: { d: Draft; mod
           {field('hood', 'Under the hood', 'what really happens: the bytes, the data structure, the maths', 7)}
         </>}
         {tab === 'task' && <>
-          {field('statement', 'Task', 'the function to write, its arguments and what it returns', 6)}
-          {field('example', 'Example', 'input -> output, shown in monospace', 5)}
+          {field('statement', 'Task', shellKind(f.kind) ? 'the situation and what the learner must find in the evidence' : 'the function to write, its arguments and what it returns', 6)}
+          {field('example', 'Example', shellKind(f.kind) ? 'optional: a sample command or log line, shown in monospace' : 'input -> output, shown in monospace', 5)}
           {field('rules', 'Rules', 'one per line', 5)}
         </>}
         {tab === 'hints' && <>
@@ -249,7 +339,8 @@ export function ChallengeEditor({ d, mode, onClose, onChanged }: { d: Draft; mod
           {field('refs', 'Read more', 'one link per line: Label | https://address', 4)}
         </>}
         {tab === 'editorial' && field('editorial', 'Editorial', 'the clean approach and its time and space cost; unlocked after solving', 9)}
-        {tab === 'code' && <>
+        {tab === 'code' && shellKind(f.kind) && <ShellEditor f={f} ro={ro} set={set} />}
+        {tab === 'code' && !shellKind(f.kind) && <>
           <div className="seg" role="group" aria-label="Code file">
             {(['starter', 'tests', 'solution'] as const).map((k) => <button key={k} aria-pressed={file === k} onClick={() => setFile(k)}>{k}.py</button>)}
           </div>
@@ -273,9 +364,14 @@ export function ChallengeEditor({ d, mode, onClose, onChanged }: { d: Draft; mod
           {problems.length > 0 && <ul>{problems.slice(0, 6).map((p) => <li key={p}>{p}</li>)}{problems.length > 6 && <li className="muted">and {problems.length - 6} more</li>}</ul>}
         </div>
         <div>
-          <b className={checkedNow ? 'ok-line' : ''}>{checkedNow ? 'Checks passed for this code' : d.checked && !d.check_current ? 'The code changed since the last check' : last && !last.ok ? 'Checks failed' : 'Checks not run yet'}</b>
+          <b className={checkedNow ? 'ok-line' : ''}>{checkedNow ? `Checks passed for this ${shellKind(f.kind) ? 'evidence' : 'code'}` : d.checked && !d.check_current ? `The ${shellKind(f.kind) ? 'evidence or questions' : 'code'} changed since the last check` : last && !last.ok ? 'Checks failed' : 'Checks not run yet'}</b>
           {d.checked?.at && d.check_current && <span className="muted small"> {ago(d.checked.at)}{d.checked.by_role !== 'developer' ? ` by ${d.checked.by_role.replace('_', ' ')}` : ''}</span>}
-          {last && <ul>
+          {last && last.detail.questions !== undefined && <ul>
+            <li>{last.detail.answered} of {last.detail.questions} questions answered by their command in the lab terminal</li>
+            {checkProblems(last.detail).map((p) => <li key={p} className="form-err">{p}</li>)}
+            {last.detail.failing.map((x) => <li key={x} className="small mono">{x}</li>)}
+          </ul>}
+          {last && last.detail.questions === undefined && <ul>
             <li>{last.detail.tests} tests, {last.detail.hidden} hidden; solution passes {last.detail.solution_passed}</li>
             <li>Starter fails at least one test: {last.detail.starter_failed ? 'yes' : 'no'}</li>
             {checkProblems(last.detail).map((p) => <li key={p} className="form-err">{p}</li>)}
@@ -314,3 +410,62 @@ export function ChallengeEditor({ d, mode, onClose, onChanged }: { d: Draft; mod
   )
 }
 
+
+/** Evidence files, the lab network (labs only) and the questions, for investigate and lab drafts. */
+function ShellEditor({ f, ro, set }: { f: F; ro: boolean; set: (p: Partial<F>) => void }) {
+  const files = (next: F['files']) => set({ files: next })
+  const qs = (next: QF[]) => set({ questions: next })
+  const labErr = f.kind === 'lab' ? parseLab(f.lab).error : undefined
+  const size = f.files.reduce((n, x) => n + x.text.length, 0) + (f.kind === 'lab' ? f.lab.length : 0)
+  return (
+    <div className="shell-ed">
+      <p className="muted small">Learners work in the same read-only terminal as Industry Projects (type <code>help</code> there to see the commands). Their home folder is
+        <code> /home/learner</code>. Invent everything: IP addresses from 192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24 or 10.x, names ending in .example. No working exploit code or real malware.
+        Total size {Math.round(size / 1000)} KB of 150 KB.</p>
+      <h4>Evidence files</h4>
+      {f.files.map((x, i) => (
+        <div key={i} className="shell-file">
+          <div className="shell-file-h">
+            <input aria-label={`File ${i + 1} path`} value={x.path} disabled={ro} placeholder="/home/learner/evidence/auth.log"
+              onChange={(e) => files(f.files.map((y, j) => (j === i ? { ...y, path: e.target.value } : y)))} />
+            {!ro && f.files.length > 1 && <button type="button" className="btn small" onClick={() => files(f.files.filter((_, j) => j !== i))}>Remove</button>}
+          </div>
+          <textarea aria-label={`File ${i + 1} contents`} rows={8} value={x.text} disabled={ro} spellCheck={false}
+            onChange={(e) => files(f.files.map((y, j) => (j === i ? { ...y, text: e.target.value } : y)))} />
+        </div>
+      ))}
+      {!ro && f.files.length < 20 && <button type="button" className="btn small" onClick={() => files([...f.files, { path: `/home/learner/evidence/file${f.files.length}.log`, text: '' }])}>Add a file</button>}
+
+      {f.kind === 'lab' && <>
+        <h4>Lab network</h4>
+        <p className="muted small">JSON with <code>scan</code> (target as typed, such as "10.10.0.5", to the nmap output), <code>http</code> ("http://host/path" or "POST http://host/path" to
+          {' {status, headers, body}'}, or a list of those with an <code>if</code> text the request must contain; a key ending in * matches any address that starts with it) and
+          <code> dns</code> ("name" or "name TXT" to the records, one per line). Only these hosts exist in the lab.</p>
+        <textarea className="mono" aria-label="Lab network (JSON)" rows={14} value={f.lab} disabled={ro} spellCheck={false} onChange={(e) => set({ lab: e.target.value })} />
+        {labErr && <p className="form-err small">{labErr}</p>}
+      </>}
+
+      <h4>Questions</h4>
+      <p className="muted small">Each answer must be found in the evidence. The check runs your command in the lab terminal and looks for an accepted answer in what it prints.
+        Learners' answers are compared after trimming and lower-casing, and the published challenge keeps only a hash of each accepted answer.</p>
+      {f.questions.map((q, i) => (
+        <fieldset key={i} className="shell-q">
+          <legend>Question {i + 1}</legend>
+          <label className="ed-field"><span>Question</span>
+            <textarea rows={2} value={q.q} disabled={ro} onChange={(e) => qs(f.questions.map((y, j) => (j === i ? { ...y, q: e.target.value } : y)))} /></label>
+          <div className="ed-grid">
+            <label className="ed-field"><span>Accepted answers <span className="muted small">one per line</span></span>
+              <textarea rows={3} value={q.accept} disabled={ro} spellCheck={false} onChange={(e) => qs(f.questions.map((y, j) => (j === i ? { ...y, accept: e.target.value } : y)))} /></label>
+            <label className="ed-field"><span>Command that finds it <span className="muted small">one pipeline</span></span>
+              <textarea className="mono" rows={3} value={q.solve} disabled={ro} spellCheck={false} placeholder='grep "Accepted" /home/learner/auth.log | head -1'
+                onChange={(e) => qs(f.questions.map((y, j) => (j === i ? { ...y, solve: e.target.value } : y)))} /></label>
+          </div>
+          <label className="ed-field"><span>Answer box hint <span className="muted small">optional, such as "IP address"</span></span>
+            <input value={q.placeholder} disabled={ro} onChange={(e) => qs(f.questions.map((y, j) => (j === i ? { ...y, placeholder: e.target.value } : y)))} /></label>
+          {!ro && f.questions.length > 1 && <button type="button" className="btn small" onClick={() => qs(f.questions.filter((_, j) => j !== i))}>Remove question</button>}
+        </fieldset>
+      ))}
+      {!ro && f.questions.length < 8 && <button type="button" className="btn small" onClick={() => qs([...f.questions, { q: '', accept: '', solve: '', placeholder: '' }])}>Add a question</button>}
+    </div>
+  )
+}

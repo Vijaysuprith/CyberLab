@@ -13,10 +13,11 @@ import migration6 from '../../../supabase/migrations/0006_owner_role.sql?raw'
 import migration7 from '../../../supabase/migrations/0007_owner_dashboard.sql?raw'
 import migration8 from '../../../supabase/migrations/0008_learner_counts.sql?raw'
 import migration9 from '../../../supabase/migrations/0009_challenge_editor.sql?raw'
+import migration10 from '../../../supabase/migrations/0010_editor_kinds.sql?raw'
 import seed from './demo_seed.sql?raw'
 import type { Backend, Role } from './index'
 
-const DB_NAME = 'idb://skilldeck-demo-v9'
+const DB_NAME = 'idb://skilldeck-demo-v10'
 /** false when another tab owns the saved demo database and this tab uses a temporary copy */
 export let demoShared = true
 const USER_KEY = 'cybercode.demo.user'
@@ -51,6 +52,7 @@ export async function createDemo(): Promise<Backend> {
     await db.exec(migration7)
     await db.exec(migration8)
     await db.exec(migration9)
+    await db.exec(migration10)
     await db.exec(seed)
   }
 
