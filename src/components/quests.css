@@ -1,0 +1,262 @@
+/* Skill Quests: a game layer on top of the lab-bench design. The hero, Arena and boss header use a dark
+   "night arcade" band in both themes; reading parts (lesson cards, story) stay on the normal page ground. */
+:root {
+  --qs-night: #0b1030;
+  --qs-night-2: #161d4d;
+  --qs-glow: #7d93ff;
+  --qs-ink: #eef1ff;
+  --qs-dim: #aab3e0;
+}
+.qs-premium { display: inline-flex; align-items: center; vertical-align: middle; margin-left: 8px; font-family: var(--body); font-size: 12.5px; font-weight: 700; letter-spacing: .02em; color: light-dark(#7a4a00, #ffcf70); background: color-mix(in srgb, var(--star) 22%, transparent); border: 1px solid color-mix(in srgb, var(--star) 55%, transparent); border-radius: 99px; padding: 2px 9px; white-space: nowrap }
+.qs-kicker { font-family: var(--mono); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--qs-glow); margin-bottom: 10px }
+
+/* map */
+.qs-hero { background: radial-gradient(1200px 400px at 80% -10%, #2a3aa8 0%, transparent 60%), linear-gradient(160deg, var(--qs-night) 0%, var(--qs-night-2) 100%); color: var(--qs-ink); padding-block: 40px }
+.qs-hero .qs-premium { color: #ffcf70 }
+.qs-hero-in { display: grid; grid-template-columns: 1fr 320px; gap: 32px; align-items: center }
+.qs-hero h1 { font-size: clamp(30px, 4.4vw, 52px) }
+.qs-lead { color: var(--qs-dim); max-width: 60ch; margin-top: 14px }
+.qs-player { background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .14); border-radius: 16px; padding: 18px; display: grid; gap: 10px }
+.qs-rank { display: flex; justify-content: space-between; align-items: baseline }
+.qs-rank span { color: var(--qs-dim); font-size: 14px }
+.qs-rank b { font-family: var(--display); font-size: 26px; color: #ffcf70 }
+.qs-xpbar { height: 10px; border-radius: 99px; background: rgba(255, 255, 255, .12); overflow: hidden }
+.qs-xpbar i { display: block; height: 100%; background: linear-gradient(90deg, #ffb547, #ff7a45); border-radius: 99px; transition: width .6s }
+.qs-stats { display: flex; justify-content: space-between; font-size: 14px; color: var(--qs-dim) }
+.qs-stats b { color: var(--qs-ink); font-size: 18px; font-family: var(--display) }
+.qs-player small { color: var(--qs-dim) }
+@media (max-width: 820px) { .qs-hero-in { grid-template-columns: 1fr } }
+
+.qs-worlds { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; margin-block: 28px }
+.qs-world { border: 1px solid var(--rule); border-radius: 16px; padding: 20px; display: grid; gap: 10px; align-content: start; position: relative; overflow: hidden; background: var(--bg) }
+.qs-world::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 5px; background: var(--wc, var(--cobalt)) }
+.qs-world.qs-attack { --wc: var(--attack) } .qs-world.qs-defence { --wc: var(--cobalt) }
+.qs-world-h { display: flex; gap: 10px; align-items: center; flex-wrap: wrap }
+.qs-world-n { font-family: var(--mono); font-size: 12.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2) }
+.qs-side { font-size: 12.5px; font-weight: 700; padding: 2px 8px; border-radius: 99px; color: #fff; background: var(--cobalt) }
+.qs-side.attack { background: var(--attack) }
+.qs-soon { opacity: .7; background: var(--panel); border-style: dashed }
+.qs-soon::before { display: none }
+.qs-path { list-style: none; padding: 0; margin: 6px 0; display: grid; grid-template-columns: repeat(4, 1fr); position: relative }
+.qs-path::before { content: ''; position: absolute; top: 24px; left: 12%; right: 12%; height: 4px; background: var(--rule); border-radius: 4px }
+.qs-path li { position: relative; text-align: center }
+.qs-path a { display: grid; justify-items: center; gap: 6px; text-decoration: none; color: var(--ink-2); font-size: 13.5px; font-weight: 600 }
+.qs-node { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; background: var(--panel-2); border: 3px solid var(--bg); box-shadow: 0 0 0 2px var(--rule); position: relative; z-index: 1 }
+.qs-path li.open .qs-node { background: var(--bg); box-shadow: 0 0 0 3px var(--wc); animation: qs-pulse 1.8s ease-in-out infinite }
+.qs-path li.open a { color: var(--ink) }
+.qs-path li.done .qs-node { background: var(--good); color: #fff; box-shadow: 0 0 0 2px var(--good) }
+.qs-path li.locked { opacity: .55 }
+.qs-world-f { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 4px }
+.qs-foot { margin-bottom: 40px }
+@keyframes qs-pulse { 50% { transform: scale(1.08) } }
+
+/* quest page header */
+.qs-top { background: linear-gradient(160deg, var(--qs-night) 0%, var(--qs-night-2) 100%); color: var(--qs-ink); padding-top: 16px }
+.qs-top .qs-premium { color: #ffcf70 }
+.qs-top-in { display: flex; align-items: center; gap: 16px }
+.qs-top-t { flex: 1 }
+.qs-top h1 { font-size: clamp(24px, 3.2vw, 36px) }
+.qs-co { color: var(--qs-dim); font-size: 14px; margin-bottom: 4px }
+.qs-back { color: var(--qs-ink); text-decoration: none; font-size: 22px; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 10px; background: rgba(255, 255, 255, .08) }
+.qs-top-xp { font-size: 14px; color: var(--qs-dim); background: rgba(255, 255, 255, .08); border-radius: 99px; padding: 6px 14px }
+.qs-top-xp b { color: #ffcf70; font-family: var(--display); font-size: 18px }
+.qs-steps { display: flex; gap: 6px; margin-top: 16px; overflow-x: auto; scrollbar-width: none }
+.qs-steps button { flex: 1 0 auto; display: flex; gap: 8px; align-items: center; justify-content: center; padding: 12px 16px; border: 0; background: transparent; color: var(--qs-dim); font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent; min-height: 48px }
+.qs-steps button.on { color: var(--qs-ink); border-bottom-color: #ffb547 }
+.qs-steps button:disabled { opacity: .45; cursor: not-allowed }
+.qs-step-n { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12.5px; background: rgba(255, 255, 255, .12) }
+.qs-steps button.done .qs-step-n { background: var(--good); color: #fff }
+.qs-body { padding-block: 28px 56px; max-width: 980px }
+.qs-burst { position: fixed; top: 84px; left: 50%; transform: translateX(-50%); z-index: 40; background: linear-gradient(90deg, #ffb547, #ff7a45); color: #1a1030; font-weight: 800; font-family: var(--display); padding: 10px 22px; border-radius: 99px; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); animation: qs-pop .35s ease-out }
+@keyframes qs-pop { from { transform: translateX(-50%) scale(.6); opacity: 0 } }
+.qs-nav { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px }
+.qs-code { white-space: pre-wrap; word-break: break-word }
+.qs-tip { background: color-mix(in srgb, var(--star) 14%, transparent); border-left: 4px solid var(--star); padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: 15px }
+
+/* learn */
+.qs-learn-dots { display: flex; gap: 6px; margin-bottom: 14px }
+.qs-learn-dots i { flex: 1; height: 6px; border-radius: 99px; background: var(--rule) }
+.qs-learn-dots i.done { background: var(--good) } .qs-learn-dots i.now { background: var(--cobalt) }
+.qs-card { border: 1px solid var(--rule); border-radius: 16px; padding: 24px; background: var(--bg); box-shadow: 0 6px 24px color-mix(in srgb, var(--ink) 6%, transparent); animation: qs-in .3s ease-out }
+.qs-card h2 { margin-bottom: 14px }
+.qs-card-n { font-family: var(--mono); font-size: 13px; color: var(--ink-2) }
+@keyframes qs-in { from { transform: translateY(10px); opacity: 0 } }
+.qs-refs { margin-top: 22px }
+.qs-fig { margin: 8px 0 16px; color: var(--ink-2) }
+.qs-fig svg { width: 100%; height: auto; display: block }
+.qs-fig-list { display: none; margin: 10px 0 0; padding-left: 22px; color: var(--ink); font-size: 15px }
+@media (max-width: 640px) { .qs-fig-list { display: block } }
+.qs-fig figcaption { font-size: 14px; margin-top: 6px }
+.qf-box rect { fill: var(--panel); stroke: var(--rule); stroke-width: 2 }
+.qf-h { font: 700 17px var(--display); fill: var(--ink) }
+.qf-m { font: 14px var(--mono); fill: var(--ink) }
+.qf-s { font: 13.5px var(--body); fill: var(--ink-2) }
+.qf-bad { fill: var(--attack); font-weight: 700 }
+.qf-dim { fill: var(--ink-2); opacity: .6 }
+.qf-btn { fill: var(--cobalt) }
+.qf-on { fill: #fff }
+.qf-dot { fill: var(--attack) }
+.qf-n { font: 700 12px var(--body) }
+
+/* story */
+.qs-cast { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; flex-wrap: wrap }
+.qs-castc { display: flex; gap: 10px; align-items: center }
+.qs-castc div { display: grid }
+.qs-castc.right { flex-direction: row-reverse; text-align: right }
+.qs-av { width: 48px; height: 48px; flex: none; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 800 20px var(--display); background: var(--cobalt); box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px color-mix(in srgb, var(--cobalt) 40%, transparent) }
+.qs-av.sm { width: 38px; height: 38px; font-size: 16px }
+.qs-av.t-attack { background: var(--attack) } .qs-av.t-analysis { background: var(--analysis) } .qs-av.t-forensics { background: var(--forensics) } .qs-av.t-defence { background: var(--cobalt) }
+.qs-chat { display: grid; gap: 14px; padding: 18px; border-radius: 16px; background: var(--panel); border: 1px solid var(--rule); min-height: 200px }
+.qs-scene { justify-self: center; text-align: center; font-family: var(--mono); font-size: 13px; color: var(--ink-2); background: var(--bg); border: 1px dashed var(--rule); border-radius: 8px; padding: 8px 14px; max-width: 560px; animation: qs-in .3s ease-out }
+.qs-msg { display: flex; gap: 10px; align-items: flex-end; max-width: 82%; animation: qs-in .3s ease-out }
+.qs-msg.right { flex-direction: row-reverse; justify-self: end }
+.qs-bubble { background: var(--bg); border: 1px solid var(--rule); border-radius: 16px 16px 16px 4px; padding: 10px 14px; box-shadow: 0 2px 8px color-mix(in srgb, var(--ink) 6%, transparent) }
+.qs-msg.right .qs-bubble { border-radius: 16px 16px 4px 16px; background: color-mix(in srgb, var(--cobalt) 10%, var(--bg)) }
+.qs-msg.alert .qs-bubble { border-color: var(--attack) }
+.qs-bubble p { margin: 2px 0 0 }
+.qs-bubble pre { margin: 8px 0 0; font-size: 13px }
+.qs-name { font-size: 13.5px; color: var(--ink-2) }
+.qs-typing { display: flex; gap: 4px; padding: 6px 10px }
+.qs-typing i { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-2); animation: qs-blink 1.2s infinite }
+.qs-typing i:nth-child(2) { animation-delay: .2s } .qs-typing i:nth-child(3) { animation-delay: .4s }
+@keyframes qs-blink { 50% { opacity: .2 } }
+@media (max-width: 640px) { .qs-msg { max-width: 100% } }
+
+/* arena */
+.qs-arena { background: radial-gradient(800px 300px at 90% 0%, #2a3aa8 0%, transparent 60%), linear-gradient(160deg, var(--qs-night) 0%, var(--qs-night-2) 100%); color: var(--qs-ink); border-radius: 20px; padding: 22px; position: relative; overflow: hidden; box-shadow: 0 20px 50px rgba(11, 16, 48, .35) }
+.qs-arena a { color: #b9c6ff }
+.qs-arena pre, .qs-arena code { background: rgba(0, 0, 0, .3); border-color: rgba(255, 255, 255, .14); color: var(--qs-ink) }
+.qs-arena .btn:not(.primary) { background: rgba(255, 255, 255, .08); color: var(--qs-ink); border-color: rgba(255, 255, 255, .2) }
+.qs-arena .btn.primary { background: linear-gradient(90deg, #ffb547, #ff7a45); border: 0; color: #1a1030 }
+.qs-arena-in { max-width: 640px; margin: 0 auto; text-align: center; padding-block: 18px; position: relative; z-index: 1 }
+.qs-arena-in h2 { margin-bottom: 16px }
+.qs-rules { text-align: left; display: grid; gap: 8px; padding: 0; list-style: none; color: var(--qs-dim); max-width: 520px; margin: 0 auto 16px }
+.qs-arena-in .qs-nav { justify-content: center }
+.qs-big { min-height: 52px; padding: 0 30px; font-size: 17px }
+.qs-hud { display: flex; gap: 14px; align-items: center; flex-wrap: wrap }
+.qs-hearts span { font-size: 22px; color: rgba(255, 255, 255, .2); margin-right: 2px }
+.qs-hearts span.on { color: #ff5a7a; text-shadow: 0 0 10px rgba(255, 90, 122, .6) }
+.qs-round { font-family: var(--mono); font-size: 13.5px; color: var(--qs-dim) }
+.qs-combo { font-weight: 800; color: #ffb547; animation: qs-pop2 .4s ease-out }
+@keyframes qs-pop2 { from { transform: scale(1.6) } }
+.qs-hud-xp { margin-left: auto; color: var(--qs-dim) } .qs-hud-xp b { color: #ffcf70; font: 800 20px var(--display) }
+.qs-timer { height: 8px; border-radius: 99px; background: rgba(255, 255, 255, .1); margin: 12px 0 18px; overflow: hidden }
+.qs-timer i { display: block; height: 100%; background: linear-gradient(90deg, #3fd68a, #7d93ff); transition: width .25s linear }
+.qs-timer.low i { background: #ff5a7a }
+.qs-q { animation: qs-in .3s ease-out }
+.qs-q h2 { font-size: clamp(19px, 2.2vw, 24px); margin-bottom: 14px }
+.qs-q.bad { animation: qs-shake .4s }
+@keyframes qs-shake { 20%, 60% { transform: translateX(-8px) } 40%, 80% { transform: translateX(8px) } }
+.qs-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+@media (max-width: 640px) { .qs-opts { grid-template-columns: 1fr } }
+.qs-opt, .qs-line, .qs-chip { font: inherit; text-align: left; color: var(--qs-ink); background: rgba(255, 255, 255, .06); border: 2px solid rgba(255, 255, 255, .16); border-radius: 12px; padding: 14px; cursor: pointer; transition: transform .1s, background .15s, border-color .15s; min-height: 52px }
+.qs-opt:hover:not(:disabled), .qs-line:hover:not(:disabled), .qs-chip:hover:not(:disabled) { background: rgba(255, 255, 255, .12); border-color: var(--qs-glow); transform: translateY(-2px) }
+.qs-opt:disabled, .qs-line:disabled, .qs-chip:disabled { cursor: default }
+.qs-opt.right, .qs-line.right { border-color: #3fd68a; background: rgba(63, 214, 138, .18) }
+.qs-opt.wrong, .qs-line.wrong { border-color: #ff5a7a; background: rgba(255, 90, 122, .18) }
+.qs-lines { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px }
+.qs-line { width: 100%; display: flex; gap: 12px; align-items: center; padding: 10px 12px; min-height: 44px }
+.qs-line code { background: none !important; white-space: pre-wrap; font-size: 13.5px }
+.qs-ln { font-family: var(--mono); font-size: 12px; color: var(--qs-dim); width: 18px; flex: none }
+.qs-slots { padding: 0; margin: 0 0 12px; list-style: none; display: grid; gap: 8px; counter-reset: s }
+.qs-slots li { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; border: 2px dashed rgba(255, 255, 255, .2); border-radius: 12px; padding: 8px 12px; min-height: 52px }
+.qs-slots li::before { counter-increment: s; content: counter(s); font: 800 16px var(--display); color: #ffb547; width: 18px }
+.qs-slots li.filled { border-style: solid; border-color: var(--qs-glow) }
+.qs-slots li .muted { color: var(--qs-dim) }
+.qs-slots button { font: inherit; color: var(--qs-ink); background: none; border: 0; cursor: pointer; text-align: left; padding: 4px 0; flex: 1 }
+.qs-mark { font-size: 13.5px } .qs-mark.right { color: #3fd68a } .qs-mark.wrong { color: #ff9aae }
+.qs-pool { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px }
+.qs-chip { padding: 10px 14px; min-height: 44px }
+.qs-type { display: grid; gap: 10px }
+.qs-type input { min-height: 50px; padding: 0 14px; border-radius: 12px; border: 2px solid rgba(255, 255, 255, .2); background: rgba(0, 0, 0, .25); color: var(--qs-ink); font-size: 17px }
+.qs-type input:focus { outline: none; border-color: #ffb547 }
+.qs-type .btn { justify-self: start }
+.qs-query { white-space: pre-wrap; word-break: break-all }
+.qs-query mark { background: color-mix(in srgb, var(--attack) 30%, transparent); color: inherit; border-radius: 3px; padding: 0 1px }
+.qs-comment { opacity: .45; text-decoration: line-through }
+.qs-sqlout { font-family: var(--mono); font-size: 14px; color: var(--qs-dim) }
+.qs-verdict { margin-top: 18px; padding: 16px 18px; border-radius: 14px; animation: qs-in .25s ease-out }
+.qs-verdict.ok { background: rgba(63, 214, 138, .16); border: 1px solid #3fd68a }
+.qs-verdict.bad { background: rgba(255, 90, 122, .14); border: 1px solid #ff5a7a }
+.qs-verdict b { font: 800 19px var(--display); display: block; margin-bottom: 6px }
+.qs-verdict p { color: var(--qs-ink) }
+.qs-stars { font-size: 56px; letter-spacing: 6px; margin: 6px 0 }
+.qs-stars span { color: rgba(255, 255, 255, .18) }
+.qs-stars span.on { color: #ffc340; text-shadow: 0 0 18px rgba(255, 195, 64, .7); display: inline-block; animation: qs-pop2 .5s ease-out both }
+.qs-stars span.on:nth-child(2) { animation-delay: .2s } .qs-stars span.on:nth-child(3) { animation-delay: .4s }
+.qs-score { font: 800 34px var(--display); color: #ffcf70 }
+.qs-confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden }
+.qs-confetti i { position: absolute; top: -12px; width: 9px; height: 14px; border-radius: 2px; animation: qs-fall 2.4s ease-in forwards }
+@keyframes qs-fall { to { transform: translateY(560px) rotate(540deg); opacity: 0 } }
+
+/* boss */
+.qs-boss { display: grid; gap: 6px }
+.qs-boss-h { display: flex; gap: 14px; align-items: center; margin-bottom: 6px }
+.qs-boss-ico { font-size: 40px; width: 64px; height: 64px; display: grid; place-items: center; background: linear-gradient(160deg, var(--qs-night), var(--qs-night-2)); border-radius: 16px; animation: qs-pulse 2s ease-in-out infinite }
+.qs-beaten { color: var(--good); font-weight: 700 }
+.qs-lab { border: 1px solid var(--rule); border-radius: 16px; padding: 18px; margin-top: 10px; position: relative; overflow: hidden }
+.qs-phases { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px }
+.qs-phases span { padding: 6px 12px; border-radius: 99px; background: var(--panel); font-weight: 600; font-size: 14px; color: var(--ink-2) }
+.qs-phases span.on { background: var(--cobalt); color: #fff } .qs-phases span.done { background: var(--good); color: #fff }
+.qs-portal { display: grid; grid-template-columns: 340px 1fr; gap: 18px }
+@media (max-width: 820px) { .qs-portal { grid-template-columns: 1fr } }
+.qs-portal-card { border: 1px solid var(--rule); border-radius: 14px; padding: 18px; background: var(--panel) }
+.qs-portal-brand { font: 800 20px var(--display); margin-bottom: 14px }
+.qs-portal-brand span { display: block; font: 500 13px var(--body); color: var(--ink-2) }
+.qs-portal-card form { display: grid; gap: 12px }
+.qs-portal-card label { display: grid; gap: 4px; font-weight: 600; font-size: 14px }
+.qs-portal-card input { min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--rule); background: var(--bg) }
+.qs-out { padding: 10px 14px; border-radius: 10px; margin-top: 12px; font-size: 15px }
+.qs-out.ok { background: color-mix(in srgb, var(--good) 14%, transparent); border: 1px solid var(--good) }
+.qs-out.bad { background: color-mix(in srgb, var(--bad) 12%, transparent); border: 1px solid var(--bad) }
+.qs-out.warn { background: color-mix(in srgb, var(--star) 16%, transparent); border: 1px solid var(--star) }
+.qs-out .btn { margin-top: 8px }
+.qs-fixes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+@media (max-width: 720px) { .qs-fixes { grid-template-columns: 1fr } }
+.qs-fix { font: inherit; color: var(--ink); text-align: left; display: grid; gap: 8px; align-content: start; padding: 14px; border: 2px solid var(--rule); border-radius: 12px; background: var(--bg); cursor: pointer }
+.qs-fix:hover:not(:disabled) { border-color: var(--cobalt) }
+.qs-fix pre { margin: 0; font-size: 12.5px }
+.qs-fix.wrong { border-color: var(--bad); opacity: .85; cursor: default }
+.qs-why { color: var(--bad); font-size: 14px }
+.qs-win { text-align: center; padding: 10px 0 }
+.qs-win h3 { font-size: 26px; margin: 12px 0 }
+.qs-next { margin-top: 24px }
+.qs-next-l { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px }
+
+/* phishing inbox */
+.qs-mail { display: grid; grid-template-columns: 300px 1fr; border: 1px solid var(--rule); border-radius: 12px; overflow: hidden }
+@media (max-width: 820px) { .qs-mail { grid-template-columns: 1fr } }
+.qs-inbox { list-style: none; margin: 0; padding: 0; background: var(--panel); border-right: 1px solid var(--rule) }
+.qs-inbox button { width: 100%; text-align: left; display: grid; gap: 2px; padding: 12px 14px; border: 0; border-bottom: 1px solid var(--rule); background: none; cursor: pointer; border-left: 4px solid transparent }
+.qs-inbox button.on { background: var(--bg); border-left-color: var(--cobalt) }
+.qs-inbox button.right { border-left-color: var(--good) } .qs-inbox button.wrong { border-left-color: var(--bad) }
+.qs-in-from { font-weight: 700; font-size: 14.5px } .qs-in-from em { font-style: normal }
+.qs-in-sub { font-size: 14px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.qs-in-time { font-size: 12.5px; color: var(--ink-2) }
+.qs-reader { padding: 18px 20px; display: grid; gap: 6px; align-content: start }
+.qs-reader h3 { font-size: 20px }
+.qs-from { margin: 0 }
+.qs-mailbody { border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding-block: 12px; margin-block: 6px }
+.qs-link { font: inherit; color: var(--cobalt); text-decoration: underline; background: none; border: 0; padding: 0; cursor: help }
+.qs-peek { display: block; margin-top: 6px; font-size: 14px; background: var(--code-bg); border: 1px solid var(--rule); border-radius: 8px; padding: 6px 10px }
+.qs-attach { display: inline-block; padding: 6px 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); font-size: 14px }
+.qs-headers { font-size: 12.5px; margin-top: 8px }
+.qs-judge { border-top: 1px solid var(--rule); padding-top: 12px; margin-top: 8px; display: grid; gap: 10px }
+.qs-judge p { margin: 0 }
+.qs-vbtns { display: flex; gap: 8px }
+.qs-phish-on { background: var(--attack); border-color: var(--attack); color: #fff }
+.qs-flags { border: 1px solid var(--rule); border-radius: 10px; padding: 10px 14px; display: grid; gap: 6px }
+.qs-flags legend { font-weight: 700; font-size: 14px; padding: 0 4px }
+.qs-flags label { display: flex; gap: 8px; align-items: center; font-size: 15px; min-height: 32px }
+.qs-flags input { width: 18px; height: 18px }
+.qs-judge .btn.primary { justify-self: start }
+.qs-debrief { margin-top: 10px; padding: 12px 14px; border-radius: 10px }
+.qs-debrief.ok { background: color-mix(in srgb, var(--good) 12%, transparent); border: 1px solid var(--good) }
+.qs-debrief.bad { background: color-mix(in srgb, var(--bad) 10%, transparent); border: 1px solid var(--bad) }
+.qs-flaglist { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 3px; font-size: 14.5px }
+.qs-flaglist .right { color: var(--good) } .qs-flaglist .missed { color: var(--ink-2) } .qs-flaglist .wrong { color: var(--bad) }
+
+@media (prefers-reduced-motion: reduce) {
+  .qs-page *, .qs-map * { animation: none !important; transition: none !important }
+  .qs-confetti { display: none }
+}

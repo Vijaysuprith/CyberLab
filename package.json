@@ -9,7 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "typecheck": "tsc -b",
-    "check": "python3 scripts/check_challenges.py && tsx scripts/check_projects.ts",
+    "check": "python3 scripts/check_challenges.py && tsx scripts/check_projects.ts && tsx scripts/check_quests.ts",
     "test:db": "node scripts/db_test.mjs",
     "mirror:pyodide": "node scripts/mirror_pyodide.mjs"
   },

@@ -13,6 +13,9 @@ What's in it:
 
 - **Challenges:** Python challenges judged in a Web Worker with Pyodide (15 s limit); a SQL-injection lab
   backed by a small SQLite-style engine (`src/lib/minisql.ts`); a network-log forensics investigation.
+- **Skill Quests (Premium, free in beta):** one topic in four stages: lesson cards, a comic-style story between two
+  people at an invented company, an Arena game (hearts, timer, combos, stars) and a boss problem in a sandboxed lab.
+  SQL injection and phishing so far (`src/content/quests/`, checked by `scripts/check_quests.ts`).
 - **Accounts and roles:** student, developer, admin, super admin and owner, each with its own dashboard (owner: business view; admins: operations)
   (docs/ROLES.md). Permissions are enforced in Postgres with row-level security.
 - **Community:** live chat (study rooms, challenge channels with a spoiler guard, direct messages), challenge
@@ -28,7 +31,7 @@ npm install
 npm run dev        # http://localhost:5173
 npm run build      # static site in dist/
 npm run typecheck
-npm run check      # every challenge: solution passes, starter fails
+npm run check      # every challenge: solution passes, starter fails; projects and quests validated
 npm run test:db    # 84 database permission tests in PGlite
 ```
 

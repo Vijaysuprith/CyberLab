@@ -72,6 +72,15 @@ product: messy inputs, several files, a brief written by someone else, trade-off
 3. Matching suggestions from interests and time zone.
 4. Premium extras, after payments exist.
 
+## 3. Skill Quests (premium)
+
+Vijay's brief (2026-12-16): subscribed content where a student first learns a topic, then sees it through a
+conversation between two people using a real-world style app, then tests the skill in something that feels like
+a game, then solves an extra problem statement. Built as four stages per topic (Learn, Story, Arena, Boss) in
+`src/content/quests/` and `src/components/Quests.tsx`. Rules: invented companies, people and `.example` domains;
+labs run only in the page; no certificates or marks, XP and stars are for fun. Start with cybersecurity (SQL
+injection, phishing), then one quest per topic in the order on ROADMAP.md.
+
 ## How we decide
 
 The owner dashboard (Business tab) shows how many members want each plan, which job roles they picked for

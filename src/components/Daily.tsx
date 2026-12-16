@@ -57,6 +57,7 @@ export function LearnPage() {
     ['#algo', 'Algorithm Lab', `${VISUALS.length} interactive visualisers: sorting, searching, graphs, dynamic programming and cryptography, with games.`, 'algo'],
     ['#glossary', 'Glossary', `${GLOSSARY.length} key terms explained in plain English, each linked to a challenge or animation.`, 'ds'],
     ['#careers', 'Careers and interviews', 'What security, data and software teams expect, and the questions they ask, with model answers.', 'attack'],
+    ['#quests', 'Skill Quests (Premium, free in beta)', 'Learn a topic, live it in a story, then beat the Arena game and a boss lab. SQL injection and phishing are open now.', 'attack'],
     ['#projects', 'Industry Projects (Premium, free in beta)', 'Work a real security job in a company terminal: 16 projects across network lab, authorised attack tests, blue-team defence and digital forensics.', 'attack'],
     ['#interview', 'Interview mode', 'A timed round of 3 or 5 questions for one role. Answer out loud, compare with the model answer, revisit what you missed.', 'defence'],
     ['#daily', 'Daily Cyber Lab', `A new security topic every day with a hands-on lab. ${DAILY_LABS.length} so far.`, 'forensics'],

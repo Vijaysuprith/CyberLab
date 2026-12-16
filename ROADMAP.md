@@ -118,6 +118,20 @@ Each run builds the next batch from plan.ts (first unbuilt rows per field), in p
 - [ ] Play Store: Trusted Web Activity built with Bubblewrap, assetlinks.json on the domain;
       **(needs Vijay)** Play Console account and 12-tester closed test (docs/LAUNCH.md)
 
+## Skill Quests (premium topic journeys, see docs/PREMIUM_PLANS.md)
+
+- [x] Skill Quests section (#quests, nav item, Learn card): each topic runs Learn (lesson cards with diagram) ->
+      Story (comic-style chat between two people at an invented company) -> Arena (game: 3 hearts, 30 s timer, combo
+      XP, stars; choice, spot-the-line, order, type and live SQL rounds) -> Boss (sandboxed lab). Quest map with ranks
+      and XP. Lesson free for everyone; the rest free in beta for signed-in members. `scripts/check_quests.ts` in
+      `npm run check` proves SQL payloads and fixes against minisql. First two quests: SQL injection (TiffinBox staff
+      portal: break in as admin, pick the patch, replay the attack) and Phishing Detective (PayNest: five-email inbox
+      with headers, link peek and red flags) (2026-12-16)
+- [ ] Next quests: cross-site scripting, password cracking and hashing, Nmap scanning, ransomware response
+- [ ] Skill Quests: save XP, stars and stage progress to the account (today it is kept in the browser); quest XP on
+      the leaderboard
+- [ ] Skill Quests for Data Science & ML and DSA fields
+
 ## Industry Projects and Team Up (new plans, see docs/PREMIUM_PLANS.md)
 
 Students learn algorithms but struggle to use them inside a real product. Industry Projects: pick a job role, build

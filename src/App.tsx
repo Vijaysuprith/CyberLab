@@ -21,6 +21,7 @@ import { AlgoLabPage, AlgoPage } from './components/AlgoLab'
 import { CareersPage, GlossaryPage, TermPage } from './components/Learn'
 import { InterviewPage } from './components/Interview'
 const ProjectsRoute = lazy(() => import('./components/Projects'))
+const QuestsRoute = lazy(() => import('./components/Quests'))
 import { DailyLabPage, LearnPage } from './components/Daily'
 import { LegalLinks, LegalPage, PlansPage } from './components/Plans'
 
@@ -28,6 +29,7 @@ const NAV = [
   ['home', 'Today'],
   ['problems', 'Problems'],
   ['learn', 'Learn'],
+  ['quests', 'Quests'],
   ['algo', 'Algo Lab'],
   ['ideas', 'Ideas'],
   ['chat', 'Chat'],
@@ -53,6 +55,7 @@ export default function App() {
   const slug = route.startsWith('c-') ? route.slice(2) : ''
   const ch = slug ? bySlug(slug) : undefined
   const section = ch ? 'problems' : route.startsWith('idea') || route === 'new-idea' ? 'ideas' : route.startsWith('chat') ? 'chat'
+    : route.startsWith('quest') ? 'quests'
     : route.startsWith('algo') ? 'algo' : /^(glossary|term-|daily|tracks|pulse|careers|interview|project)/.test(route) ? 'learn' : route
   const num = (prefix: string) => Number(route.slice(prefix.length)) || undefined
 
@@ -67,6 +70,7 @@ export default function App() {
   else if (route === 'careers') view = <CareersPage />
   else if (route === 'interview') view = <InterviewPage />
   else if (route === 'projects' || route.startsWith('project-')) view = <Suspense fallback={<div className="wrap page-h"><p className="muted">Opening the project…</p></div>}><ProjectsRoute key={route} id={route.startsWith('project-') ? route.slice(8) : undefined} /></Suspense>
+  else if (route === 'quests' || route.startsWith('quest-')) view = <Suspense fallback={<div className="wrap page-h"><p className="muted">Opening the quest…</p></div>}><QuestsRoute key={route} id={route.startsWith('quest-') ? route.slice(6) : undefined} /></Suspense>
   else if (route.startsWith('interview-')) view = <InterviewPage key={route} roleId={route.slice(10)} />
   else if (route === 'daily') view = <DailyLabPage />
   else if (/^daily-\d{4}-\d{2}-\d{2}$/.test(route)) view = <DailyLabPage key={route} date={route.slice(6)} />
