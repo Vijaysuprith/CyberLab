@@ -71,6 +71,10 @@ Each run builds the next batch from plan.ts (first unbuilt rows per field), in p
 - [x] Batch 2: 54 challenges, 18 per field (beaconing, DNS tunnels, ACLs, web fixes, JWT, classic ciphers;
       wrangling and statistics; arrays, stacks, lists and trees). Totals: Cyber 41, Data & ML 42, DSA 44 live (2026-12-10)
 - [ ] Batch 3 onwards: next ~18 per field per run until each field has 100
+- [x] Batch 3, Cybersecurity: 18 challenges, all remaining Crypto & auth (TOTP with RFC test vectors, HMAC webhooks,
+      toy RSA, Diffie-Hellman, ECB detection, PKCS#7, dictionary attack, password entropy, certificate expiry, Merkle root,
+      Shamir sharing) and Detection & logs (IOC matcher, impossible travel, scanners in web logs, event 4625, password
+      spraying, admin group changes, off-hours logins). Security now has 59 live challenges (2026-12-17)
 - [ ] Load challenge packs lazily per field once the main bundle passes 2.5 MB (it is 2.3 MB after batch 2)
 
 ## Fields (SkillDeck covers several fields of computer science)
