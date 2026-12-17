@@ -75,7 +75,13 @@ Each run builds the next batch from plan.ts (first unbuilt rows per field), in p
       toy RSA, Diffie-Hellman, ECB detection, PKCS#7, dictionary attack, password entropy, certificate expiry, Merkle root,
       Shamir sharing) and Detection & logs (IOC matcher, impossible travel, scanners in web logs, event 4625, password
       spraying, admin group changes, off-hours logins). Security now has 59 live challenges (2026-12-17)
-- [ ] Load challenge packs lazily per field once the main bundle passes 2.5 MB (it is 2.3 MB after batch 2)
+- [x] Batch 3, Data & ML and DSA: 36 challenges, 18 per field (weighted GPA, histogram bins, least squares, R squared,
+      sample size, permutation test, rolling mean, resampling, seasonal naive, exponential smoothing, lag features,
+      rolling z-score, autocorrelation, time split, forecast errors, tokenizer, bag of words, TF-IDF; serialise tree,
+      diameter, path sum, trie, right-side view, kth in BST, top-k, kth largest, k-way merge, running median, task
+      scheduler, binary heap, merge sort with inversions, quickselect, rotated search, first/last position, integer
+      square root, minimum speed). Totals: Security 59, Data & ML 60, DSA 62 live (2026-12-17)
+- [ ] Load challenge packs lazily per field: the main bundle is now 2.9 MB after batch 3 (was 2.3 MB after batch 2)
 
 ## Fields (SkillDeck covers several fields of computer science)
 
