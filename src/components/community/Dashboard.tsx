@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { go } from '../../lib/route'
 import { CHALLENGES, DOMAINS, bySlug, domainOf } from '../../content/challenges'
 import { loadCommunity } from '../../lib/community'
 import { PLAN } from '../../content/plan'
@@ -12,11 +13,10 @@ import { Heatmap } from '../Home'
 import { ago, Avatar, ErrorLine, MembersOnly, RoleBadge, shrinkImage, useAction, useRpc } from './shared'
 import { StatusPill, VoteButton, type IdeaRow } from './Ideas'
 
-type Tab = 'business' | 'ops' | 'overview' | 'ideas' | 'drafts' | 'stats' | 'moderation' | 'people' | 'audit' | 'settings'
+type Tab = 'business' | 'ops' | 'ideas' | 'drafts' | 'stats' | 'moderation' | 'people' | 'audit' | 'settings'
 const TABS: [Tab, string, Role][] = [
   ['business', 'Business', 'owner'],
   ['ops', 'Operations', 'admin'],
-  ['overview', 'Overview', 'student'],
   ['ideas', 'Idea queue', 'developer'],
   ['drafts', 'Drafts', 'developer'],
   ['stats', 'Challenge stats', 'developer'],
@@ -30,18 +30,21 @@ export function DashboardPage() {
   return <MembersOnly what="see your dashboard"><Dashboard /></MembersOnly>
 }
 
+// The dashboard holds team tools only. Everyone's own progress, rewards and settings live on their profile (#me).
 function Dashboard() {
   const me = useSession().me!
   const staff = RANK[me.role] >= RANK.admin
-  const tabs = TABS.filter(([, , r]) => RANK[me.role] >= RANK[r]).map(([k, l, r]): [Tab, string, Role] => [k, k === 'overview' && staff ? 'My progress' : l, r])
-  const [tab, setTab] = useState<Tab>(me.role === 'owner' ? 'business' : staff ? 'ops' : 'overview')
+  const tabs = TABS.filter(([, , r]) => RANK[me.role] >= RANK[r])
+  const [tab, setTab] = useState<Tab>(me.role === 'owner' ? 'business' : staff ? 'ops' : 'ideas')
+  useEffect(() => { if (me.role === 'student') go('me') }, [me.role])
+  if (me.role === 'student') return null
   const title: Record<Role, string> = { student: 'Your dashboard', developer: 'Developer dashboard', admin: 'Admin dashboard', super_admin: 'Super admin dashboard', owner: 'Owner dashboard' }
   return (
     <div className="wrap dash">
       <div className="page-h row-h">
         <div>
           <h1>{title[me.role]}</h1>
-          <p>Signed in as <b>{me.display_name}</b> <RoleBadge role={me.role} />{me.college && <span className="muted"> {me.college}</span>}</p>
+          <p>Signed in as <b>{me.display_name}</b> <RoleBadge role={me.role} />{me.college && <span className="muted"> {me.college}</span>}. Your own progress, rewards and profile settings are on <a href="#me">your profile</a>.</p>
         </div>
       </div>
       {tabs.length > 1 && (
@@ -52,7 +55,6 @@ function Dashboard() {
       <div className="dbody">
         {tab === 'business' && <OwnerHome go={setTab} />}
         {tab === 'ops' && <OpsHome me={me} go={setTab} />}
-        {tab === 'overview' && <Overview me={me} />}
         {tab === 'ideas' && <IdeaQueue />}
         {tab === 'drafts' && <Drafts me={me} />}
         {tab === 'stats' && <Stats />}
@@ -65,8 +67,8 @@ function Dashboard() {
   )
 }
 
-// ---------------------------------------------------------------- overview (every role)
-function Overview({ me }: { me: Me }) {
+// ---------------------------------------------------------------- progress (shown on your own profile)
+export function MyProgress({ me }: { me: Me }) {
   const p = useProgress()
   const pts = Object.entries(p.solved).reduce((s, [slug, v]) => s + earned(bySlug(slug)?.points || 0, v.hints), 0)
   const f = useField()
@@ -80,7 +82,7 @@ function Overview({ me }: { me: Me }) {
     <div className="cols">
       <div>
         <div className="stats">
-          <div className="stat"><b>{streak(p.days)}</b><span>day streak</span></div>
+          <div className="stat"><b>{streak(p.days, p.shielded)}</b><span>day streak</span></div>
           <div className="stat"><b>{Object.keys(p.solved).length}</b><span>solved</span></div>
           <div className="stat"><b>{pts}</b><span>points</span></div>
         </div>
@@ -127,9 +129,19 @@ function Overview({ me }: { me: Me }) {
           <div className="linklist">{dms.map((d) => <a key={d.id} href={`#chat-${d.id}`}>@ {d.title}</a>)}</div>
         )}
         <NextPlans />
-        <Profile me={me} />
+      </div>
+    </div>
+  )
+}
+
+/** Profile settings, the developer application and what your role can do (the Edit tab of your profile). */
+export function EditProfile({ me }: { me: Me }) {
+  return (
+    <div className="cols">
+      <div><Profile me={me} /></div>
+      <div>
         {me.role === 'student' && <Apply me={me} />}
-        {RANK[me.role] >= RANK.developer && <RoleSummary role={me.role} />}
+        {RANK[me.role] >= RANK.developer && <><RoleSummary role={me.role} /><p><a className="btn small" href="#dashboard">Open the team dashboard</a></p></>}
       </div>
     </div>
   )
@@ -208,7 +220,7 @@ function Profile({ me }: { me: Me }) {
         <div><label htmlFor="pl">LinkedIn profile</label><input id="pl" value={f.linkedin} onChange={(e) => set({ linkedin: e.target.value })} maxLength={140} placeholder="linkedin.com/in/your-name" />{liBad && <span className="form-err small">Paste your linkedin.com/in/ link</span>}</div>
       </div>
       <label className="check"><input type="checkbox" checked={f.dms} onChange={(e) => set({ dms: e.target.checked })} /> Allow direct messages</label>
-      <div><button className="btn small primary" disabled={a.busy || pic.busy || f.name.trim().length < 2 || ghBad || liBad}>Save profile</button>{ok && <span className="ok-line"> Saved. <a href={`#u-${me.id}`}>See your public profile</a></span>}</div>
+      <div><button className="btn small primary" disabled={a.busy || pic.busy || f.name.trim().length < 2 || ghBad || liBad}>Save profile</button>{ok && <span className="ok-line"> Saved. <a href="#me">See your public profile</a></span>}</div>
       <ErrorLine msg={a.error} />
     </form>
   )

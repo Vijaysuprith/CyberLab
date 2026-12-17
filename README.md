@@ -16,7 +16,7 @@ What's in it:
 - **Skill Quests (Premium, free in beta):** one topic in four stages: lesson cards, a comic-style story between two
   people at an invented company, an Arena game (hearts, timer, combos, stars) and a boss problem in a sandboxed lab.
   SQL injection and phishing so far (`src/content/quests/`, checked by `scripts/check_quests.ts`).
-- **Accounts and roles:** student, developer, admin, super admin and owner, each with its own dashboard (owner: business view; admins: operations)
+- **Accounts and roles:** student, developer, admin, super admin and owner, a profile with progress and rewards for everyone, and a team dashboard for developers and above (owner: business view; admins: operations)
   (docs/ROLES.md). Permissions are enforced in Postgres with row-level security.
 - **Community:** live chat (study rooms, challenge channels with a spoiler guard, direct messages), challenge
   reviews, and a problem-ideas board that developers adopt into draft challenges.

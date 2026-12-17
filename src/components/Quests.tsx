@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { QUESTS, QUESTS_SOON, XP, questById, type Quest, type Round, type Panel, type Email, type Flag } from '../content/quests'
+import { QUESTS, QUESTS_SOON, XP, questById, type Quest, type Round, type Panel, type Email, type Flag, type GameTheme } from '../content/quests'
 import type { SqlBoss, PhishBoss, LearnCard } from '../content/quests/types'
 import { bySlug } from '../content/challenges'
 import { SqlError, tokenize, where, type Row } from '../lib/minisql'
@@ -10,11 +10,11 @@ import './quests.css'
 // The Learn stage is open to everyone as a preview. Progress is kept in this browser for now.
 
 type Stage = 'learn' | 'story' | 'arena' | 'boss'
-const STAGES: { id: Stage; label: string; icon: string }[] = [
-  { id: 'learn', label: 'Learn', icon: '📘' },
-  { id: 'story', label: 'Story', icon: '💬' },
-  { id: 'arena', label: 'Arena', icon: '⚔️' },
-  { id: 'boss', label: 'Boss', icon: '👾' },
+const STAGES: { id: Stage; label: string; icon: string; game: string }[] = [
+  { id: 'learn', label: 'Learn', icon: '📘', game: 'Tutorial' },
+  { id: 'story', label: 'Story', icon: '💬', game: 'Cutscene' },
+  { id: 'arena', label: 'Arena', icon: '⚔️', game: 'Battle' },
+  { id: 'boss', label: 'Boss', icon: '👾', game: 'Boss fight' },
 ]
 interface Saved { learn?: boolean; story?: boolean; arena?: { stars: number; xp: number }; boss?: { xp: number } }
 const KEY = (id: string) => `skilldeck.quest.${id}`
@@ -33,6 +33,31 @@ const rankOf = (xp: number) => {
   while (i + 1 < RANKS.length && xp >= RANKS[i + 1][0]) i++
   return { name: RANKS[i][1], next: RANKS[i + 1]?.[0], from: RANKS[i][0] }
 }
+/** each cleared stage knocks a quarter off the boss's health */
+const bossHp = (s: Saved) => 100 - STAGES.filter((st) => done(s, st.id)).length * 25
+
+/** A small emblem for each game genre, drawn in the quest's accent colour. */
+export function Emblem({ theme }: { theme: GameTheme }) {
+  const art: Record<GameTheme, ReactNode> = {
+    dungeon: <><path d="M12 54V24l6-6v-6h6v6h16v-6h6v6l6 6v30z" className="e-fill" /><path d="M26 54V40a6 6 0 0 1 12 0v14" className="e-cut" /><circle cx="32" cy="45" r="2.5" className="e-hi" /><path d="M18 30h4M42 30h4" className="e-line" /></>,
+    noir: <><rect x="8" y="18" width="34" height="24" rx="3" className="e-fill" /><path d="M8 20l17 13 17-13" className="e-line dark" /><circle cx="42" cy="38" r="11" className="e-ring" /><path d="M50 46l7 7" className="e-thick" /></>,
+    platformer: <><rect x="8" y="44" width="14" height="12" className="e-fill" /><rect x="25" y="34" width="14" height="22" className="e-fill" /><rect x="42" y="24" width="14" height="32" className="e-fill" /><path d="M12 36q10-22 30-16" className="e-dash" /><path d="M38 16l5 4-6 3" className="e-line" /></>,
+    puzzle: <><circle cx="32" cy="34" r="20" className="e-fill" /><circle cx="32" cy="34" r="11" className="e-cut" /><path d="M32 23v-4M43 34h4M32 45v4M21 34h-4" className="e-line dark" /><path d="M32 34l6-5" className="e-thick" /></>,
+    stealth: <><circle cx="32" cy="34" r="22" className="e-ring" /><circle cx="32" cy="34" r="13" className="e-ring" /><path d="M32 34L50 20A22 22 0 0 1 54 34z" className="e-fill" /><circle cx="42" cy="40" r="3" className="e-hi" /><circle cx="22" cy="26" r="2" className="e-hi" /></>,
+    survival: <><path d="M32 8l20 8v14c0 12-8 22-20 26-12-4-20-14-20-26V16z" className="e-fill" /><rect x="24" y="30" width="16" height="12" rx="2" className="e-cut" /><path d="M27 30v-4a5 5 0 0 1 10 0v4" className="e-line dark" /></>,
+  }
+  return <svg className="qs-emblem" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">{art[theme]}</svg>
+}
+
+function BossBar({ name, hp, small }: { name: string; hp: number; small?: boolean }) {
+  return (
+    <div className={`qs-boss ${small ? 'sm' : ''} ${hp <= 0 ? 'ko' : ''}`}>
+      <div className="qs-boss-h"><span>Boss: <b>{name}</b></span><span>{hp <= 0 ? 'Defeated' : `HP ${hp}%`}</span></div>
+      <div className="qs-boss-bar" role="progressbar" aria-label={`${name} health`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={hp}><i style={{ width: `${Math.max(0, hp)}%` }} /></div>
+    </div>
+  )
+}
+
 const Premium = () => <span className="qs-premium" title="Part of the planned Pro plan. Free for everyone signed in while SkillDeck is in beta.">Premium · free in beta</span>
 
 /** stable shuffle so options move around but don't jump on re-render */
@@ -55,6 +80,7 @@ export default function QuestsRoute({ id }: { id?: string }) {
 /* ---------------- map ---------------- */
 
 function QuestMap({ note }: { note?: string }) {
+  const session = useSession()
   const all = QUESTS.map((q) => ({ q, s: load(q.id) }))
   const total = all.reduce((n, x) => n + xpOf(x.s), 0)
   const stars = all.reduce((n, x) => n + (x.s.arena?.stars ?? 0), 0)
@@ -66,10 +92,12 @@ function QuestMap({ note }: { note?: string }) {
         <div className="wrap qs-hero-in">
           <div>
             <p className="qs-kicker">Cybersecurity · Skill Quests <Premium /></p>
-            <h1>Learn it. Live it. Beat the boss.</h1>
-            <p className="qs-lead">Each quest takes one topic through four stages: a short lesson, a story at a real-style company, an Arena where every answer counts (hearts, timer, combos, stars), and a boss problem in a sandboxed lab.</p>
+            <h1>Choose your world. <span className="qs-h-glow">Beat the boss.</span></h1>
+            <p className="qs-lead">Every topic is a game world: a dungeon crawl, a detective case, a stealth mission. Clear the tutorial, watch the cutscene at a real-style company, survive the battle round (hearts, timer, combos, stars) and take down the boss in a sandboxed lab.</p>
+            <div className="qs-legend" aria-label="Stages">{STAGES.map((st) => <span key={st.id}><i>{st.icon}</i>{st.game}</span>)}</div>
           </div>
           <div className="qs-player" aria-label="Your quest stats">
+            <div className="qs-p1">Player 1{session.me ? `: ${session.me.display_name}` : ''}</div>
             <div className="qs-rank"><span>Rank</span><b>{r.name}</b></div>
             <div className="qs-xpbar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label="Progress to next rank"><i style={{ width: `${pct}%` }} /></div>
             <div className="qs-stats"><span><b>{total}</b> XP</span><span><b>{stars}</b> ★</span><span><b>{all.filter((x) => x.s.boss).length}</b>/{QUESTS.length} bosses</span></div>
@@ -81,38 +109,51 @@ function QuestMap({ note }: { note?: string }) {
         {note && <p className="iv-note">{note}</p>}
         <div className="qs-worlds">
           {all.map(({ q, s }, i) => (
-            <article key={q.id} className={`qs-world qs-${q.side}`}>
-              <div className="qs-world-h">
-                <span className="qs-world-n">World {i + 1}</span>
-                <span className={`qs-side ${q.side}`}>{q.side === 'attack' ? 'Attack' : 'Defence'}</span>
-                <span className="muted small">{q.level} · ~{q.minutes} min</span>
+            <article key={q.id} className={`qs-world qs-${q.side} gt-${q.game.theme}`}>
+              <div className="qs-cart">
+                <Emblem theme={q.game.theme} />
+                <div>
+                  <div className="qs-world-h">
+                    <span className="qs-world-n">World {i + 1}</span>
+                    <span className="qs-genre">{q.game.genre}</span>
+                  </div>
+                  <h2>{q.game.world}</h2>
+                  <p className="qs-topic"><span className={`qs-side ${q.side}`}>{q.side === 'attack' ? 'Attack' : 'Defence'}</span> {q.title} · {q.level} · ~{q.minutes} min</p>
+                </div>
               </div>
-              <h2>{q.title}</h2>
-              <p className="muted">{q.tagline}</p>
+              <p className="qs-hook">{q.game.hook}</p>
               <ol className="qs-path">
                 {STAGES.map((st) => {
                   const d = done(s, st.id), u = unlocked(s, st.id)
                   return (
                     <li key={st.id} className={d ? 'done' : u ? 'open' : 'locked'}>
-                      <a href={`#quest-${q.id}`} onClick={() => { try { sessionStorage.setItem('skilldeck.quest.stage', st.id) } catch { /* ignore */ } }} aria-label={`${st.label}: ${d ? 'done' : u ? 'open' : 'locked'}`}>
+                      <a href={`#quest-${q.id}`} onClick={() => { try { sessionStorage.setItem('skilldeck.quest.stage', st.id) } catch { /* ignore */ } }} aria-label={`${st.game} (${st.label}): ${d ? 'done' : u ? 'open' : 'locked'}`}>
                         <span className="qs-node">{d ? '✓' : u ? st.icon : '🔒'}</span>
-                        <span>{st.label}</span>
+                        <span>{st.game}</span>
                       </a>
                     </li>
                   )
                 })}
               </ol>
+              <BossBar name={q.game.boss} hp={bossHp(s)} small />
               <div className="qs-world-f">
                 <span className="small">{xpOf(s)} XP{s.arena ? ` · ${'★'.repeat(s.arena.stars)}${'☆'.repeat(3 - s.arena.stars)}` : ''}</span>
-                <a className="btn primary small" href={`#quest-${q.id}`}>{s.boss ? 'Replay' : s.learn ? 'Continue' : 'Start quest'}</a>
+                <a className="btn primary small qs-start" href={`#quest-${q.id}`}>{s.boss ? 'Replay' : s.learn ? 'Continue' : 'Press start'}</a>
               </div>
             </article>
           ))}
           {QUESTS_SOON.map((t) => (
-            <article key={t} className="qs-world qs-soon" aria-label={`${t}: coming soon`}>
-              <div className="qs-world-h"><span className="qs-world-n">Coming soon</span></div>
-              <h2>🔒 {t}</h2>
-              <p className="muted">Same four stages. Vote for what comes next in Ideas.</p>
+            <article key={t.title} className={`qs-world qs-soon gt-${t.game.theme}`} aria-label={`${t.title}: coming soon`}>
+              <div className="qs-cart">
+                <Emblem theme={t.game.theme} />
+                <div>
+                  <div className="qs-world-h"><span className="qs-world-n">Coming soon</span><span className="qs-genre">{t.game.genre}</span></div>
+                  <h2>{t.game.world}</h2>
+                  <p className="qs-topic">🔒 {t.title}</p>
+                </div>
+              </div>
+              <p className="qs-hook">{t.game.hook}</p>
+              <p className="muted small">Vote for what comes next in <a href="#ideas">Ideas</a>.</p>
             </article>
           ))}
         </div>
@@ -145,21 +186,26 @@ function QuestPage({ q }: { q: Quest }) {
 
   return (
     <div className="qs-page">
-      <header className={`qs-top qs-${q.side}`}>
+      <header className={`qs-top qs-${q.side} gt-${q.game.theme}`}>
         <div className="wrap qs-top-in">
           <a href="#quests" className="qs-back" aria-label="All quests">←</a>
+          <Emblem theme={q.game.theme} />
           <div className="qs-top-t">
-            <div className="qs-co">{q.app.name} · Skill Quest <Premium /></div>
-            <h1>{q.title}</h1>
+            <div className="qs-co">{q.game.genre} · {q.app.name} <Premium /></div>
+            <h1>{q.game.world}</h1>
+            <div className="qs-co">Topic: {q.title}</div>
           </div>
-          <div className="qs-top-xp"><b>{xpOf(s)}</b> XP</div>
+          <div className="qs-top-r">
+            <div className="qs-top-xp"><b>{xpOf(s)}</b> XP</div>
+            <BossBar name={q.game.boss} hp={bossHp(s)} />
+          </div>
         </div>
         <nav className="wrap qs-steps" aria-label="Quest stages">
           {STAGES.map((st, i) => {
             const u = unlocked(s, st.id), d = done(s, st.id)
             return (
               <button key={st.id} className={`${stage === st.id ? 'on' : ''} ${d ? 'done' : ''}`} disabled={!u} aria-current={stage === st.id ? 'step' : undefined} onClick={() => goStage(st.id)}>
-                <span className="qs-step-n">{d ? '✓' : u ? i + 1 : '🔒'}</span>{st.label}
+                <span className="qs-step-n">{d ? '✓' : u ? i + 1 : '🔒'}</span><span className="qs-step-l"><small>{st.game}</small>{st.label}</span>
               </button>
             )
           })}

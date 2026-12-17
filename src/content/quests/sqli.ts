@@ -9,6 +9,7 @@ const STAFF = [
 
 export const QUEST_SQLI: Quest = {
   id: 'sql-injection',
+  game: { theme: 'dungeon', genre: 'Dungeon crawler', world: 'The Query Dungeon', boss: 'The Gatekeeper', hook: 'A login gate guards the treasure room. Find the words that make it open, then forge a lock it cannot be talked past.' },
   title: 'SQL Injection',
   tagline: 'When a login box starts taking orders: break a lab login, then make it unbreakable.',
   side: 'attack',

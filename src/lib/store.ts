@@ -3,7 +3,9 @@ import { useSyncExternalStore } from 'react'
 
 export interface Progress {
   solved: Record<string, { at: string; hints: number }>
-  hints: Record<string, number>
+  hints: Record<string, number> // hint levels opened that cost points
+  passHints?: Record<string, number> // hint levels opened with a hint pass (free)
+  shielded?: string[] // missed days covered by a streak shield
   drafts: Record<string, string>
   days: string[] // local dates (YYYY-MM-DD) with at least one solve
   owner?: string | null // account this progress belongs to; null = made while signed out
@@ -48,8 +50,25 @@ export const progress = {
     })
   },
   useHint(slug: string, level: number) {
-    if ((state.hints[slug] || 0) >= level) return
-    save({ ...state, hints: { ...state.hints, [slug]: level } })
+    const free = state.passHints?.[slug] || 0
+    if ((state.hints[slug] || 0) + free >= level) return
+    save({ ...state, hints: { ...state.hints, [slug]: level - free } })
+  },
+  /** open the next hint with a hint pass: no points lost */
+  usePass(slug: string) {
+    save({ ...state, passHints: { ...state.passHints, [slug]: (state.passHints?.[slug] || 0) + 1 } })
+  },
+  /** Spend streak shields on missed days (at most 2 in a row) so the streak carries on. Returns days covered. */
+  applyShields(available: number): string[] {
+    const have = new Set([...state.days, ...(state.shielded ?? [])])
+    if (!state.days.length || available <= 0) return []
+    const key = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    const d = new Date(); d.setDate(d.getDate() - 1)
+    const gap: string[] = []
+    while (!have.has(key(d)) && gap.length < 3) { gap.push(key(d)); d.setDate(d.getDate() - 1) }
+    if (!gap.length || gap.length > Math.min(2, available) || !have.has(key(d))) return []
+    save({ ...state, shielded: [...(state.shielded ?? []), ...gap] })
+    return gap
   },
   draft(slug: string, code: string) {
     state = { ...state, drafts: { ...state.drafts, [slug]: code } }
@@ -74,8 +93,8 @@ export const progress = {
 
 export const useProgress = () => useSyncExternalStore(progress.subscribe, progress.get)
 
-export function streak(days: string[]): number {
-  const set = new Set(days)
+export function streak(days: string[], shielded: string[] = []): number {
+  const set = new Set([...days, ...shielded])
   const d = new Date()
   // today not solved yet still keeps yesterday's streak alive
   if (!set.has(today())) d.setDate(d.getDate() - 1)

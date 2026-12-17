@@ -127,6 +127,18 @@ Each run builds the next batch from plan.ts (first unbuilt rows per field), in p
       `npm run check` proves SQL payloads and fixes against minisql. First two quests: SQL injection (TiffinBox staff
       portal: break in as admin, pick the patch, replay the attack) and Phishing Detective (PayNest: five-email inbox
       with headers, link peek and red flags) (2026-12-16)
+- [x] Fix the Solutions tab on tab switch: no false "Share your solution" while loading (the edit form could open empty and
+      overwrite a shared solution), an open form keeps what you typed, and a fresh solve waits for the account before
+      unlocking (2026-12-17)
+- [x] One place for your own things: profile tabs Profile, Progress, Rewards, Edit profile (`#me`); the Dashboard is for
+      developers and above only (2026-12-17)
+- [x] Rewards: ranks by points (Rookie to Legend) with rank frames on profile and leaderboard, solve badge ladder (bronze to
+      platinum, overall and per field), and point unlocks: hint passes (1 per 250 pts), streak shields (1 per 500 pts),
+      leaderboard glow, Legend card. No database change: worked out from points; passes and shields kept in the browser (2026-12-17)
+- [x] Skill Quests game skins: each quest is a world in a genre (SQL injection: dungeon crawler; phishing: detective case;
+      coming soon: platformer, puzzle vault, stealth recon, survival), emblems, boss HP bars that drop as you clear stages,
+      Tutorial / Cutscene / Battle / Boss fight stage names (2026-12-17)
+- [ ] Save hint passes and streak shields to the account (with quest XP, below)
 - [ ] Next quests: cross-site scripting, password cracking and hashing, Nmap scanning, ransomware response
 - [ ] Skill Quests: save XP, stars and stage progress to the account (today it is kept in the browser); quest XP on
       the leaderboard

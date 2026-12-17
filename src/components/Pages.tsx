@@ -82,7 +82,7 @@ export function ProgressPage() {
       <div className="cols" style={{ marginTop: 20 }}>
         <div>
           <div className="stats">
-            <div className="stat"><b>{streak(p.days)}</b><span>day streak</span></div>
+            <div className="stat"><b>{streak(p.days, p.shielded)}</b><span>day streak</span></div>
             <div className="stat"><b>{solved.length}/{live.length}</b><span>solved</span></div>
             <div className="stat"><b>{pts}</b><span>points</span></div>
           </div>

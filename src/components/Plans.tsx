@@ -208,7 +208,7 @@ export function LegalPage({ kind }: { kind: 'about' | 'privacy' | 'terms' | 'ref
           <p>Accounts and posts are stored with Supabase, our database provider. Code you run is executed in your own browser. We do not sell your data, show ads or use advertising trackers.</p>
           <h2>Your choices</h2>
           <ul>
-            <li>Edit or remove your photo and profile details at any time from your dashboard.</li>
+            <li>Edit or remove your photo and profile details at any time from your profile (Edit profile).</li>
             <li>Delete shared solutions and posts you wrote.</li>
             <li>Ask for your account and data to be deleted through the <a href="#contact">contact page</a>; we will do it within 30 days.</li>
           </ul>
@@ -235,7 +235,7 @@ export function LegalPage({ kind }: { kind: 'about' | 'privacy' | 'terms' | 'ref
         {kind === 'refunds' && <>
           <p>SkillDeck is free today and nothing can be bought yet. This is the policy that will apply when paid plans open.</p>
           <ul>
-            <li><b>Cancel any time</b> from your dashboard. You keep paid features until the end of the period you paid for, and you will not be charged again.</li>
+            <li><b>Cancel any time</b> from your profile. You keep paid features until the end of the period you paid for, and you will not be charged again.</li>
             <li><b>7-day refund:</b> if a new paid plan is not for you, ask within 7 days of the first payment for a full refund.</li>
             <li><b>Charged by mistake</b> (double charge, or a renewal you had cancelled): full refund.</li>
             <li>Refunds go back to the original payment method, normally within 5 to 7 working days after we approve them.</li>

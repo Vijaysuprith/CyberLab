@@ -260,3 +260,64 @@
   .qs-page *, .qs-map * { animation: none !important; transition: none !important }
   .qs-confetti { display: none }
 }
+
+/* game skins: each quest is a world in a genre (content/quests: game.theme) */
+.gt-dungeon { --gc: #ff8a3d; --gc-2: #3a1f12 } .gt-noir { --gc: #f2c14e; --gc-2: #10262b }
+.gt-platformer { --gc: #43d39e; --gc-2: #0e2e22 } .gt-puzzle { --gc: #b28cff; --gc-2: #231541 }
+.gt-stealth { --gc: #4fd1e6; --gc-2: #0b2530 } .gt-survival { --gc: #ff6b6b; --gc-2: #34121a }
+.qs-h-glow { color: #ffcf70; text-shadow: 0 0 24px rgba(255, 181, 71, .45) }
+.qs-hero { position: relative; overflow: hidden }
+.qs-hero::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .035) 0 1px, transparent 1px 4px); }
+.qs-hero-in { position: relative; z-index: 1 }
+.qs-legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px }
+.qs-legend span { display: inline-flex; align-items: center; gap: 6px; font: 600 13px var(--mono); text-transform: uppercase; letter-spacing: .05em; background: rgba(255, 255, 255, .07); border: 1px solid rgba(255, 255, 255, .14); border-radius: 8px; padding: 5px 10px; color: var(--qs-ink) }
+.qs-legend span + span::before { content: '›'; margin-right: 6px; color: var(--qs-glow); display: none }
+.qs-p1 { font: 700 12px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: #ffcf70; animation: qs-blink 1.6s steps(2) infinite }
+@keyframes qs-blink { 50% { opacity: .55 } }
+
+.qs-world.gt-dungeon, .qs-world.gt-noir, .qs-world[class*='gt-'] { --wc: var(--gc) }
+.qs-world { padding: 0; gap: 12px; transition: transform .18s, box-shadow .18s }
+.qs-world:not(.qs-soon):hover { transform: translateY(-4px); box-shadow: 0 14px 34px color-mix(in srgb, var(--gc, var(--cobalt)) 22%, transparent) }
+.qs-world::before { height: 0 }
+.qs-world > :not(.qs-cart) { margin-inline: 20px }
+.qs-world > :last-child { margin-bottom: 18px }
+.qs-cart { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; align-items: center; padding: 18px 20px; color: #fff;
+  background: radial-gradient(260px 120px at 0% 0%, color-mix(in srgb, var(--gc) 40%, transparent), transparent 70%), linear-gradient(150deg, var(--gc-2), #0b1030);
+  border-bottom: 3px solid var(--gc); position: relative }
+.qs-cart::after { content: ''; position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .05) 1px, transparent 1px); background-size: 12px 12px; mask-image: linear-gradient(90deg, transparent 30%, #000) }
+.qs-cart h2 { color: #fff; font-size: 23px; margin: 4px 0 6px }
+.qs-cart .qs-world-n { color: rgba(255, 255, 255, .7) }
+.qs-genre { font: 700 11.5px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--gc); border: 1px solid color-mix(in srgb, var(--gc) 60%, transparent); border-radius: 6px; padding: 2px 7px }
+.qs-topic { margin: 0; font-size: 13.5px; color: rgba(255, 255, 255, .78); display: flex; gap: 6px; align-items: center; flex-wrap: wrap }
+.qs-hook { margin: 0; font-size: 15px; color: var(--ink-2) }
+.qs-soon { opacity: 1; border-style: dashed }
+.qs-soon .qs-cart { filter: saturate(.55) brightness(.85) }
+.qs-soon .qs-emblem { opacity: .7 }
+.qs-path li.open .qs-node { box-shadow: 0 0 0 3px var(--gc, var(--wc)), 0 0 16px color-mix(in srgb, var(--gc, var(--wc)) 60%, transparent) }
+.btn.qs-start { background: var(--gc, var(--cobalt)); border-color: var(--gc, var(--cobalt)); color: #10131f; font-family: var(--mono); text-transform: uppercase; letter-spacing: .06em; font-weight: 800 }
+.btn.qs-start:hover { filter: brightness(1.08) }
+
+.qs-emblem { flex: none; filter: drop-shadow(0 0 10px color-mix(in srgb, var(--gc) 55%, transparent)) }
+.qs-emblem .e-fill { fill: var(--gc) } .qs-emblem .e-cut { fill: var(--gc-2) } .qs-emblem .e-hi { fill: #fff }
+.qs-emblem .e-line { stroke: #fff; stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round } .qs-emblem .e-line.dark { stroke: var(--gc-2) }
+.qs-emblem .e-ring { fill: none; stroke: var(--gc); stroke-width: 4 } .qs-emblem .e-thick { stroke: var(--gc); stroke-width: 6; stroke-linecap: round }
+.qs-emblem .e-dash { fill: none; stroke: #fff; stroke-width: 2.5; stroke-dasharray: 4 4 }
+
+.qs-boss { display: grid; gap: 5px }
+.qs-boss-h { display: flex; justify-content: space-between; gap: 10px; font: 600 12.5px var(--mono); text-transform: uppercase; letter-spacing: .04em; color: var(--ink-2) }
+.qs-boss-h b { color: var(--ink) }
+.qs-boss-bar { height: 10px; border-radius: 3px; background: var(--panel-2); overflow: hidden; border: 1px solid var(--rule) }
+.qs-boss-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ff4d4d, #ff9a3d); transition: width .8s cubic-bezier(.2, .9, .3, 1.2) }
+.qs-boss.ko .qs-boss-h span:last-child { color: var(--good); font-weight: 800 }
+.qs-top .qs-boss { min-width: 220px }
+.qs-top .qs-boss-h, .qs-top .qs-boss-h b { color: var(--qs-ink) }
+.qs-top .qs-boss-bar { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .2) }
+
+.qs-top[class*='gt-'] { background: radial-gradient(700px 220px at 10% 0%, color-mix(in srgb, var(--gc) 35%, transparent), transparent 70%), linear-gradient(160deg, var(--gc-2) 0%, var(--qs-night) 100%); border-bottom: 3px solid var(--gc) }
+.qs-top .qs-emblem { width: 52px; height: 52px }
+.qs-top-r { display: grid; gap: 10px; justify-items: end }
+.qs-steps button.on { border-bottom-color: var(--gc, #ffb547) }
+.qs-step-l { display: grid; text-align: left; line-height: 1.15 }
+.qs-step-l small { font: 600 10.5px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--gc, var(--qs-glow)); opacity: .9 }
+@media (max-width: 720px) { .qs-top-in { flex-wrap: wrap } .qs-top-r { width: 100%; justify-items: stretch; grid-template-columns: auto 1fr; align-items: center } .qs-top .qs-emblem { display: none } }
+@media (prefers-reduced-motion: reduce) { .qs-p1 { animation: none } .qs-world { transition: none } }

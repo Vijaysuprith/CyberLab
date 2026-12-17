@@ -1,7 +1,8 @@
 import { useEffect, lazy, Suspense } from 'react'
 import { CHALLENGES, bySlug } from './content/challenges'
 import { useRoute } from './lib/route'
-import { earned, streak, useProgress } from './lib/store'
+import { progress, streak, useProgress } from './lib/store'
+import { myPoints, rankOf, shieldsLeft } from './lib/rewards'
 import { Flame, Toaster } from './components/ui'
 import Home from './components/Home'
 import Problems from './components/Problems'
@@ -14,7 +15,7 @@ import { AccountChip, DemoBanner, LoginPage } from './components/community/Auth'
 import { IdeaPage, IdeasPage, NewIdeaPage } from './components/community/Ideas'
 import { ChatPage } from './components/community/Chat'
 import { DashboardPage } from './components/community/Dashboard'
-import { LeaderboardPage, ProfilePage } from './components/community/Profile'
+import { LeaderboardPage, ProfilePage, type ProfileTab } from './components/community/Profile'
 import { useRpc } from './components/community/shared'
 import { FieldPicker, FieldSwitch } from './components/Fields'
 import { AlgoLabPage, AlgoPage } from './components/AlgoLab'
@@ -51,10 +52,12 @@ export default function App() {
   useCommunityVersion() // re-render when published community challenges arrive
   useEffect(() => { loadCommunity() }, [session.me?.id])
   useEffect(() => { if (session.me) syncProgress() }, [session.me])
-  const pts = Object.entries(p.solved).reduce((s, [slug, v]) => s + earned(bySlug(slug)?.points || 0, v.hints), 0)
+  const pts = myPoints(p)
+  // a missed day is covered by a streak shield when one is left
+  useEffect(() => { progress.applyShields(shieldsLeft(progress.get())) }, [pts])
   const slug = route.startsWith('c-') ? route.slice(2) : ''
   const ch = slug ? bySlug(slug) : undefined
-  const section = ch ? 'problems' : route.startsWith('idea') || route === 'new-idea' ? 'ideas' : route.startsWith('chat') ? 'chat'
+  const section = ch ? 'problems' : route.startsWith('idea') || route === 'new-idea' ? 'ideas' : route.startsWith('chat') ? 'chat' : /^me(-|$)/.test(route) ? 'me'
     : route.startsWith('quest') ? 'quests'
     : route.startsWith('algo') ? 'algo' : /^(glossary|term-|daily|tracks|pulse|careers|interview|project)/.test(route) ? 'learn' : route
   const num = (prefix: string) => Number(route.slice(prefix.length)) || undefined
@@ -88,6 +91,7 @@ export default function App() {
   else if (route === 'leaderboard') view = <LeaderboardPage />
   else if (route === 'fields') view = <FieldPicker />
   else if (/^u-[0-9a-f-]{36}$/.test(route)) view = <ProfilePage key={route} id={route.slice(2)} />
+  else if (/^me(-(progress|rewards|edit))?$/.test(route)) view = <ProfilePage key="me" id="me" tab={(route.slice(3) || 'profile') as ProfileTab} />
   else view = <Home />
 
   return (
@@ -103,9 +107,9 @@ export default function App() {
             {NAV.map(([r, l]) => <a key={r} href={`#${r}`} aria-current={section === r ? 'page' : undefined}>{l}</a>)}
           </nav>
           <div className="me">
-            {session.me && <a className={`btn small dash-btn ${section === 'dashboard' ? 'on' : ''}`} href="#dashboard" aria-current={section === 'dashboard' ? 'page' : undefined}>Dashboard</a>}
-            <span className="pill" title="Day streak"><Flame />{streak(p.days)}</span>
-            <span className="pill pts" title="Points">{pts} pts</span>
+            {session.me && session.me.role !== 'student' && <a className={`btn small dash-btn ${section === 'dashboard' ? 'on' : ''}`} href="#dashboard" aria-current={section === 'dashboard' ? 'page' : undefined}>Dashboard</a>}
+            <span className="pill" title="Day streak"><Flame />{streak(p.days, p.shielded)}</span>
+            <a className={`pill pts rc-${rankOf(pts).rank.id}`} href={session.me ? '#me-rewards' : '#progress'} title={`${rankOf(pts).rank.name} rank: see rewards`}>{pts} pts</a>
             <AccountChip />
           </div>
         </div>

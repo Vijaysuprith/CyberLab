@@ -93,7 +93,7 @@ function FieldHome() {
           <div>
             <div className="sec-h"><h2>Your week</h2><a href="#progress">Full progress</a></div>
             <div className="stats">
-              <div className="stat"><b>{streak(p.days)}</b><span>day streak</span></div>
+              <div className="stat"><b>{streak(p.days, p.shielded)}</b><span>day streak</span></div>
               <div className="stat"><b>{Object.keys(p.solved).length}</b><span>solved</span></div>
               <div className="stat"><b>{pts}</b><span>points</span></div>
             </div>

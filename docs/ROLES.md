@@ -37,7 +37,11 @@ cannot be muted.
 
 ## Dashboards
 
-**Student:** progress, streak and points; today's daily challenge; progress in each field; three suggestions
+Everyone's own things live on their profile (`#me`), with four tabs: **Profile** (the public view), **Progress**,
+**Rewards** (rank, solve badges, hint passes, streak shields, unlocks) and **Edit profile**. The Dashboard button is
+shown to developers and above only and holds team tools; a student opening `#dashboard` lands on `#me`.
+
+**Progress tab (every role):** progress, streak and points; today's daily challenge; progress in each field; three suggestions
 (the easiest open challenge in your least practised track, then the next easiest); my proposals and their status;
 conversations; what is coming next (Industry Projects, Team Up) and whether you asked for it.
 

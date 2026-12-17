@@ -14,6 +14,7 @@ import { go } from '../lib/route'
 import { KeyTerms } from './Learn'
 import { visualById } from './AlgoLab'
 import { useRpc } from './community/shared'
+import { HINT_PASS_EVERY, passesLeft } from '../lib/rewards'
 
 type Tab = 'learn' | 'task' | 'hints' | 'flip' | 'industry' | 'editorial' | 'solutions' | 'reviews'
 const TABS: [Tab, string][] = [
@@ -153,25 +154,29 @@ export default function ChallengePage({ c, preview = false }: { c: Challenge; pr
 
 function Hints({ c, solved }: { c: Challenge; solved: boolean }) {
   const p = useProgress()
-  const used = solved ? 3 : p.hints[c.slug] || 0
+  const used = solved ? 3 : (p.hints[c.slug] || 0) + (p.passHints?.[c.slug] || 0)
+  const passes = passesLeft(p)
   const names = ['Nudge', 'Approach', 'Near-solution']
   return (
     <>
       <h2>Hints</h2>
-      <p className="muted">Each hint you open before solving takes 15% off this challenge's points.</p>
+      <p className="muted">Each hint you open before solving takes 15% off this challenge's points. A hint pass opens one for free{passes > 0 ? `: you have ${passes}.` : `; you earn one every ${HINT_PASS_EVERY} points.`}</p>
       {c.hints?.map((h, i) => {
         const open = i < used
-        const canOpen = i === used
+        const canOpen = i === used && !solved
         return (
           <div className="hint" key={i}>
-            <button
-              onClick={() => canOpen && progress.useHint(c.slug, i + 1)}
-              disabled={!open && !canOpen}
-              aria-expanded={open}
-            >
-              <span>{names[i]}</span>
-              <span className="muted">{open ? 'Shown' : canOpen ? 'Show (−15%)' : 'Open the previous hint first'}</span>
-            </button>
+            <div className="hint-h">
+              <button
+                onClick={() => canOpen && progress.useHint(c.slug, i + 1)}
+                disabled={!open && !canOpen}
+                aria-expanded={open}
+              >
+                <span>{names[i]}</span>
+                <span className="muted">{open ? 'Shown' : canOpen ? 'Show (−15%)' : 'Open the previous hint first'}</span>
+              </button>
+              {canOpen && passes > 0 && <button className="pass-btn" onClick={() => progress.usePass(c.slug)} title="Open this hint without losing points">Use a hint pass <b>{passes}</b></button>}
+            </div>
             {open && <div>{h}</div>}
           </div>
         )

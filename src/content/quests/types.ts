@@ -55,8 +55,13 @@ export interface Email {
 }
 export interface PhishBoss { kind: 'phish-inbox'; inbox: Email[] }
 
+/** The game skin a quest wears: a genre reference that sets its look, world name and boss name. */
+export type GameTheme = 'dungeon' | 'noir' | 'platformer' | 'puzzle' | 'stealth' | 'survival'
+export interface GameSkin { theme: GameTheme; genre: string; world: string; boss: string; hook: string }
+
 export interface Quest {
   id: string
+  game: GameSkin
   title: string
   tagline: string
   side: 'attack' | 'defence'

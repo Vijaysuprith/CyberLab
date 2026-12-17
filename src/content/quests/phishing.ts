@@ -2,6 +2,7 @@ import type { Quest } from './types'
 
 export const QUEST_PHISHING: Quest = {
   id: 'phishing',
+  game: { theme: 'noir', genre: 'Detective mystery', world: 'Case File: The Poisoned Inbox', boss: 'The Impostor', hook: 'Rain on the window, five emails on the desk, one of them lying. Read the clues the sender forgot to hide.' },
   title: 'Phishing Detective',
   tagline: 'One email can open the whole company. Learn to read what the inbox hides, then clear a poisoned inbox.',
   side: 'defence',

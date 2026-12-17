@@ -3,18 +3,25 @@ import { api, friendly, ROLE_LABEL, useSession, type Role } from '../../lib/back
 
 export const RoleBadge = ({ role }: { role: Role }) => <span className={`role role-${role}`}>{ROLE_LABEL[role]}</span>
 
-export function useRpc<T>(fn: string, args: Record<string, unknown> = {}, deps: unknown[] = []) {
-  const [data, setData] = useState<T | null>(null)
+// last answer per call, so a tab that is switched away and back shows its data at once while it refreshes
+const rpcCache = new Map<string, unknown>()
+
+/** cache: keep the last answer for these args and deps, shown straight away on the next mount */
+export function useRpc<T>(fn: string, args: Record<string, unknown> = {}, deps: unknown[] = [], cache = false) {
+  const key = JSON.stringify(args)
+  const ckey = cache ? JSON.stringify([fn, key, deps]) : ''
+  const [data, setData] = useState<T | null>(() => (cache && rpcCache.has(ckey) ? (rpcCache.get(ckey) as T) : null))
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
-  const key = JSON.stringify(args)
   const reload = useCallback(async () => {
     try {
       const b = await api()
-      setData(await b.rpc<T>(fn, JSON.parse(key)))
+      const r = await b.rpc<T>(fn, JSON.parse(key))
+      if (ckey) rpcCache.set(ckey, r)
+      setData(r)
       setError('')
     } catch (e) { setError(friendly(e)) } finally { setLoading(false) }
-  }, [fn, key])
+  }, [fn, key, ckey])
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { reload() }, [reload, ...deps])
   return { data, error, loading, reload }

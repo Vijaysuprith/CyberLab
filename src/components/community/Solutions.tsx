@@ -1,33 +1,51 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, atLeast, useSession, type Role } from '../../lib/backend'
 import { progress } from '../../lib/store'
+import { attemptsSaved } from '../../lib/sync'
 import { ago, ErrorLine, ReportButton, RoleBadge, useAction, useRpc, UserLink } from './shared'
 import { ModerateBtn } from './Ideas'
 
 interface Sol { user_id: string; name: string; role: Role; language: string; code: string; explanation: string; hidden: boolean; created_at: string; votes: number; voted: boolean }
 
+// An open share form survives switching to another tab and back (per challenge, until the page reloads).
+const openForms = new Map<string, { code: string; explanation: string }>()
+
 export function SolutionsTab({ slug, solvedLocally }: { slug: string; solvedLocally: boolean }) {
   const s = useSession()
-  const { data, error, reload } = useRpc<{ can_read: boolean; items: Sol[] }>('list_solutions', { p_slug: slug }, [s.me?.id, solvedLocally])
-  const { data: count } = useRpc<number>('solution_count', { p_slug: slug }, [s.me?.id])
+  const { data, error, reload } = useRpc<{ can_read: boolean; items: Sol[] }>('list_solutions', { p_slug: slug }, [s.me?.id], true)
+  const { data: count } = useRpc<number>('solution_count', { p_slug: slug }, [s.me?.id], true)
+  // Just solved here: the solve may still be on its way to the account, so wait for it and ask again.
+  const [checking, setChecking] = useState(false)
+  const tries = useRef(0)
+  useEffect(() => {
+    if (!s.me || !solvedLocally || !data || data.can_read || tries.current >= 3) return
+    tries.current++
+    setChecking(true)
+    let live = true
+    attemptsSaved().then(() => new Promise((r) => setTimeout(r, 400 * tries.current))).then(() => { if (live) return reload() }).finally(() => live && setChecking(false))
+    return () => { live = false }
+  }, [s.me, solvedLocally, data, reload])
   if (!s.me) return (<><h2>Solutions</h2><p className="muted">Sign in to share and read solutions.</p><a className="btn small primary" href="#login">Sign in</a></>)
-  if (data && !data.can_read) {
+  if (!data) return (<><h2>Solutions</h2>{error ? <ErrorLine msg={error} /> : <p className="muted">Loading solutions…</p>}</>)
+  if (!data.can_read) {
     return (
       <>
         <h2>Solutions</h2>
-        <div className="locked"><b>{count ?? 0} {count === 1 ? 'person has' : 'people have'} shared a solution.</b><span>Solve the challenge to read them. No spoilers.</span></div>
+        {solvedLocally && checking
+          ? <p className="muted">Saving your solve to your account, then the solutions open…</p>
+          : <div className="locked"><b>{count ?? 0} {count === 1 ? 'person has' : 'people have'} shared a solution.</b><span>{solvedLocally ? 'Your solve has not reached your account yet. Check your connection and open this tab again.' : 'Solve the challenge to read them. No spoilers.'}</span></div>}
       </>
     )
   }
-  const mine = data?.items.find((x) => x.user_id === s.me!.id)
+  const mine = data.items.find((x) => x.user_id === s.me!.id)
   const admin = atLeast(s.me, 'admin')
   return (
     <>
       <h2>Solutions</h2>
-      <ShareForm slug={slug} mine={mine} onDone={reload} />
+      <ShareForm key={`${slug}:${mine?.created_at ?? 'new'}`} slug={slug} mine={mine} onDone={reload} />
       <ErrorLine msg={error} />
-      {data?.items.length === 0 && <p className="muted">No one has shared a solution yet. Be the first.</p>}
-      {data?.items.map((x) => (
+      {data.items.length === 0 && <p className="muted">No one has shared a solution yet. Be the first.</p>}
+      {data.items.map((x) => (
         <article key={x.user_id} className={`solution ${x.hidden ? 'is-hidden' : ''}`}>
           <div className="c-h">
             <SolVote x={x} slug={slug} mine={x.user_id === s.me!.id} onDone={reload} />
@@ -62,11 +80,18 @@ function SolVote({ x, slug, mine, onDone }: { x: Sol; slug: string; mine: boolea
 }
 
 function ShareForm({ slug, mine, onDone }: { slug: string; mine?: Sol; onDone: () => void }) {
-  const draft = progress.get().drafts[slug] ?? ''
-  const [open, setOpen] = useState(false)
-  const [code, setCode] = useState(mine?.code ?? draft)
-  const [explanation, setExplanation] = useState(mine?.explanation ?? '')
+  const kept = openForms.get(slug)
+  const [open, setOpenRaw] = useState(!!kept)
+  const [code, setCode] = useState(kept?.code ?? mine?.code ?? progress.get().drafts[slug] ?? '')
+  const [explanation, setExplanation] = useState(kept?.explanation ?? mine?.explanation ?? '')
   const a = useAction()
+  const setOpen = (v: boolean) => {
+    if (v) { setCode(mine?.code ?? progress.get().drafts[slug] ?? ''); setExplanation(mine?.explanation ?? ''); openForms.set(slug, { code: mine?.code ?? progress.get().drafts[slug] ?? '', explanation: mine?.explanation ?? '' }) }
+    else openForms.delete(slug)
+    setOpenRaw(v)
+  }
+  // remember what is typed so a tab switch does not lose it
+  useEffect(() => { if (open) openForms.set(slug, { code, explanation }) }, [open, slug, code, explanation])
   if (!open) return <p><button className="btn small primary" onClick={() => setOpen(true)}>{mine ? 'Edit your solution' : 'Share your solution'}</button></p>
   return (
     <form className="review-form" onSubmit={(e) => { e.preventDefault(); a.run(async () => {

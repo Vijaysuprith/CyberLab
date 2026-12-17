@@ -14,7 +14,7 @@ const DEMO_WHO: Record<Role, string> = {
 
 export function LoginPage() {
   const s = useSession()
-  useEffect(() => { if (s.me && MODE === 'live') go('dashboard') }, [s.me])
+  useEffect(() => { if (s.me && MODE === 'live') go('me') }, [s.me])
   return (
     <div className="wrap login">
       <div className="page-h">
@@ -35,7 +35,7 @@ function DemoPicker() {
   const a = useAction()
   const load = async () => setList((await (await api()).demoAccounts!()) || [])
   useEffect(() => { load() }, [])
-  const pick = (id: string) => a.run(async () => { await (await api()).demoSwitch!(id); location.hash = 'dashboard'; location.reload() })
+  const pick = (id: string) => a.run(async () => { await (await api()).demoSwitch!(id); location.hash = 'me'; location.reload() })
   return (
     <div className="demo-grid">
       <div className="accounts">
@@ -51,7 +51,7 @@ function DemoPicker() {
           </button>
         ))}
       </div>
-      <form className="card-form" onSubmit={(e) => { e.preventDefault(); a.run(async () => { await (await api()).demoCreate!(name.trim()); location.hash = 'dashboard'; location.reload() }) }}>
+      <form className="card-form" onSubmit={(e) => { e.preventDefault(); a.run(async () => { await (await api()).demoCreate!(name.trim()); location.hash = 'me'; location.reload() }) }}>
         <h3>Create a demo student</h3>
         <p className="muted small">Starts with no progress, like a real new sign-up.</p>
         <label htmlFor="dn">Display name</label>
@@ -129,9 +129,11 @@ export function AccountChip() {
       {open && (
         <div className="menu" onClick={() => setOpen(false)}>
           <div className="menu-h"><b>{s.me.display_name}</b><RoleBadge role={s.me.role} /></div>
-          <a href={`#u-${s.me.id}`}>My profile</a>
-          <a href="#dashboard">Edit profile and photo</a>
-          <a href="#dashboard">Dashboard</a>
+          <a href="#me">My profile</a>
+          <a href="#me-progress">My progress</a>
+          <a href="#me-rewards">Rewards and badges</a>
+          <a href="#me-edit">Edit profile and photo</a>
+          {s.me.role !== 'student' && <a href="#dashboard">Team dashboard</a>}
           <a href="#chat">Messages</a>
           {MODE === 'demo' && <a href="#login">Switch demo account</a>}
           <button onClick={async () => { await (await api()).signOut(); progress.forget(); location.hash = 'home'; location.reload() }}>Sign out</button>
