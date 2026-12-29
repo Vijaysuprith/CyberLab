@@ -607,6 +607,11 @@ table.lb tr.me-row td { background: color-mix(in srgb, var(--cobalt) 8%, transpa
 .ed-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px }
 .from-idea { background: var(--panel); border-radius: var(--radius); padding: 12px 14px }
 .from-idea p { margin: 6px 0 } .from-idea pre { margin: 6px 0 0 }
+.lab-target { background: var(--panel); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 12px; font-size: 15px }
+.lab-target p { margin: 6px 0 0 }
+.plan-pick { display: grid; gap: 6px; max-height: 320px; overflow: auto; margin: 4px 0 }
+.plan-pick button { text-align: left; background: var(--panel); border: 1px solid transparent; border-radius: 8px; padding: 8px 10px; color: inherit; font: inherit; cursor: pointer }
+.plan-pick button:hover, .plan-pick button[aria-pressed="true"] { border-color: var(--rule); background: var(--panel-2) }
 .ed-status { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; border: 1px solid var(--rule); border-radius: var(--radius); padding: 12px 14px; font-size: 14.5px }
 .ed-status ul { margin: 6px 0 0; padding-left: 18px } .ed-status li { margin-bottom: 3px }
 .ed-status pre { margin: 6px 0 0; white-space: pre-wrap }

@@ -59,4 +59,4 @@ it made you the owner automatically. From then on you create super admins and ad
 
 - Progress and submissions are reported by the browser until the server-side judge (roadmap Phase 4)
   exists, so treat leaderboards as friendly, not exam-grade.
-- `npm run test:db` runs the migrations in PGlite and checks 84 permission rules; CI runs it on every push.
+- `npm run test:db` runs the migrations in PGlite and checks 151 permission rules; CI runs it on every push.

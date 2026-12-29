@@ -2,12 +2,12 @@
 // an admin, then served from the database (migration 0009). They join CHALLENGES at runtime, so the problem
 // list, challenge pages, dashboards and leaderboards treat them like built-in ones.
 import { useSyncExternalStore } from 'react'
-import { CHALLENGES, type Challenge, type Domain, type Level, type Side } from '../content/challenges'
+import { CHALLENGES, type Challenge, type Domain, type Kind, type Level, type Question, type Side } from '../content/challenges'
 import { api } from './backend'
 
 /** What a draft holds in its `content` column. */
 export interface DraftContent {
-  domain?: Domain; side?: Side; track?: string; level?: Level; minutes?: number; kind?: 'code'
+  domain?: Domain; side?: Side; track?: string; level?: Level; minutes?: number; kind?: Kind
   summary?: string
   lesson?: string[]
   hood?: { text: string[] }
@@ -17,6 +17,8 @@ export interface DraftContent {
   industry?: { incidents: { name: string; year: string; text: string; url?: string }[]; tools: string[]; refs: { label: string; url: string }[] }
   editorial?: string[]
   starter?: string; tests?: string; solution?: string
+  lab?: { target: string[] } // kind lab
+  evidence?: { name: string; csv: string }; questions?: Question[]; answers?: string[] // kind investigate (answers never leave the database once published)
   // set by "adopt into draft" from an idea
   scenario?: string; example?: string; credit?: string
 }
@@ -30,12 +32,19 @@ export const communityCode = (slug: string) => code.get(slug)
 export function toChallenge(slug: string, title: string, c: DraftContent, meta?: Challenge['community']): Challenge {
   const level = c.level ?? 'Easy'
   return {
-    slug, title, domain: c.domain ?? 'cyber', side: c.side ?? 'defence', kind: 'code', track: c.track ?? '', level,
+    slug, title, domain: c.domain ?? 'cyber', side: c.side ?? 'defence', kind: c.kind ?? 'code', track: c.track ?? '', level,
     points: level === 'Easy' ? 100 : level === 'Medium' ? 200 : 300, minutes: Number(c.minutes) || 0, live: true,
     summary: c.summary ?? '', lesson: c.lesson, hood: c.hood, task: c.task, hints: c.hints, flip: c.flip,
     industry: c.industry && { incidents: c.industry.incidents ?? [], tools: c.industry.tools ?? [], refs: c.industry.refs ?? [] },
     editorial: c.editorial, community: meta,
+    ...(c.kind === 'lab' ? { lab: { target: c.lab?.target ?? [] } } : {}),
+    ...(c.kind === 'investigate' ? { evidence: { name: c.evidence?.name ?? 'evidence.csv', csv: c.evidence?.csv ?? '', questions: c.questions ?? [] } } : {}),
   }
+}
+
+/** marks answers to a community investigate challenge in the database (check_answers, migration 0010) */
+export async function checkAnswers(slug: string, answers: string[]): Promise<boolean[]> {
+  return (await (await api()).rpc<boolean[]>('check_answers', { p_slug: slug, p_answers: answers })) ?? []
 }
 
 /** for the editor's preview: lets the code workspace find a draft's starter and tests */

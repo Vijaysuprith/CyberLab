@@ -9,7 +9,7 @@ const db = new PGlite()
 await db.exec(readFileSync(new URL('local_bootstrap.sql', root), 'utf8'))
 try {
   // each file is its own run, as in the Supabase SQL editor (0006 adds an enum value 0007 uses)
-  for (const m of ['0001_community.sql', '0002_profiles_solutions.sql', '0003_fields.sql', '0004_dsa_profiles.sql', '0005_content_plan.sql', '0006_owner_role.sql', '0007_owner_dashboard.sql', '0008_learner_counts.sql', '0009_challenge_editor.sql']) await db.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))
+  for (const m of ['0001_community.sql', '0002_profiles_solutions.sql', '0003_fields.sql', '0004_dsa_profiles.sql', '0005_content_plan.sql', '0006_owner_role.sql', '0007_owner_dashboard.sql', '0008_learner_counts.sql', '0009_challenge_editor.sql', '0010_editor_plan_kinds.sql']) await db.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))
 }
 catch (e) { console.error('Migration failed:', e.message); process.exit(1) }
 
@@ -301,6 +301,54 @@ await call(ADMIN, 'unpublish_draft', `${pubId}, 'A hidden test is wrong'`)
 ok('unpublished challenges leave the list but keep earned points', !(await call(S1, 'published_challenges')).some((x) => x.slug === 'dns-tunnel-hunt')
   && (await db.query(`select 1 from public.progress where slug = 'dns-tunnel-hunt'`)).rows.length === 1)
 ok('unpublishing is audited', (await call(OWNER, 'list_audit')).some((a) => a.action === 'draft.unpublish'))
+// 0010: planned slugs in the editor, lab and investigate kinds
+ok('built plan rows are not open to the editor', !(await db.query(`select planned from public.challenge_catalog where slug = 'cyber-totp'`)).rows[0].planned)
+await as(DEV, `insert into public.drafts (slug, title, content) values ('cyber-sigma-matcher', 'Match logs against a Sigma rule', $1)`, [VALID])
+let plan = (await call(DEV, 'my_drafts')).find((d) => d.slug === 'cyber-sigma-matcher')
+ok('a planned slug can be built in the editor', !plan.problems.some((x) => x.startsWith('Slug')))
+await as(DEV, `update public.drafts set content = $2 where id = $1`, [plan.id, { ...VALID, domain: 'data', side: 'analysis' }])
+ok('a planned slug stays in its field', (await call(DEV, 'my_drafts')).find((d) => d.id === plan.id).problems.some((x) => x.includes('another field')))
+await as(DEV, `update public.drafts set content = $2 where id = $1`, [plan.id, VALID])
+await rejects('only one draft can claim a planned slug', SUPER, `insert into public.drafts (slug, title, content) values ('cyber-sigma-matcher', 'Same slug twice', $1)`, [VALID], 'duplicate|unique')
+ok('claimed planned slugs are listed for the editor and content batches', (await call(DEV, 'claimed_plan_slugs')).includes('cyber-sigma-matcher'))
+await rejects('students cannot list claimed slugs', 'anon', `select public.claimed_plan_slugs()`, [], 'permission denied')
+await call(DEV, 'record_draft_check', `${plan.id}, true`)
+await call(DEV, 'submit_draft', plan.id)
+await call(ADMIN, 'record_draft_check', `${plan.id}, true`)
+await call(ADMIN, 'review_draft', `${plan.id}, true, 'Good'`)
+const planCat = (await db.query(`select planned, draft_id, points from public.challenge_catalog where slug = 'cyber-sigma-matcher'`)).rows[0]
+ok('publishing claims the planned catalog row', planCat.draft_id === plan.id && planCat.planned === false && planCat.points === 200)
+ok('a published planned challenge reaches members', (await call(S1, 'published_challenges')).some((x) => x.slug === 'cyber-sigma-matcher'))
+
+const INV = { ...VALID, kind: 'investigate', starter: undefined, tests: undefined, solution: undefined,
+  evidence: { name: 'conn.log', csv: 'src,dst,port,bytes\n10.0.0.5,198.51.100.7,53,12000000\n10.0.0.6,10.0.0.2,53,80' },
+  questions: [{ q: 'Which host sent the data?' }, { q: 'How many megabytes left? Whole number.', tolerance: 1 }, { q: 'Which protocol carried it?' }],
+  answers: ['10.0.0.5', '12', 'dns | domain name system'] }
+await as(DEV, `insert into public.drafts (slug, title, content) values ('dns-exfil-csv', 'Find the data leaving over DNS again', $1)`, [INV])
+const inv = (await call(DEV, 'my_drafts')).find((d) => d.slug === 'dns-exfil-csv')
+ok('a complete investigate draft has nothing to finish', inv.problems.length === 0)
+ok('investigate drafts need no code check', inv.check_current === true)
+await as(DEV, `update public.drafts set content = $2 where id = $1`, [inv.id, { ...INV, answers: ['10.0.0.5'] }])
+ok('investigate drafts need one answer per question', (await call(DEV, 'my_drafts')).find((d) => d.id === inv.id).problems.some((x) => x.startsWith('Answers')))
+await as(DEV, `update public.drafts set content = $2 where id = $1`, [inv.id, INV])
+await call(DEV, 'submit_draft', inv.id)
+await call(ADMIN, 'review_draft', `${inv.id}, true, null`)
+const invPub = (await call(S1, 'published_challenges')).find((x) => x.slug === 'dns-exfil-csv')
+ok('published investigate challenges never include the answers', invPub && !('answers' in invPub.content) && invPub.content.questions.length === 3)
+const marks = (await as('anon', `select public.check_answers('dns-exfil-csv', $1) as r`, [JSON.stringify([' 10.0.0.5 ', '12.6 MB', 'DNS'])])).rows[0].r
+ok('answers are marked without revealing them (spaces, units, tolerance, alternatives)', JSON.stringify(marks) === '[true,true,true]')
+const wrong = await call(S1, 'check_answers', `'dns-exfil-csv', '["10.0.0.6", "20", ""]'::jsonb`)
+ok('wrong and empty answers are marked wrong', JSON.stringify(wrong) === '[false,false,false]')
+await rejects('code challenges have no answers to check', S1, `select public.check_answers('cyber-sigma-matcher', '[]'::jsonb)`, [], 'no such challenge')
+
+await as(DEV, `insert into public.drafts (slug, title, content) values ('lab-no-target', 'A lab without a target', $1)`, [{ ...VALID, kind: 'lab' }])
+ok('labs describe their simulated target', (await call(DEV, 'my_drafts')).find((d) => d.slug === 'lab-no-target').problems.some((x) => x.startsWith('Lab target')))
+await as(DEV, `update public.drafts set content = $1 where slug = 'lab-no-target'`, [{ ...VALID, kind: 'lab', lab: { target: ['A login page simulated in Python.'] } }])
+ok('a lab with a target and code is complete', (await call(DEV, 'my_drafts')).find((d) => d.slug === 'lab-no-target').problems.length === 0)
+await as(DEV, `update public.drafts set content = $1 where slug = 'lab-no-target'`, [{ ...VALID, kind: 'lab', domain: 'dsa', side: 'algo', lab: { target: ['x'] } }])
+ok('labs are for Cybersecurity only', (await call(DEV, 'my_drafts')).find((d) => d.slug === 'lab-no-target').problems.some((x) => x.includes('labs are for')))
+await as(DEV, `update public.drafts set content = $1 where slug = 'lab-no-target'`, [{ ...VALID, kind: 'quiz' }])
+ok('unknown kinds are refused', (await call(DEV, 'my_drafts')).find((d) => d.slug === 'lab-no-target').problems.some((x) => x.startsWith('Kind')))
 const fresh = new PGlite()
 await fresh.exec(readFileSync(new URL('local_bootstrap.sql', root), 'utf8'))
 for (const m of ['0001_community.sql', '0002_profiles_solutions.sql', '0003_fields.sql', '0004_dsa_profiles.sql', '0005_content_plan.sql']) await fresh.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))

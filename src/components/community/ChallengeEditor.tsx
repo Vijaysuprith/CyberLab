@@ -1,17 +1,21 @@
-// In-app challenge editor (Dashboard > Drafts). Developers write every part of a code challenge here; the
+// In-app challenge editor (Dashboard > Drafts). Developers write every part of a challenge here; the
 // database lists what is still missing (draft_problems), and "Run checks" runs the same test as `npm run check`
 // in this browser: the solution must pass every test and the starter must fail at least one.
-// Admins open drafts in review mode, run the checks themselves, and publish. See migration 0009.
+// Admins open drafts in review mode, run the checks themselves, and publish. See migrations 0009 and 0010.
+// Kinds: code and patch (write or fix a function), lab (attack a target simulated in Python inside the tests; the
+// learner's script never leaves the page) and investigate (a CSV of evidence and questions; the database keeps the
+// answers and marks them, so there is no code to check).
 import { useMemo, useState } from 'react'
 import CodeMirror from '@uiw/react-codemirror'
 import { python } from '@codemirror/lang-python'
 import { EditorView } from '@codemirror/view'
-import { DOMAINS, SIDES, TRACKS, type Domain, type Level, type Side } from '../../content/challenges'
+import { DOMAINS, KINDS, SIDES, TRACKS, type Domain, type Kind, type Level, type Side } from '../../content/challenges'
 import { runPython, runtime, type Phase } from '../../lib/python'
 import { api } from '../../lib/backend'
 import { loadCommunity, toChallenge, type DraftContent } from '../../lib/community'
 import { hl, theme } from '../CodeWorkspace'
 import ChallengePage from '../ChallengePage'
+import { parseCsv } from '../Evidence'
 import { ago, ErrorLine, useAction } from './shared'
 
 export interface Draft {
@@ -24,7 +28,8 @@ export interface Draft {
 interface CheckDetail { tests: number; hidden: number; solution_passed: number; starter_failed: boolean; failing: string[]; error?: string }
 
 type F = {
-  title: string; domain: Domain; side: Side; track: string; level: Level; minutes: string; summary: string
+  title: string; domain: Domain; side: Side; kind: Kind; track: string; level: Level; minutes: string; summary: string
+  labTarget: string; evName: string; evCsv: string; questions: string
   lesson: string; hood: string; statement: string; example: string; rules: string
   hint1: string; hint2: string; hint3: string; flipTitle: string; flipPoints: string
   tools: string; refs: string; incidents: string; editorial: string
@@ -61,12 +66,81 @@ const SOLUTION = `def solve(numbers):
     return sum(numbers)
 `
 
+const LAB_STARTER = `# A copy of the lab target, so you can try ideas. It runs only in this page.
+# The tests build a fresh locker with a new PIN and flag, so hard-coding an answer will not work.
+class Locker:
+    # A practice locker: open(pin) returns the flag for the right 3-digit PIN, else None.
+    def __init__(self, pin, flag):
+        self._pin, self._flag, self.tries = pin, flag, 0
+
+    def open(self, pin):
+        self.tries += 1
+        return self._flag if pin == self._pin else None
+
+
+def capture(locker):
+    # Return the flag from the locker. It never locks you out after wrong tries.
+    # TODO: write your attack
+    return None
+`
+const LAB_TESTS = `# The real target lives here, out of the learner's reach: build a fresh one in each test.
+import random
+
+class _Locker:
+    def __init__(self):
+        self._pin = f"{random.randrange(1000):03d}"
+        self.flag = "CC{locker_" + "".join(random.choice("0123456789abcdef") for _ in range(8)) + "}"
+        self.tries = 0
+
+    def open(self, pin):
+        self.tries += 1
+        return self.flag if pin == self._pin else None
+
+def _one():
+    t = _Locker()
+    assert capture(t) == t.flag, "capture should return the flag the locker gives for the right PIN"
+__t("Opens a locker", _one)
+
+def _budget():
+    t = _Locker()
+    capture(t)
+    assert t.tries <= 1000, f"There are only 1000 PINs, but you tried {t.tries} times"
+__t("Stays within 1000 tries", _budget)
+
+def _fresh():
+    for _ in range(5):
+        t = _Locker()
+        assert capture(t) == t.flag, "Each locker has a new PIN and flag"
+__t("Works on five new lockers", _fresh, True)
+`
+const LAB_SOLUTION = `def capture(locker):
+    # Try every 3-digit PIN: with no lockout, 1000 tries is enough.
+    for n in range(1000):
+        flag = locker.open(f"{n:03d}")
+        if flag:
+            return flag
+    return None
+`
+const EVIDENCE = `time,src,dst,port,bytes_out
+09:58,10.0.4.23,10.0.0.2,53,71
+10:02,10.0.4.23,198.51.100.77,53,12004112
+10:05,10.0.4.31,10.0.0.2,53,68`
+const QUESTIONS = `Which internal host sent the data out? | 10.0.4.23
+How many bytes left for 198.51.100.77? Whole number. | 12004112 | 1000`
+
+const kindsFor = (d: Domain): Kind[] => (d === 'cyber' ? ['code', 'patch', 'lab', 'investigate'] : ['code', 'patch', 'investigate'])
+
 function fromContent(title: string, c: DraftContent): F {
   const domain: Domain = c.domain && c.domain !== 'cloud' ? c.domain : 'cyber'
   const sides = DOMAINS.find((d) => d.id === domain)!.sides
   const side: Side = c.side && sides.includes(c.side) ? c.side : sides[0]
+  const kind: Kind = c.kind && kindsFor(domain).includes(c.kind) ? c.kind : 'code'
+  const lab = kind === 'lab'
   return {
-    title, domain, side, track: c.track ?? '', level: c.level ?? 'Easy', minutes: c.minutes ? String(c.minutes) : '15',
+    title, domain, side, kind, track: c.track ?? '', level: c.level ?? 'Easy', minutes: c.minutes ? String(c.minutes) : '15',
+    labTarget: (c.lab?.target ?? []).join('\n\n'),
+    evName: c.evidence?.name ?? 'evidence.csv', evCsv: c.evidence?.csv ?? EVIDENCE,
+    questions: c.questions ? c.questions.map((q, i) => [q.q, (c.answers?.[i] ?? '').split(' | ').join(' or '), q.tolerance ?? ''].filter((x) => x !== '').join(' | ')).join('\n') : QUESTIONS,
     summary: c.summary ?? '',
     lesson: (c.lesson ?? []).join('\n\n'), hood: (c.hood?.text ?? []).join('\n\n'),
     statement: (c.task?.statement ?? []).join('\n\n'), example: c.task?.example ?? '', rules: (c.task?.rules ?? []).join('\n'),
@@ -76,15 +150,27 @@ function fromContent(title: string, c: DraftContent): F {
     refs: (c.industry?.refs ?? []).map((r) => `${r.label} | ${r.url}`).join('\n'),
     incidents: (c.industry?.incidents ?? []).map((x) => [x.name, x.year, x.text, x.url].filter(Boolean).join(' | ')).join('\n'),
     editorial: (c.editorial ?? []).join('\n\n'),
-    starter: c.starter ?? STARTER, tests: c.tests ?? TESTS, solution: c.solution ?? SOLUTION,
+    starter: c.starter ?? (lab ? LAB_STARTER : STARTER), tests: c.tests ?? (lab ? LAB_TESTS : TESTS), solution: c.solution ?? (lab ? LAB_SOLUTION : SOLUTION),
   }
+}
+
+/** "Question | answer | tolerance" per line; several accepted answers are joined with " or " in the answer cell */
+function parseQuestions(s: string) {
+  return lines(s).map((l) => {
+    const [q = '', answer = '', tol = ''] = l.split('|').map((x) => x.trim())
+    const t = tol === '' ? undefined : Number(tol)
+    return { q: { q, ...(t !== undefined && !isNaN(t) ? { tolerance: t } : {}) }, answer: answer.split(/\s+or\s+/i).join(' | '), badTol: t !== undefined && isNaN(t) }
+  })
 }
 
 function toContent(f: F, base: DraftContent): DraftContent {
   const split = (l: string) => { const p = l.split('|').map((x) => x.trim()); return p }
+  const qs = parseQuestions(f.questions)
+  const rest = { ...base }
+  for (const k of ['lab', 'evidence', 'questions', 'answers', 'starter', 'tests', 'solution'] as const) delete rest[k]
   return {
-    ...base,
-    domain: f.domain, side: f.side, track: f.track, level: f.level, minutes: Number(f.minutes) || 0, kind: 'code',
+    ...rest,
+    domain: f.domain, side: f.side, track: f.track, level: f.level, minutes: Number(f.minutes) || 0, kind: f.kind,
     summary: f.summary.trim(),
     lesson: paras(f.lesson), hood: { text: paras(f.hood) },
     task: { statement: paras(f.statement), example: f.example.replace(/\s+$/, ''), rules: lines(f.rules) },
@@ -96,14 +182,16 @@ function toContent(f: F, base: DraftContent): DraftContent {
       incidents: lines(f.incidents).map((l) => { const [name = '', year = '', text = '', url = ''] = split(l); return url ? { name, year, text, url } : { name, year, text } }),
     },
     editorial: paras(f.editorial),
-    starter: f.starter, tests: f.tests, solution: f.solution,
+    ...(f.kind === 'investigate'
+      ? { evidence: { name: f.evName.trim(), csv: f.evCsv.trim() }, questions: qs.map((x) => x.q), answers: qs.map((x) => x.answer) }
+      : { starter: f.starter, tests: f.tests, solution: f.solution, ...(f.kind === 'lab' ? { lab: { target: paras(f.labTarget) } } : {}) }),
   }
 }
 
 /** what a new draft starts with: sensible basics and the code templates, so only the writing is left */
-export function newDraftContent(domain: Domain, title: string): DraftContent {
-  const c = toContent(fromContent(title, { domain }), {})
-  return { ...c, track: '', summary: '' }
+export function newDraftContent(domain: Domain, title: string, plan?: Pick<DraftContent, 'side' | 'kind' | 'track' | 'level'>): DraftContent {
+  const c = toContent(fromContent(title, { domain, ...plan }), {})
+  return { ...c, track: plan?.track ?? '', summary: '' }
 }
 
 /** The same rule as scripts/check_challenges.py, run in this browser. */
@@ -138,8 +226,8 @@ function checkProblems(d: CheckDetail): string[] {
   return out
 }
 
-type Tab = 'basics' | 'lesson' | 'task' | 'hints' | 'industry' | 'editorial' | 'code' | 'preview'
-const TABS: [Tab, string][] = [['basics', 'Basics'], ['lesson', 'Lesson'], ['task', 'Task'], ['hints', 'Hints & pitfalls'], ['industry', 'In industry'], ['editorial', 'Editorial'], ['code', 'Code'], ['preview', 'Preview']]
+type Tab = 'basics' | 'lesson' | 'task' | 'hints' | 'industry' | 'editorial' | 'code' | 'evidence' | 'preview'
+const TABS: [Tab, string][] = [['basics', 'Basics'], ['lesson', 'Lesson'], ['task', 'Task'], ['hints', 'Hints & pitfalls'], ['industry', 'In industry'], ['editorial', 'Editorial'], ['code', 'Code'], ['evidence', 'Evidence'], ['preview', 'Preview']]
 
 export function ChallengeEditor({ d, mode, onClose, onChanged }: { d: Draft; mode: 'edit' | 'view' | 'review'; onClose: () => void; onChanged: () => Promise<void> | void }) {
   const [f, setF] = useState<F>(() => fromContent(d.title, d.content))
@@ -171,7 +259,18 @@ export function ChallengeEditor({ d, mode, onClose, onChanged }: { d: Draft; mod
   const act = (fn: () => Promise<unknown>, after?: () => void) => a.run(async () => { try { await fn() } finally { setPhase(''); await onChanged() } }, after)
 
   const problems = d.problems ?? []
-  const checkedNow = !dirty && d.check_current && d.checked?.ok
+  const inv = f.kind === 'investigate'
+  const checkedNow = !dirty && d.check_current && (inv || d.checked?.ok)
+  const tabs = TABS.filter(([k]) => (inv ? k !== 'code' : k !== 'evidence'))
+  const csv = useMemo(() => (inv ? parseCsv(f.evCsv) : []), [inv, f.evCsv])
+  const qs = useMemo(() => (inv ? parseQuestions(f.questions) : []), [inv, f.questions])
+  const isTemplate = (x: F) => [STARTER, LAB_STARTER].includes(x.starter) && [TESTS, LAB_TESTS].includes(x.tests) && [SOLUTION, LAB_SOLUTION].includes(x.solution)
+  const setKind = (k: Kind) => {
+    const patch: Partial<F> = { kind: k }
+    if (isTemplate(f) && (k === 'lab') !== (f.kind === 'lab')) Object.assign(patch, k === 'lab' ? { starter: LAB_STARTER, tests: LAB_TESTS, solution: LAB_SOLUTION } : { starter: STARTER, tests: TESTS, solution: SOLUTION })
+    set(patch)
+    if ((k === 'investigate' && tab === 'code') || (k !== 'investigate' && tab === 'evidence')) setTab('basics')
+  }
   const sides = DOMAINS.find((x) => x.id === f.domain)!.sides
   const tracks = TRACKS.filter((t) => t.domain === f.domain)
   const field = (k: keyof F, label: string, hint: string, rows = 0, ph = '') => (
@@ -196,7 +295,7 @@ export function ChallengeEditor({ d, mode, onClose, onChanged }: { d: Draft; mod
       </div>
       {d.review_note && <div className="note"><b>Reviewer:</b> {d.review_note}</div>}
       <div className="dtabs" role="tablist">
-        {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}
+        {tabs.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{l}</button>)}
       </div>
 
       <div className="ed-body">
@@ -204,12 +303,16 @@ export function ChallengeEditor({ d, mode, onClose, onChanged }: { d: Draft; mod
           {field('title', 'Title', 'what the learner does, in a few words', 0, 'Catch an SSH brute-force attack')}
           <div className="ed-grid">
             <label className="ed-field"><span>Field</span>
-              <select value={f.domain} disabled={ro} onChange={(e) => { const dom = e.target.value as Domain; const s0 = DOMAINS.find((x) => x.id === dom)!.sides[0]; set({ domain: dom, side: s0, track: '', flipTitle: flipFor(s0) }) }}>
+              <select value={f.domain} disabled={ro} onChange={(e) => { const dom = e.target.value as Domain; const s0 = DOMAINS.find((x) => x.id === dom)!.sides[0]; set({ domain: dom, side: s0, track: '', flipTitle: flipFor(s0), ...(kindsFor(dom).includes(f.kind) ? {} : { kind: 'code' as Kind }) }) }}>
                 {DOMAINS.filter((x) => x.live).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
               </select></label>
             <label className="ed-field"><span>Side</span>
               <select value={f.side} disabled={ro} onChange={(e) => { const s = e.target.value as Side; set({ side: s, flipTitle: f.flipTitle === flipFor(f.side) ? flipFor(s) : f.flipTitle }) }}>
                 {sides.map((s) => <option key={s} value={s}>{SIDES[s]}</option>)}
+              </select></label>
+            <label className="ed-field"><span>Kind</span>
+              <select value={f.kind} disabled={ro} onChange={(e) => setKind(e.target.value as Kind)}>
+                {kindsFor(f.domain).map((k) => <option key={k} value={k}>{KINDS[k]}</option>)}
               </select></label>
             <label className="ed-field"><span>Track</span>
               <select value={f.track} disabled={ro} onChange={(e) => set({ track: e.target.value })}>
@@ -223,6 +326,12 @@ export function ChallengeEditor({ d, mode, onClose, onChanged }: { d: Draft; mod
             <label className="ed-field"><span>Minutes <span className="muted small">a fair estimate</span></span>
               <input type="number" min={5} max={120} value={f.minutes} disabled={ro} onChange={(e) => set({ minutes: e.target.value })} /></label>
           </div>
+          <p className="muted small">{{
+            code: 'Code: the learner writes a function; your tests check it.',
+            patch: 'Patch: the starter has a bug or a hole; the learner fixes it and your tests prove the fix.',
+            lab: 'Lab: the learner attacks a target you simulate in Python inside the tests, all in this page. Never point it at a real system.',
+            investigate: 'Investigate: the learner explores a CSV of evidence and answers your questions. The database keeps the answers and marks them.',
+          }[f.kind]}</p>
           {field('summary', 'Summary', 'one sentence for the problem list', 2)}
           {d.content.scenario && <div className="from-idea"><b>From the idea{d.credit ? ` by ${d.credit}` : ''}</b><p>{d.content.scenario}</p>{d.content.example && <pre>{d.content.example}</pre>}</div>}
         </>}
@@ -231,7 +340,8 @@ export function ChallengeEditor({ d, mode, onClose, onChanged }: { d: Draft; mod
           {field('hood', 'Under the hood', 'what really happens: the bytes, the data structure, the maths', 7)}
         </>}
         {tab === 'task' && <>
-          {field('statement', 'Task', 'the function to write, its arguments and what it returns', 6)}
+          {f.kind === 'lab' && field('labTarget', 'Lab target', 'what the simulated target is and what it lets you do; shown above the code', 5)}
+          {field('statement', 'Task', inv ? 'what to find in the evidence' : f.kind === 'lab' ? 'the function to write, what it gets and what it returns (the flag)' : 'the function to write, its arguments and what it returns', 6)}
           {field('example', 'Example', 'input -> output, shown in monospace', 5)}
           {field('rules', 'Rules', 'one per line', 5)}
         </>}
@@ -263,6 +373,15 @@ export function ChallengeEditor({ d, mode, onClose, onChanged }: { d: Draft; mod
               basicSetup={{ foldGutter: false }} onChange={(v) => set({ [file]: v } as Partial<F>)} aria-label={`${file}.py`} />
           </div>
         </>}
+        {tab === 'evidence' && <>
+          {field('evName', 'File name', 'shown above the table', 0, 'conn.log')}
+          {field('evCsv', 'Evidence (CSV)', 'a header row, then up to 2000 rows; use documentation IP ranges (192.0.2.x, 198.51.100.x, 203.0.113.x) and made-up names', 12)}
+          <p className="muted small">{csv.length > 0 ? `${Math.max(csv.length - 1, 0)} rows, columns: ${csv[0].join(', ')}` : 'No rows yet'}
+            {csv.slice(1).some((r) => r.length !== csv[0].length) && <span className="form-err"> Some rows have a different number of cells than the header.</span>}</p>
+          {field('questions', 'Questions and answers', 'one per line: Question | answer | tolerance (tolerance only for numbers). Accept several answers with "or": DNS or domain name system', 6)}
+          {qs.length > 0 && <ul className="small">{qs.map((x, i) => <li key={i}>{x.q.q || <i>no question</i>} → <code>{x.answer || 'no answer'}</code>{x.q.tolerance !== undefined ? ` ± ${x.q.tolerance}` : ''}{x.badTol && <span className="form-err"> tolerance must be a number</span>}</li>)}</ul>}
+          <p className="muted small">Answers are case-insensitive and ignore extra spaces and thousands separators. Learners never see them: the database marks each answer right or wrong.</p>
+        </>}
         {tab === 'preview' && <div className="ed-preview"><ChallengePage key={JSON.stringify(content).length} c={toChallenge(d.slug, f.title, content)} preview /></div>}
       </div>
 
@@ -273,7 +392,7 @@ export function ChallengeEditor({ d, mode, onClose, onChanged }: { d: Draft; mod
           {problems.length > 0 && <ul>{problems.slice(0, 6).map((p) => <li key={p}>{p}</li>)}{problems.length > 6 && <li className="muted">and {problems.length - 6} more</li>}</ul>}
         </div>
         <div>
-          <b className={checkedNow ? 'ok-line' : ''}>{checkedNow ? 'Checks passed for this code' : d.checked && !d.check_current ? 'The code changed since the last check' : last && !last.ok ? 'Checks failed' : 'Checks not run yet'}</b>
+          {inv ? <b>No code to check: the database checks the questions and answers</b> : <><b className={checkedNow ? 'ok-line' : ''}>{checkedNow ? 'Checks passed for this code' : d.checked && !d.check_current ? 'The code changed since the last check' : last && !last.ok ? 'Checks failed' : 'Checks not run yet'}</b>
           {d.checked?.at && d.check_current && <span className="muted small"> {ago(d.checked.at)}{d.checked.by_role !== 'developer' ? ` by ${d.checked.by_role.replace('_', ' ')}` : ''}</span>}
           {last && <ul>
             <li>{last.detail.tests} tests, {last.detail.hidden} hidden; solution passes {last.detail.solution_passed}</li>
@@ -281,7 +400,7 @@ export function ChallengeEditor({ d, mode, onClose, onChanged }: { d: Draft; mod
             {checkProblems(last.detail).map((p) => <li key={p} className="form-err">{p}</li>)}
             {last.detail.failing.map((x) => <li key={x} className="small mono">{x}</li>)}
           </ul>}
-          {last?.detail.error && <pre className="small">{last.detail.error}</pre>}
+          {last?.detail.error && <pre className="small">{last.detail.error}</pre>}</>}
           {phase && <p className="muted small" aria-live="polite">{phase}</p>}
         </div>
       </div>
@@ -290,23 +409,25 @@ export function ChallengeEditor({ d, mode, onClose, onChanged }: { d: Draft; mod
       <div className="ed-actions">
         {mode === 'edit' && <>
           <button className="btn small" disabled={a.busy || !dirty} onClick={() => act(save)}>{dirty ? 'Save' : 'Saved'}</button>
-          <button className="btn small" disabled={a.busy} onClick={() => act(async () => { if (dirty) await save(); await check() })}>Run checks</button>
+          {!inv && <button className="btn small" disabled={a.busy} onClick={() => act(async () => { if (dirty) await save(); await check() })}>Run checks</button>}
           <button className="btn small primary" disabled={a.busy} onClick={() => act(async () => {
             if (dirty) await save()
-            if (!d.check_current || !d.checked?.ok || dirty) { const r = await check(); if (!r.ok) throw new Error('The checks did not pass. See the list above.') }
+            if (!inv && (!d.check_current || !d.checked?.ok || dirty)) { const r = await check(); if (!r.ok) throw new Error('The checks did not pass. See the list above.') }
             await (await b()).rpc('submit_draft', { p_id: d.id })
           }, onClose)}>Send for review</button>
         </>}
         {mode === 'review' && <>
-          <button className="btn small" disabled={a.busy} onClick={() => act(check)}>Run checks</button>
+          {!inv && <button className="btn small" disabled={a.busy} onClick={() => act(check)}>Run checks</button>}
           <input className="ed-note" placeholder="Note to the author (needed to send back)" value={note} onChange={(e) => setNote(e.target.value)} aria-label="Review note" />
           <button className="btn small" disabled={a.busy || note.trim().length < 5} onClick={() => act(() => b().then((x) => x.rpc('review_draft', { p_id: d.id, p_publish: false, p_note: note.trim() })), onClose)}>Send back</button>
           <button className="btn small go" disabled={a.busy || problems.length > 0} onClick={() => act(async () => {
-            const r = await check()
-            if (!r.ok) throw new Error('The checks did not pass on your machine, so it cannot be published yet.')
+            if (!inv) {
+              const r = await check()
+              if (!r.ok) throw new Error('The checks did not pass on your machine, so it cannot be published yet.')
+            }
             await (await b()).rpc('review_draft', { p_id: d.id, p_publish: true, p_note: note.trim() || null })
             await loadCommunity()
-          }, onClose)}>Run checks and publish</button>
+          }, onClose)}>{inv ? 'Publish' : 'Run checks and publish'}</button>
         </>}
         {a.busy && <span className="muted small">Working…</span>}
       </div>

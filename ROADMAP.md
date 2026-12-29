@@ -45,7 +45,11 @@ row-level-security policies, never only by hiding buttons. See docs/ROLES.md for
       the publishing admin must run them too; published challenges load from the database without their solution, and fill
       "coming soon" slots. Migration 0009 (2026-12-10)
 - [x] **(needs Vijay)** Run migration 0009 in the Supabase SQL editor; branch `challenge-editor` merged (2026-12-10)
-- [ ] Editor: allow building a planned (plan.ts) slug from the editor; investigate and lab challenge kinds
+- [x] Editor: "Build one from the plan" starts a draft for an unbuilt plan.ts slug (field, side, kind, track and level
+      set; publishing claims the catalog row); lab kind (target simulated in Python inside the tests, PIN-locker
+      template) and investigate kind (CSV evidence, questions, answers kept and marked in the database).
+      Migration 0010 (2026-12-29)
+- [ ] **(needs Vijay)** Run migration 0010 in the Supabase SQL editor; merge branch `editor-plan-kinds`
 - [x] Three dashboards: Owner role above super admin (only the owner creates super admins); Owner "Business" tab
       (growth, return rate, solves by field, plan demand, roles asked for, team activity); Operations tab for admins
       and super admins ("needs you" list, submissions per day); student overview with field progress and

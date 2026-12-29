@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { go } from '../../lib/route'
-import { CHALLENGES, DOMAINS, bySlug, domainOf } from '../../content/challenges'
+import { CHALLENGES, DOMAINS, KINDS, SIDES, bySlug, domainOf, type Domain } from '../../content/challenges'
 import { loadCommunity } from '../../lib/community'
 import { PLAN } from '../../content/plan'
 const PLANNED = new Set(PLAN.map((r) => r[0]))
@@ -285,7 +285,7 @@ function Drafts({ me }: { me: Me }) {
   return (
     <>
       <ErrorLine msg={error || a.error} />
-      <p className="muted">Write a whole challenge here: lesson, task, hints, industry notes, editorial, and the starter, tests and solution. "Run checks" runs it in your browser the same way the site's build does: the solution must pass every test and the starter must fail one. An admin runs the checks again and publishes it, and it goes live for everyone, no code push needed.</p>
+      <p className="muted">Write a whole challenge here: a code, patch, lab or investigate challenge, with its lesson, task, hints, industry notes and editorial. Start from scratch, or build a planned one. "Run checks" runs it in your browser the same way the site's build does: the solution must pass every test and the starter must fail one. An admin runs the checks again and publishes it, and it goes live for everyone, no code push needed.</p>
       {admin && (
         <>
           <h3 className="sub" style={{ marginTop: 0 }}>Waiting for your approval</h3>
@@ -326,29 +326,73 @@ const DraftStatus = ({ s }: { s: Draft['status'] }) => (
   <span className={`status st-${s === 'published' ? 'adopted' : s === 'rejected' ? 'declined' : s === 'in_review' ? 'under_review' : 'open'}`}>{s === 'rejected' ? 'sent back' : s.replace('_', ' ')}</span>
 )
 
+type PlanRow = (typeof PLAN)[number]
+
 function NewDraft({ onDone }: { onDone: (id: number) => void }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState<false | 'new' | 'plan'>(false)
   const [title, setTitle] = useState('')
   const [slug, setSlug] = useState('')
+  const [pick, setPick] = useState<PlanRow | null>(null)
+  const [dom, setDom] = useState<Domain>('cyber')
+  const [q, setQ] = useState('')
+  const [claimed, setClaimed] = useState<string[] | null>(null)
   const f = useField()
   const a = useAction()
   const auto = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50)
   const s = slug || auto
-  // built challenges and planned ones (already in the database catalog) keep their ids
+  // built challenges and planned ones (already in the database catalog) keep their ids; planned ones are built from the plan list
   const taken = !!bySlug(s)?.live || PLANNED.has(s)
   const okSlug = /^[a-z0-9-]{3,60}$/.test(s) && !taken
-  if (!open) return <p><button className="btn small primary" onClick={() => setOpen(true)}>New challenge</button></p>
+  useEffect(() => {
+    if (open !== 'plan' || claimed) return
+    api().then((b) => b.rpc<string[]>('claimed_plan_slugs')).then((x) => setClaimed(x ?? []), () => setClaimed([]))
+  }, [open, claimed])
+  const domOf = (r: PlanRow): Domain => (r[0].startsWith('cyber-') ? 'cyber' : r[0].startsWith('dsa-') ? 'dsa' : 'data')
+  const open_ = PLAN.filter((r) => !bySlug(r[0])?.live && !(claimed ?? []).includes(r[0]) && domOf(r) === dom
+    && (!q.trim() || `${r[1]} ${r[4]}`.toLowerCase().includes(q.trim().toLowerCase())))
+  const create = (sl: string, t: string, d: Domain, plan?: PlanRow) => a.run(async () => {
+    const b = await api()
+    await b.insert('drafts', { slug: sl, title: t, content: newDraftContent(d, t, plan && { side: plan[2], kind: plan[3], track: plan[4], level: plan[5] }) })
+    const dr = (await b.rpc<Draft[]>('my_drafts')).find((x) => x.slug === sl)
+    if (dr) onDone(dr.id)
+  })
+  if (!open) return (
+    <p className="tags">
+      <button className="btn small primary" onClick={() => setOpen('new')}>New challenge</button>
+      <button className="btn small" onClick={() => { setOpen('plan'); setDom(f === 'cloud' ? 'cyber' : f) }}>Build one from the plan</button>
+    </p>
+  )
+  if (open === 'plan') return (
+    <form className="row-card col" onSubmit={(e) => { e.preventDefault(); if (pick) create(pick[0], pick[1], domOf(pick), pick) }}>
+      <p className="muted small" style={{ margin: 0 }}>These challenges are planned for the 100-per-field path but nobody has built them yet. Pick one: its id, field, side, kind, track and level are set for you, and publishing it fills its "coming soon" slot.</p>
+      <div className="tags">
+        <select value={dom} onChange={(e) => { setDom(e.target.value as Domain); setPick(null) }} aria-label="Field">
+          {DOMAINS.filter((x) => x.live).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+        </select>
+        <input type="search" placeholder="Search titles and tracks" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search the plan" />
+      </div>
+      {claimed === null ? <p className="muted small">Loading the plan…</p> : open_.length === 0 ? <p className="muted small">Nothing left to build here{q ? ' that matches' : ''}.</p> : (
+        <div className="plan-pick" role="listbox" aria-label="Planned challenges">
+          {open_.map((r) => (
+            <button type="button" key={r[0]} aria-pressed={pick?.[0] === r[0]} onClick={() => setPick(r)}>
+              <b>{r[1]}</b><div className="muted small">{r[4]} · {SIDES[r[2]]} · {KINDS[r[3]]} · {r[5]} · <code>{r[0]}</code></div>
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="tags">
+        <button className="btn small primary" disabled={a.busy || !pick}>Start this draft</button>
+        <button type="button" className="btn small" onClick={() => { setOpen(false); setPick(null) }}>Cancel</button>
+      </div>
+      <ErrorLine msg={a.error && /duplicate|unique/i.test(a.error) ? 'Someone started a draft for this one a moment ago. Pick another.' : a.error} />
+    </form>
+  )
   return (
-    <form className="row-card col" onSubmit={(e) => { e.preventDefault(); a.run(async () => {
-      const b = await api()
-      await b.insert('drafts', { slug: s, title: title.trim(), content: newDraftContent(f === 'cloud' ? 'cyber' : f, title.trim()) })
-      const d = (await b.rpc<Draft[]>('my_drafts')).find((x) => x.slug === s)
-      if (d) onDone(d.id)
-    }) }}>
+    <form className="row-card col" onSubmit={(e) => { e.preventDefault(); create(s, title.trim(), f === 'cloud' ? 'cyber' : f) }}>
       <label>Title<input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="Find the phishing email in an inbox export" /></label>
       <label>Short id for the address <span className="muted small">#c-{s || 'your-id'}; lowercase letters, digits and dashes</span>
         <input value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} maxLength={60} placeholder={auto || 'phishing-inbox'} /></label>
-      {taken && <span className="form-err small">That id is already used by another challenge.</span>}
+      {taken && <span className="form-err small">{PLANNED.has(s) && !bySlug(s)?.live ? 'That id is a planned challenge: use "Build one from the plan" to write it.' : 'That id is already used by another challenge.'}</span>}
       <div className="tags">
         <button className="btn small primary" disabled={a.busy || title.trim().length < 5 || !okSlug}>Create and open the editor</button>
         <button type="button" className="btn small" onClick={() => setOpen(false)}>Cancel</button>
