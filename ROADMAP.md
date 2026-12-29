@@ -50,7 +50,7 @@ row-level-security policies, never only by hiding buttons. See docs/ROLES.md for
       channels only for real challenges, titles from the app; muted members cannot edit posts; adopted ideas stay
       adopted; look-alike letters cannot fake reserved names; developers see stats for their own challenges only;
       new tables and functions closed to signed-out visitors by default; 32 new permission tests (2026-12-11)
-- [ ] **(needs Vijay)** Run migration 0010 in the Supabase SQL editor; merge branch `security-fixes-0010`
+- [x] **(needs Vijay)** Run migration 0010 in the Supabase SQL editor; branch `security-fixes-0010` merged (2026-12-29)
 - [ ] Editor: allow building a planned (plan.ts) slug from the editor; investigate and lab challenge kinds
 - [x] Three dashboards: Owner role above super admin (only the owner creates super admins); Owner "Business" tab
       (growth, return rate, solves by field, plan demand, roles asked for, team activity); Operations tab for admins
