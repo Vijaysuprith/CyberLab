@@ -1,0 +1,17 @@
+/* Topic guides. Scoped under .gd */
+.gd .page-h p { max-width: 72ch }
+.gd-toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 8px }
+.gd-toc a { font-size: 14px; padding: 6px 12px; border: 1px solid var(--rule); border-radius: 999px; text-decoration: none; color: var(--ink) }
+.gd-toc a:hover { border-color: var(--cobalt); color: var(--cobalt) }
+.gd-ch { margin-top: 40px; padding-top: 8px; border-top: 1px solid var(--rule); scroll-margin-top: 72px }
+.gd-ch > h2 { margin: 18px 0 14px }
+.gd-ch > h3 { margin: 24px 0 10px }
+.gd-try { border-left: 3px solid var(--ds) }
+.gd-try p { margin: 0 0 10px }
+.gd-code { background: var(--code-bg); border: 1px solid var(--rule); border-radius: var(--radius); padding: 14px 16px; overflow-x: auto; font: 13px/1.55 var(--mono); margin: 0 }
+.gd-uses { padding-left: 20px; max-width: 80ch }
+.gd-uses li { margin-bottom: 8px }
+.gd-practise { display: flex; flex-wrap: wrap; gap: 8px }
+.gd-tablewrap { overflow-x: auto }
+.gd-table th[scope=row] { font-weight: 600; color: var(--ink); white-space: nowrap }
+.gd-refs { padding-left: 20px; color: var(--ink-2) }

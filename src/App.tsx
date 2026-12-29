@@ -19,6 +19,7 @@ import { LeaderboardPage, ProfilePage, type ProfileTab } from './components/comm
 import { useRpc } from './components/community/shared'
 import { FieldPicker, FieldSwitch } from './components/Fields'
 import { AlgoLabPage, AlgoPage } from './components/AlgoLab'
+import { GuidesPage, GuidePage } from './components/Guide'
 import { CareersPage, GlossaryPage, TermPage } from './components/Learn'
 import { InterviewPage } from './components/Interview'
 const ProjectsRoute = lazy(() => import('./components/Projects'))
@@ -59,7 +60,7 @@ export default function App() {
   const ch = slug ? bySlug(slug) : undefined
   const section = ch ? 'problems' : route.startsWith('idea') || route === 'new-idea' ? 'ideas' : route.startsWith('chat') ? 'chat' : /^me(-|$)/.test(route) ? 'me'
     : route.startsWith('quest') ? 'quests'
-    : route.startsWith('algo') ? 'algo' : /^(glossary|term-|daily|tracks|pulse|careers|interview|project)/.test(route) ? 'learn' : route
+    : route.startsWith('algo') ? 'algo' : /^(glossary|term-|guide|daily|tracks|pulse|careers|interview|project)/.test(route) ? 'learn' : route
   const num = (prefix: string) => Number(route.slice(prefix.length)) || undefined
 
   let view
@@ -68,6 +69,8 @@ export default function App() {
   else if (route === 'learn') view = <LearnPage />
   else if (route === 'algo') view = <AlgoLabPage />
   else if (route.startsWith('algo-')) view = <AlgoPage key={route} id={route.slice(5)} />
+  else if (route === 'guides') view = <GuidesPage />
+  else if (route.startsWith('guide-')) view = <GuidePage key={route} id={route.slice(6)} />
   else if (route === 'glossary') view = <GlossaryPage />
   else if (route.startsWith('term-')) view = <TermPage key={route} id={route.slice(5)} />
   else if (route === 'careers') view = <CareersPage />

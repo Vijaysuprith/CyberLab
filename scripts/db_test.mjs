@@ -9,7 +9,7 @@ const db = new PGlite()
 await db.exec(readFileSync(new URL('local_bootstrap.sql', root), 'utf8'))
 try {
   // each file is its own run, as in the Supabase SQL editor (0006 adds an enum value 0007 uses)
-  for (const m of ['0001_community.sql', '0002_profiles_solutions.sql', '0003_fields.sql', '0004_dsa_profiles.sql', '0005_content_plan.sql', '0006_owner_role.sql', '0007_owner_dashboard.sql', '0008_learner_counts.sql', '0009_challenge_editor.sql', '0010_security_fixes.sql', '0011_editor_plan_kinds.sql']) await db.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))
+  for (const m of ['0001_community.sql', '0002_profiles_solutions.sql', '0003_fields.sql', '0004_dsa_profiles.sql', '0005_content_plan.sql', '0006_owner_role.sql', '0007_owner_dashboard.sql', '0008_learner_counts.sql', '0009_challenge_editor.sql', '0010_security_fixes.sql', '0011_editor_plan_kinds.sql', '0012_balanced_trees.sql']) await db.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))
 }
 catch (e) { console.error('Migration failed:', e.message); process.exit(1) }
 
@@ -223,7 +223,13 @@ ok('super admin sees plan interest totals', (await call(SUPER, 'plan_interest_su
 // 0005: content plan
 const cat = (await db.query(`select domain, count(*)::int n from public.challenge_catalog group by domain order by domain`)).rows
 const n = Object.fromEntries(cat.map((r) => [r.domain, r.n]))
-ok('catalog holds the 100-per-field plan', n.cyber >= 92 && n.data >= 96 && n.dsa === 100)
+ok('catalog holds the 100-per-field plan', n.cyber >= 92 && n.data >= 96 && n.dsa >= 100)
+// every plan.ts row must be in the catalog, or solving it would fail with "Unknown challenge"
+const planSlugs = [...readFileSync(new URL('../src/content/plan.ts', import.meta.url), 'utf8').matchAll(/\['([a-z0-9-]+)', ['"]/g)].map((m) => m[1])
+const inCat = new Set((await db.query(`select slug from public.challenge_catalog`)).rows.map((r) => r.slug))
+const missing = planSlugs.filter((x) => !inCat.has(x))
+ok(`every plan.ts slug is in the catalog (${planSlugs.length} checked${missing.length ? '; missing ' + missing.join(', ') : ''})`, planSlugs.length >= 270 && missing.length === 0)
+
 await call(S2, 'record_submission', `'dsa-reverse-list', 5, 5`)
 ok('planned challenges score once built', (await call(late, 'public_profile', `'${S2}'`)).solved.some((x) => x.slug === 'dsa-reverse-list'))
 ok('new tracks have study rooms', (await db.query(`select count(*)::int n from public.channels where key in ('track:linked-lists', 'track:time-series', 'track:malware-analysis')`)).rows[0].n === 3)
@@ -409,6 +415,13 @@ await fresh.exec(readFileSync(new URL('migrations/0006_owner_role.sql', root), '
 await fresh.exec(readFileSync(new URL('migrations/0007_owner_dashboard.sql', root), 'utf8'))
 const roles = Object.fromEntries((await fresh.query(`select id, role from public.profiles`)).rows.map((r) => [r.id, r.role]))
 ok('migration 0007 makes the first super admin the owner', roles[first] === 'owner' && roles[second] === 'super_admin')
+
+// 0012: balanced trees unit
+const TREE = await user('Tara')
+await call(TREE, 'record_submission', `'dsa-avl-insert', 6, 6`)
+await call(TREE, 'record_submission', `'dsa-sorted-array-to-bst', 6, 6`)
+ok('balanced-tree challenges score their level points', (await call(late, 'public_profile', `'${TREE}'`)).points === 400)
+ok('the Balanced trees track has a study room', (await db.query(`select count(*)::int n from public.channels where key = 'track:balanced-trees'`)).rows[0].n === 1)
 
 console.log(`\n${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

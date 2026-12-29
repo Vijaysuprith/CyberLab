@@ -91,6 +91,13 @@ Each run builds the next batch from plan.ts (first unbuilt rows per field), in p
       diameter, path sum, trie, right-side view, kth in BST, top-k, kth largest, k-way merge, running median, task
       scheduler, binary heap, merge sort with inversions, quickselect, rotated search, first/last position, integer
       square root, minimum speed). Totals: Security 59, Data & ML 60, DSA 62 live (2026-12-17)
+- [x] Balanced trees unit for DSA: topic guide page (#guide-balanced-trees: BST, AVL balance factors and the four
+      rotations, red-black rules and insert, each with under-the-hood text, runnable Python, real-world uses with sources,
+      common mistakes and where to learn more); three Algorithm Lab visualisers (BST insert, AVL rotations with a
+      guess-the-case quiz, red-black recolouring); 8 new challenges on a new "Balanced trees" track (BST delete, sorted
+      list to BST, range query, balance factors, rotation type, AVL insert, red-black check, red-black insert);
+      4 glossary terms. Migration 0012 adds their catalog rows (2026-12-29)
+- [ ] **(needs Vijay)** Run migration 0012 in the Supabase SQL editor; merge branch `balanced-trees`
 - [ ] Load challenge packs lazily per field: the main bundle is now 2.9 MB after batch 3 (was 2.3 MB after batch 2)
 
 ## Fields (SkillDeck covers several fields of computer science)

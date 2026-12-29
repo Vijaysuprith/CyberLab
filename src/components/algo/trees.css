@@ -1,0 +1,22 @@
+/* Algorithm Lab: search trees (BST, AVL, red-black). Scoped under .tl */
+.tl-stage { overflow-x: auto; padding: 6px 0; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--code-bg) }
+.tl-svg { display: block; max-width: 100%; height: auto; margin: 0 auto }
+.tl-edge { stroke: var(--rule); stroke-width: 2 }
+.tl-edge.on { stroke: var(--cobalt); stroke-width: 3 }
+.tl-node circle { fill: var(--panel-2); stroke: var(--ink-2); stroke-width: 2; transition: fill .2s, stroke .2s }
+.tl-node text { font: 600 14px var(--mono); fill: var(--ink) }
+.tl-node.path circle { stroke: var(--cobalt); stroke-width: 3 }
+.tl-node.focus circle { stroke: var(--star); stroke-width: 4 }
+.tl-node.bad circle { stroke: var(--bad); stroke-width: 4 }
+.tl-node.red circle { fill: light-dark(#d32f2f, #e04848) }
+.tl-node.black circle { fill: light-dark(#1d2033, #05070f) }
+.tl-node.red text, .tl-node.black text { fill: #ffffff }
+.tl-node.red.path circle, .tl-node.black.path circle { stroke: var(--cobalt) }
+.tl-node.red.focus circle, .tl-node.black.focus circle { stroke: var(--star) }
+.tl-bf { font: 600 11px var(--mono); fill: var(--good) }
+.tl-bf.off { fill: var(--bad) }
+.tl-empty { font: 14px var(--body); fill: var(--ink-2) }
+.tl-cmp { color: var(--ink-2) }
+.tl-quiz { display: grid; gap: 8px; border-left: 3px solid var(--star) }
+.tl-right { border-color: var(--good) !important; color: var(--good) !important }
+.tl-wrong { border-color: var(--bad) !important; color: var(--bad) !important }

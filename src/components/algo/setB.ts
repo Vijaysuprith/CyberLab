@@ -1,6 +1,7 @@
 // Algorithm Lab, set B: stacks, hashing, sliding windows, dynamic programming and cryptography.
 import type { Visual } from './kit'
 import { StackBrackets } from './structures'
+import { BstLab, AvlLab, RbLab } from './trees'
 import { TwoSumHash, SlidingWindow } from './hashing'
 import { CoinChange } from './dp'
 import { HashAvalanche, DiffieHellman, CaesarCrack } from './crypto'
@@ -22,6 +23,57 @@ export const SET_B: Visual[] = [
     uses: ['Compilers and code editors matching brackets, tags and blocks', 'The browser back button and undo history (stacks); print jobs and network packets (queues)', 'Function calls: the call stack that a stack overflow overflows'],
     practise: ['dsa-valid-brackets'],
     Component: StackBrackets,
+  },
+  {
+    id: 'bst-insert',
+    title: 'Binary search tree insert',
+    field: 'dsa',
+    group: 'Search trees',
+    summary: 'Insert keys and watch each one walk left or right to its spot, then see why sorted input turns a BST into a slow line.',
+    how: [
+      'A binary search tree keeps one rule at every node: smaller keys live in the left subtree, larger keys in the right. Searching is then like a guessing game: compare, go left or right, repeat.',
+      'To insert, search for the key. Where the search falls off the tree is exactly where the new leaf belongs. Duplicates are ignored here, like a set.',
+      'Each step goes one level down, so the cost is the height of the tree. Random keys give a bushy tree with height around log n. Keys that arrive already sorted (roll numbers, timestamps) give a chain of height n: try the "Sorted" preset.',
+      'An in-order walk (left, node, right) visits the keys in sorted order. That is why ordered maps and range queries are built on search trees.',
+    ],
+    complexity: { time: 'O(h) per insert or search: O(log n) when balanced, O(n) for sorted input', space: 'O(n) nodes' },
+    uses: ['Ordered maps and sets such as Java TreeMap and C++ std::map (balanced versions)', 'Range queries: every train between 9:00 and 10:00, every roll number in a range', 'The base idea behind database B-tree indexes'],
+    practise: ['dsa-bst-insert-search', 'dsa-validate-bst', 'dsa-bst-delete', 'dsa-bst-range-query', 'dsa-sorted-array-to-bst'],
+    Component: BstLab,
+  },
+  {
+    id: 'avl-rotations',
+    title: 'AVL tree: balance factors and rotations',
+    field: 'dsa',
+    group: 'Search trees',
+    summary: 'Every node tracks its balance factor; when one leaves −1..+1, a single or double rotation fixes it. Guess the case before the fix.',
+    how: [
+      'An AVL tree is a BST that never lets one side grow much taller than the other. Each node stores its height, and its balance factor is height(left) − height(right). AVL allows only −1, 0 or +1.',
+      'Insert like a normal BST, then walk back up the path updating heights. The first node whose balance factor becomes +2 or −2 is fixed right there.',
+      'There are four shapes, named by where the new key went from that node. Left-left (LL): one right rotation. Right-right (RR): one left rotation. Left-right (LR): rotate left at the child, then right at the node. Right-left (RL): the mirror. A rotation only re-links three nodes, so it is O(1), and the in-order order never changes.',
+      'Because every node is nearly balanced, the height stays below about 1.44 log2(n), so search, insert and delete are always O(log n), even for sorted input.',
+    ],
+    complexity: { time: 'O(log n) search, insert and delete; each rotation is O(1)', space: 'O(n), plus one height per node' },
+    uses: ['Read-heavy lookup tables, where AVL\'s stricter balance gives slightly faster searches than red-black trees', 'Teaching and interviews: the clearest way to see how rotations keep a tree short', 'In-memory indexes in databases and libraries that need guaranteed O(log n)'],
+    practise: ['dsa-balance-factors', 'dsa-avl-rotation-type', 'dsa-avl-insert'],
+    Component: AvlLab,
+  },
+  {
+    id: 'red-black-insert',
+    title: 'Red-black tree insert',
+    field: 'dsa',
+    group: 'Search trees',
+    summary: 'New nodes start red; a red-red clash is fixed by recolouring or by at most two rotations, keeping every path\'s black count equal.',
+    how: [
+      'A red-black tree is a BST where every node is coloured red or black, with rules: the root is black, empty spots count as black, a red node never has a red child, and every path from a node down to an empty spot passes the same number of black nodes.',
+      'Those rules mean the longest path is at most twice the shortest, so the height stays at most 2 log2(n+1): a little taller than AVL, but still O(log n).',
+      'Insert as a normal BST and colour the new node red (that keeps the black counts equal). If its parent is also red, look at the uncle. Red uncle: recolour parent and uncle black and grandparent red, then repeat higher up. Black uncle: if the three nodes bend, rotate once to straighten them, then recolour and rotate at the grandparent. Finally colour the root black.',
+      'An insert needs at most two rotations, which is why operating-system kernels and standard libraries like red-black trees: updates are cheap and their worst case is bounded.',
+    ],
+    complexity: { time: 'O(log n) search, insert and delete; at most 2 rotations per insert', space: 'O(n), plus one colour bit per node' },
+    uses: ['Java TreeMap and TreeSet (the Javadoc calls TreeMap red-black tree based)', 'GNU libstdc++ std::map and std::set', 'The Linux kernel: high-resolution timers, epoll and more use its rbtree library'],
+    practise: ['dsa-rb-validate', 'dsa-rb-insert'],
+    Component: RbLab,
   },
   {
     id: 'two-sum-hash',

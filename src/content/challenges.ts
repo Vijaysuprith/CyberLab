@@ -78,6 +78,7 @@ export const TRACKS: { name: string; domain: Domain; blurb: string }[] = [
   { name: 'Stacks & queues', domain: 'dsa', blurb: 'Last in first out, first in first out, and where each one fits.' },
   { name: 'Linked lists', domain: 'dsa', blurb: 'Nodes and pointers: reverse, merge and find cycles.' },
   { name: 'Trees', domain: 'dsa', blurb: 'Binary trees, BSTs and tries: recursion made visible.' },
+  { name: 'Balanced trees', domain: 'dsa', blurb: 'BST delete, AVL balance factors and rotations, red-black rules: trees that stay short.' },
   { name: 'Heaps', domain: 'dsa', blurb: 'Always know the smallest (or largest) item, in log time.' },
   { name: 'Searching & sorting', domain: 'dsa', blurb: 'Binary search, merge sort and the art of halving the problem.' },
   { name: 'Graphs', domain: 'dsa', blurb: 'Networks, grids and maps: BFS, DFS and shortest paths.' },

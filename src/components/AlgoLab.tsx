@@ -5,6 +5,7 @@ import { SET_B } from './algo/setB'
 import type { Visual } from './algo/kit'
 import { bySlug } from '../content/challenges'
 import { useField } from '../lib/field'
+import { GUIDES } from '../content/guides'
 
 export const VISUALS: Visual[] = [...SET_A, ...SET_B]
 export const visualById = (id: string) => VISUALS.find((v) => v.id === id)
@@ -64,6 +65,9 @@ export function AlgoPage({ id }: { id: string }) {
             <div className="panel"><h3>Cost</h3><p style={{ margin: 0 }}>Time: <code>{v.complexity.time}</code><br />Space: <code>{v.complexity.space}</code></p></div>
           )}
           {v.uses && v.uses.length > 0 && <div className="panel"><h3>Where it is used</h3><ul>{v.uses.map((u) => <li key={u}>{u}</li>)}</ul></div>}
+          {GUIDES.filter((g) => g.chapters.some((c) => c.visual === v.id)).map((g) => (
+            <div className="panel" key={g.id}><h3>Read the guide</h3><a className="btn small" href={`#guide-${g.id}`}>{g.title}</a></div>
+          ))}
           {v.practise && v.practise.length > 0 && (
             <div className="panel"><h3>Now write it yourself</h3>
               {v.practise.map((s) => { const c = bySlug(s); return c ? <a key={s} className="btn small" href={`#c-${s}`}>{c.title}</a> : null })}

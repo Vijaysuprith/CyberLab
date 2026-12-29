@@ -16,7 +16,9 @@ There are two ways to add a challenge:
 
 SkillDeck aims for 100 challenges in each field (Cybersecurity, Data Science & ML, DSA). The full list of planned
 slugs, titles, sides, tracks and levels is `src/content/plan.ts`; every slug there is already in the database
-catalog (migration 0005), so building one needs **no database change**.
+catalog (migration 0005, plus 0012 for the Balanced trees unit), so building one needs **no database change**.
+A **new** plan.ts row (beyond the original plan) needs its own catalog migration, like 0012; `npm run test:db`
+fails if a plan.ts slug is missing from the catalog.
 
 Before a repo batch, skip any slug a developer has already claimed in the editor: run
 `select public.claimed_plan_slugs();` in the Supabase SQL editor (or ask an admin). If both exist, the built-in
