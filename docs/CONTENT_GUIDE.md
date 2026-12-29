@@ -7,12 +7,20 @@ There are two ways to add a challenge:
    lists what is still missing; **Run checks** runs the solution and starter against the tests in your browser.
    Send it for review; an admin runs the checks again on their own machine and publishes it. It goes live with no
    code push, credited to you (and to the member whose idea it was). The same writing rules below apply.
-   Only "write code" challenges can be made in the app so far.
+   The editor makes all four kinds: **code** and **patch** (write or fix a function), **lab** (Cybersecurity only:
+   the learner attacks a target you simulate in Python inside `tests`, and returns the flag; the template is a
+   PIN locker) and **investigate** (a CSV of evidence plus 1 to 6 questions; the database keeps the answers and
+   marks them with `check_answers`, so learners never see them). **Build one from the plan** starts a draft for an
+   unbuilt `plan.ts` row with its id, field, side, kind, track and level already set (migration 0011).
 2. **In the repo** (batches): the files described below, checked by `npm run check` in CI.
 
 SkillDeck aims for 100 challenges in each field (Cybersecurity, Data Science & ML, DSA). The full list of planned
 slugs, titles, sides, tracks and levels is `src/content/plan.ts`; every slug there is already in the database
 catalog (migration 0005), so building one needs **no database change**.
+
+Before a repo batch, skip any slug a developer has already claimed in the editor: run
+`select public.claimed_plan_slugs();` in the Supabase SQL editor (or ask an admin). If both exist, the built-in
+challenge wins and the community draft stays hidden.
 
 ## Where things go
 

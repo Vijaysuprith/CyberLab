@@ -6,6 +6,7 @@ import { ChTags, Lock } from './ui'
 import CodeWorkspace, { FILES } from './CodeWorkspace'
 import LabWorkspace from './LabWorkspace'
 import Investigate from './Investigate'
+import Evidence from './Evidence'
 import { ReviewsTab } from './community/Reviews'
 import { SolutionsTab } from './community/Solutions'
 import { openChallengeChat } from './community/Chat'
@@ -144,11 +145,23 @@ export default function ChallengePage({ c, preview = false }: { c: Challenge; pr
         </section>
         {!preview && <section className="work" aria-label="Workspace">
           {(c.kind === 'code' || c.kind === 'patch') && <CodeWorkspace c={c} onSolved={solvedTo} />}
-          {c.kind === 'lab' && <LabWorkspace c={c} onSolved={solvedTo} />}
-          {c.kind === 'investigate' && <Investigate c={c} onSolved={solvedTo} />}
+          {c.kind === 'lab' && c.lab && <><LabTarget text={c.lab.target} /><CodeWorkspace c={c} onSolved={solvedTo} /></>}
+          {c.kind === 'lab' && !c.lab && <LabWorkspace c={c} onSolved={solvedTo} />}
+          {c.kind === 'investigate' && c.evidence && <Evidence c={c} onSolved={solvedTo} />}
+          {c.kind === 'investigate' && !c.evidence && <Investigate c={c} onSolved={solvedTo} />}
         </section>}
       </div>
     </>
+  )
+}
+
+/** a community lab's simulated target: it lives in the tests and runs only in this browser */
+function LabTarget({ text }: { text: string[] }) {
+  return (
+    <div className="lab-target">
+      <b>Lab target</b> <span className="muted small">simulated in Python, in this page only</span>
+      {text.map((t, i) => <p key={i}>{t}</p>)}
+    </div>
   )
 }
 

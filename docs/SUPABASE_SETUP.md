@@ -62,4 +62,4 @@ it made you the owner automatically. From then on you create super admins and ad
   without running it, which also unlocks its shared solutions; do not attach prizes to points yet.
 - Migration 0010 makes new tables and functions closed to signed-out visitors by default. A future migration that
   should be readable while signed out must grant that explicitly (as 0009 does for `published_challenges`).
-- `npm run test:db` runs the migrations in PGlite and checks 164 permission rules; CI runs it on every push.
+- `npm run test:db` runs the migrations in PGlite and checks 183 permission rules; CI runs it on every push.

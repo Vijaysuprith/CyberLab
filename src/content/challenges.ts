@@ -36,7 +36,11 @@ export interface Challenge {
   visual?: string // id of an Algorithm Lab visualiser (#algo-<id>) that animates this idea
   terms?: string[] // glossary term ids worth reading first
   community?: { id: number; author: string; authorId: string; credit: string | null } // written in the in-app editor
+  lab?: { target: string[] } // community lab: the simulated target, written in Python inside the tests
+  evidence?: { name: string; csv: string; questions: Question[] } // community investigate: answers stay in the database
 }
+
+export interface Question { q: string; tolerance?: number }
 
 export const SIDES: Record<Side, string> = {
   attack: 'Attack', defence: 'Defence', forensics: 'Forensics', analysis: 'Data analysis', ml: 'Machine learning', ds: 'Data structures', algo: 'Algorithms', cloud: 'Cloud',
