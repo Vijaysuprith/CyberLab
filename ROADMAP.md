@@ -55,7 +55,7 @@ row-level-security policies, never only by hiding buttons. See docs/ROLES.md for
       set; publishing claims the catalog row); lab kind (target simulated in Python inside the tests, PIN-locker
       template) and investigate kind (CSV evidence, questions, answers kept and marked in the database).
       Migration 0011 (2026-12-29)
-- [ ] **(needs Vijay)** Run migration 0011 in the Supabase SQL editor; merge branch `release`
+- [x] **(needs Vijay)** Run migration 0011 in the Supabase SQL editor; branch `release` merged (2026-12-29)
 - [x] Three dashboards: Owner role above super admin (only the owner creates super admins); Owner "Business" tab
       (growth, return rate, solves by field, plan demand, roles asked for, team activity); Operations tab for admins
       and super admins ("needs you" list, submissions per day); student overview with field progress and
@@ -131,7 +131,7 @@ Each run builds the next batch from plan.ts (first unbuilt rows per field), in p
       GitHub sign-ups start with their photo (2026-12-06)
 - [x] Plans page (Free / Pro / Campus, nothing on sale yet) with "I would use this" interest votes; About, Privacy,
       Terms, Refund and Contact pages that payment gateways and the Play Store ask for (2026-12-06)
-- [ ] **(needs Vijay)** Turn on Google sign-in in Supabase (docs/SUPABASE_SETUP.md, step 2)
+- [x] **(needs Vijay)** Turn on Google sign-in in Supabase (docs/SUPABASE_SETUP.md, step 2) (2026-12-29)
 - [ ] **(needs Vijay)** Buy a domain and point it at GitHub Pages (docs/LAUNCH.md)
 - [ ] Payments: Razorpay Subscriptions via a Supabase Edge Function webhook, `plan` on profiles set only by the
       webhook; **(needs Vijay)** Razorpay account and KYC (docs/MONETISATION.md)
