@@ -81,7 +81,7 @@ export function PremiumConsole() {
           <div key={t} className="pm-card soon"><b>{t}</b></div>
         ))}
       </Shelf>
-      <p className="small muted">Progress in quests and projects is kept in this browser for now. No certificates or marks: SkillDeck is a practice community.</p>
+      <p className="small muted">Progress in quests and projects is saved to your account when you are signed in, so it follows you between devices. No certificates or marks: SkillDeck is a practice community.</p>
     </div>
   )
 }

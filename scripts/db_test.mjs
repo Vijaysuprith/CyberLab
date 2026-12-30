@@ -9,7 +9,7 @@ const db = new PGlite()
 await db.exec(readFileSync(new URL('local_bootstrap.sql', root), 'utf8'))
 try {
   // each file is its own run, as in the Supabase SQL editor (0006 adds an enum value 0007 uses)
-  for (const m of ['0001_community.sql', '0002_profiles_solutions.sql', '0003_fields.sql', '0004_dsa_profiles.sql', '0005_content_plan.sql', '0006_owner_role.sql', '0007_owner_dashboard.sql', '0008_learner_counts.sql', '0009_challenge_editor.sql', '0010_security_fixes.sql', '0011_editor_plan_kinds.sql', '0012_balanced_trees.sql', '0013_cloud_premium.sql', '0014_follows_achievements.sql']) await db.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))
+  for (const m of ['0001_community.sql', '0002_profiles_solutions.sql', '0003_fields.sql', '0004_dsa_profiles.sql', '0005_content_plan.sql', '0006_owner_role.sql', '0007_owner_dashboard.sql', '0008_learner_counts.sql', '0009_challenge_editor.sql', '0010_security_fixes.sql', '0011_editor_plan_kinds.sql', '0012_balanced_trees.sql', '0013_cloud_premium.sql', '0014_follows_achievements.sql', '0015_activity_progress.sql']) await db.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))
 }
 catch (e) { console.error('Migration failed:', e.message); process.exit(1) }
 
@@ -471,6 +471,19 @@ const card = (await as('anon', `select public.achievement_card($1) as c`, [TREE]
 ok('achievement cards are readable while signed out, with solves and dates', card.display_name === 'Tara' && card.solved.length === 3 && card.solved.every((x) => x.at && x.domain))
 ok('achievement cards hold nothing else from the profile', Object.keys(card).sort().join() === 'avatar,created_at,display_name,id,solved')
 await rejects('signed-out visitors still cannot read full profiles', 'anon', `select public.public_profile($1)`, [TREE], 'permission denied')
+
+// 0015: quest and project progress on the account
+await call(S1, 'save_activity', `'quest', 'sqli', '{"learn": true, "arena": {"stars": 2, "xp": 50}}'::jsonb`)
+await call(S1, 'save_activity', `'project', 'soc-night-shift', '{"solved": {"t1": "203.0.113.7"}, "hints": {}}'::jsonb`)
+await call(S1, 'save_activity', `'quest', 'sqli', '{"learn": true, "story": true, "arena": {"stars": 3, "xp": 75}}'::jsonb`)
+const act = await call(S1, 'my_activity')
+ok('members save and read back their quest and project progress', act.length === 2 && act.find((x) => x.kind === 'quest').data.arena.stars === 3)
+ok('other members cannot see it', (await call(S2, 'my_activity')).length === 0 && (await as(S2, `select * from public.activity_progress`)).rows.length === 0)
+await rejects('nobody writes the table directly', S1, `insert into public.activity_progress (user_id, kind, item, data) values ($1, 'quest', 'x1', '{}')`, [S1], 'permission denied')
+await rejects('only quests and projects', S1, `select public.save_activity('badge', 'x1', '{}'::jsonb)`, [], 'quest or project')
+await rejects('progress must be an object', S1, `select public.save_activity('quest', 'sqli', '[1,2]'::jsonb)`, [], 'small object')
+await rejects('progress must be small', S1, `select public.save_activity('quest', 'sqli', jsonb_build_object('pad', repeat('x', 20000)))`, [], 'small object')
+await rejects('signed-out visitors cannot save', 'anon', `select public.save_activity('quest', 'sqli', '{}'::jsonb)`, [], 'permission denied')
 
 console.log(`\n${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { readActivity, writeActivity } from '../lib/activity'
 import type { Project, ProjectCategory, Ticket } from '../content/projects/types'
 import { CATALOG, loadProject } from '../content/projects/catalog'
 import { complete, run, type Ctx } from '../lib/shell'
@@ -9,12 +10,8 @@ import './projects.css'
 // The terminal is a read-only simulation over the project's own files (src/lib/shell.ts): no network, no real hosts.
 
 interface Saved { solved: Record<string, string>; hints: Record<string, number>; startedAt?: number; doneAt?: number }
-const KEY = (id: string) => `skilldeck.project.${id}`
-function load(id: string): Saved {
-  try { const v = JSON.parse(localStorage.getItem(KEY(id)) || 'null'); if (v && v.solved) return v } catch { /* ignore */ }
-  return { solved: {}, hints: {} }
-}
-function save(id: string, s: Saved) { try { localStorage.setItem(KEY(id), JSON.stringify(s)) } catch { /* storage may be blocked */ } }
+function load(id: string): Saved { const v = readActivity<Saved>('project', id); return v && v.solved ? { ...v, hints: v.hints ?? {} } : { solved: {}, hints: {} } }
+function save(id: string, s: Saved) { writeActivity('project', id, s) }
 
 const norm = (s: string) => s.trim().toLowerCase().replace(/^["'`]+|["'`.]+$/g, '').replace(/\/+$/, '')
 const Premium = () => <span className="pj-premium" title="Part of the planned Pro plan. Free for everyone signed in while SkillDeck is in beta.">Premium · free in beta</span>

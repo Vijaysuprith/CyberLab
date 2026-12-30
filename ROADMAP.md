@@ -187,8 +187,10 @@ Each run builds the next batch from plan.ts (first unbuilt rows per field), in p
       Tutorial / Cutscene / Battle / Boss fight stage names (2026-12-17)
 - [ ] Save hint passes and streak shields to the account (with quest XP, below)
 - [ ] Next quests: cross-site scripting, password cracking and hashing, Nmap scanning, ransomware response
-- [ ] Skill Quests: save XP, stars and stage progress to the account (today it is kept in the browser); quest XP on
-      the leaderboard
+- [x] Skill Quests and Industry Projects: progress saved to the account and merged across devices (stages and
+      tickets only ever get added, best score wins). Migration 0015 (2026-12-30)
+- [ ] **(needs Vijay)** Run migration 0015 in the Supabase SQL editor; merge branch `activity-0015`
+- [ ] Quest XP on the leaderboard
 - [ ] Skill Quests for Data Science & ML and DSA fields
 
 ## Industry Projects and Team Up (new plans, see docs/PREMIUM_PLANS.md)
@@ -212,7 +214,7 @@ same interests and build an app together.
       Lab terminal gains sandboxed nmap/curl/dig over stored lab hosts, strings, xxd, file, sha256sum, diff, sed,
       grep -n/-l/-r/-A/-B; each project loads on its own (2026-12-14)
 - [ ] Two more Industry Projects (data and developer fields)
-- [ ] Industry Projects: save progress to the account (today it is kept in the browser), and a shelf for cloud security
+- [ ] Industry Projects: a shelf for cloud security
 - [ ] Team Up database: teams, members, posts, tasks, `team` chat channels, row-level security and tests
 - [ ] Team Up pages: team board (#teams), team room, join requests, report and block
 - [ ] Team Up matching by interests, field, role and time zone

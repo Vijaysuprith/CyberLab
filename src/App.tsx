@@ -11,6 +11,7 @@ import ChallengePage from './components/ChallengePage'
 import { ProgressPage, PulsePage, TracksPage } from './components/Pages'
 import { startSession, useSession } from './lib/backend'
 import { syncProgress } from './lib/sync'
+import { syncActivity, useActivityVersion } from './lib/activity'
 import { loadCommunity, useCommunityVersion } from './lib/community'
 import { AccountChip, DemoBanner, LoginPage } from './components/community/Auth'
 import { ChatPage } from './components/community/Chat'
@@ -63,7 +64,8 @@ export default function App() {
   useCommunityVersion() // re-render when published community challenges arrive
   useSyncExternalStore(packsStore.subscribe, packsStore.get) // re-render as challenge packs arrive
   useEffect(() => { loadCommunity() }, [session.me?.id])
-  useEffect(() => { if (session.me) syncProgress() }, [session.me])
+  useEffect(() => { if (session.me) { syncProgress(); syncActivity() } }, [session.me])
+  const av = useActivityVersion() // quest and project pages reopen with merged progress after a sync
   const pts = myPoints(p)
   // a missed day is covered by a streak shield when one is left
   useEffect(() => { progress.applyShields(shieldsLeft(progress.get())) }, [pts])
@@ -88,8 +90,8 @@ export default function App() {
   else if (route.startsWith('term-')) view = <TermPage key={route} id={route.slice(5)} />
   else if (route === 'careers') view = <CareersPage />
   else if (route === 'interview') view = <InterviewPage />
-  else if (route === 'projects' || route.startsWith('project-')) view = <Suspense fallback={<div className="wrap page-h"><p className="muted">Opening the project…</p></div>}><PremiumGate><ProjectsRoute key={route} id={route.startsWith('project-') ? route.slice(8) : undefined} /></PremiumGate></Suspense>
-  else if (route === 'quests' || route.startsWith('quest-')) view = <Suspense fallback={<div className="wrap page-h"><p className="muted">Opening the quest…</p></div>}><PremiumGate><QuestsRoute key={route} id={route.startsWith('quest-') ? route.slice(6) : undefined} /></PremiumGate></Suspense>
+  else if (route === 'projects' || route.startsWith('project-')) view = <Suspense fallback={<div className="wrap page-h"><p className="muted">Opening the project…</p></div>}><PremiumGate><ProjectsRoute key={route + av} id={route.startsWith('project-') ? route.slice(8) : undefined} /></PremiumGate></Suspense>
+  else if (route === 'quests' || route.startsWith('quest-')) view = <Suspense fallback={<div className="wrap page-h"><p className="muted">Opening the quest…</p></div>}><PremiumGate><QuestsRoute key={route + av} id={route.startsWith('quest-') ? route.slice(6) : undefined} /></PremiumGate></Suspense>
   else if (route.startsWith('interview-')) view = <InterviewPage key={route} roleId={route.slice(10)} />
   else if (route === 'daily') view = <DailyLabPage />
   else if (/^daily-\d{4}-\d{2}-\d{2}$/.test(route)) view = <DailyLabPage key={route} date={route.slice(6)} />

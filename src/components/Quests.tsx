@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { readActivity, writeActivity } from '../lib/activity'
 import { QUESTS, QUESTS_SOON, XP, questById, type Quest, type Round, type Panel, type Email, type Flag, type GameTheme } from '../content/quests'
 import type { SqlBoss, PhishBoss, LearnCard } from '../content/quests/types'
 import { bySlug } from '../content/challenges'
@@ -7,7 +8,7 @@ import { useSession } from '../lib/backend'
 import './quests.css'
 
 // Skill Quests: learn -> story -> arena (game) -> boss lab. Premium, free in beta for anyone signed in.
-// The Learn stage is open to everyone as a preview. Progress is kept in this browser for now.
+// The Learn stage is open to everyone as a preview. Progress is kept in this browser and, when signed in, on the account.
 
 type Stage = 'learn' | 'story' | 'arena' | 'boss'
 const STAGES: { id: Stage; label: string; icon: string; game: string }[] = [
@@ -17,12 +18,8 @@ const STAGES: { id: Stage; label: string; icon: string; game: string }[] = [
   { id: 'boss', label: 'Boss', icon: '👾', game: 'Boss fight' },
 ]
 interface Saved { learn?: boolean; story?: boolean; arena?: { stars: number; xp: number }; boss?: { xp: number } }
-const KEY = (id: string) => `skilldeck.quest.${id}`
-function load(id: string): Saved {
-  try { const v = JSON.parse(localStorage.getItem(KEY(id)) || 'null'); if (v && typeof v === 'object') return v } catch { /* ignore */ }
-  return {}
-}
-function save(id: string, s: Saved) { try { localStorage.setItem(KEY(id), JSON.stringify(s)) } catch { /* storage may be blocked */ } }
+function load(id: string): Saved { return readActivity<Saved>('quest', id) ?? {} }
+function save(id: string, s: Saved) { writeActivity('quest', id, s) }
 const xpOf = (s: Saved) => (s.learn ? XP.learn : 0) + (s.story ? XP.story : 0) + (s.arena?.xp ?? 0) + (s.boss?.xp ?? 0)
 const unlocked = (s: Saved, st: Stage) => st === 'learn' || (st === 'story' && !!s.learn) || (st === 'arena' && !!s.story) || (st === 'boss' && !!s.arena)
 const done = (s: Saved, st: Stage) => (st === 'learn' ? !!s.learn : st === 'story' ? !!s.story : st === 'arena' ? !!s.arena : !!s.boss)
