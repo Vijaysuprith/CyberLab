@@ -99,7 +99,7 @@ Each run builds the next batch from plan.ts (first unbuilt rows per field), in p
 - [x] Cloud batch 2: 12 challenges (IAM policy simulator with boundaries, CIDR planner, route-table longest prefix match,
       token bucket, backoff with jitter, circuit breaker, consistent hashing, rightsizing, storage lifecycle, resource
       dependency graph, Dockerfile lint, canary analysis). Cloud 20 live. Migration 0017 (2026-12-30)
-- [ ] **(needs Vijay)** Run migration 0017 in the Supabase SQL editor; merge branch `cloud-0017`
+- [x] **(needs Vijay)** Run migration 0017 in the Supabase SQL editor; branch `cloud-0017` merged (2026-12-30)
 - [x] Balanced trees unit for DSA: topic guide page (#guide-balanced-trees: BST, AVL balance factors and the four
       rotations, red-black rules and insert, each with under-the-hood text, runnable Python, real-world uses with sources,
       common mistakes and where to learn more); three Algorithm Lab visualisers (BST insert, AVL rotations with a
