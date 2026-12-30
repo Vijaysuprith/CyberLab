@@ -66,7 +66,7 @@ function DemoPicker() {
 }
 
 function LiveForm() {
-  const [prov, setProv] = useState<{ google: boolean; github: boolean; email: boolean } | null>(null)
+  const [prov, setProv] = useState<{ google: boolean; github: boolean; linkedin: boolean; email: boolean } | null>(null)
   useEffect(() => { api().then((b) => b.providers()).then(setProv) }, [])
   const [mode, setMode] = useState<'in' | 'up'>('in')
   const [email, setEmail] = useState('')
@@ -93,7 +93,11 @@ function LiveForm() {
         <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.6 0 0 3.6 0 8c0 3.5 2.3 6.5 5.5 7.6.4.1.5-.2.5-.4v-1.4c-2.2.5-2.7-1-2.7-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.2.8 1.2.8.7 1.3 1.9.9 2.4.7.1-.5.3-.9.5-1.1-1.8-.2-3.6-.9-3.6-4 0-.9.3-1.6.8-2.1-.1-.2-.4-1 .1-2.1 0 0 .7-.2 2.2.8.6-.2 1.3-.3 2-.3s1.4.1 2 .3c1.5-1 2.2-.8 2.2-.8.4 1.1.2 1.9.1 2.1.5.6.8 1.3.8 2.1 0 3.1-1.9 3.7-3.6 3.9.3.3.5.8.5 1.5v2.2c0 .2.1.5.6.4C13.7 14.5 16 11.5 16 8c0-4.4-3.6-8-8-8z"/></svg>
         Continue with GitHub
       </button>}
-      {(prov?.google || prov?.github) && <div className="or"><span>or use email</span></div>}
+      {prov?.linkedin && <button type="button" className="btn oauth" onClick={() => a.run(async () => (await api()).signInWith('linkedin_oidc'))}>
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="4" fill="#0A66C2" /><path fill="#ffffff" d="M7.1 9.5H4.6V19h2.5V9.5zM5.9 5.2a1.45 1.45 0 1 0 0 2.9 1.45 1.45 0 0 0 0-2.9zM19.4 13.6c0-2.5-1.3-4.3-3.7-4.3-1.2 0-2 .6-2.4 1.3V9.5h-2.4V19h2.5v-5c0-1.3.3-2.4 1.8-2.4s1.6 1.4 1.6 2.5V19h2.6v-5.4z" /></svg>
+        Continue with LinkedIn
+      </button>}
+      {(prov?.google || prov?.github || prov?.linkedin) && <div className="or"><span>or use email</span></div>}
       <form onSubmit={submit} className="email-form">
         <div className="seg" role="group" aria-label="Sign in or sign up">
           <button type="button" aria-pressed={mode === 'in'} onClick={() => setMode('in')}>Sign in</button>

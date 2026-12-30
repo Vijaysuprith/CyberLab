@@ -136,8 +136,9 @@ Each run builds the next batch from plan.ts (first unbuilt rows per field), in p
       gradient descent (Data & ML), load balancer and autoscaler (Cloud); Cloud home-page scene (2026-12-30)
 - [x] First-time roadway (#start): 9 stops from picking a field to a Skill Quest, ticking themselves off from what the
       visitor does; a getting-started card on the home page until done or hidden (2026-12-30)
-- [ ] Sign in with LinkedIn (OIDC) and GitHub: buttons appear once the providers are on in Supabase
-- [ ] **(needs Vijay)** Create a LinkedIn app and a GitHub OAuth app and paste their keys into Supabase (steps to follow)
+- [x] Sign in with LinkedIn (OIDC) and GitHub: buttons appear once the providers are on in Supabase (2026-12-30)
+- [x] **(needs Vijay)** GitHub OAuth app connected in Supabase (2026-12-30)
+- [ ] **(needs Vijay)** Create a LinkedIn app and paste its keys into Supabase (docs/SUPABASE_SETUP.md, step 3b)
 - [ ] Achievement cards: a milestone card per level (e.g. 25 DSA solves, a track finished) with a public verify link,
       "Share on LinkedIn" and "Add to LinkedIn profile"; worded as practice achievements, not certificates
 - [ ] Public profiles: GitHub and LinkedIn buttons, and following other members

@@ -54,8 +54,8 @@ export function createLive(url: string, key: string): Backend {
       try {
         const r = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key } })
         const j = await r.json()
-        return { google: !!j.external?.google, github: !!j.external?.github, email: !!j.external?.email }
-      } catch { return { google: true, github: false, email: true } }
+        return { google: !!j.external?.google, github: !!j.external?.github, linkedin: !!j.external?.linkedin_oidc, email: !!j.external?.email }
+      } catch { return { google: true, github: false, linkedin: false, email: true } }
     },
   }
 }

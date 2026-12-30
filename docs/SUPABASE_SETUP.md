@@ -29,6 +29,11 @@ and a shared ideas board. About 15 minutes, free tier.
      (`https://<project-ref>.supabase.co/auth/v1/callback`)
    Paste the Client ID and Client Secret into that Supabase page and enable it. The login page shows the Google
    button by itself once it is on. New Google and GitHub accounts start with their profile photo (migration 0004).
+3b. LinkedIn login (optional): at https://www.linkedin.com/developers/apps create an app (LinkedIn asks for a company
+   page to link it to). Under **Products**, request **Sign In with LinkedIn using OpenID Connect**. Under **Auth**, add the
+   redirect URL `https://<project-ref>.supabase.co/auth/v1/callback` and copy the Client ID and Primary Client Secret.
+   In Supabase, **Authentication > Sign In / Providers > LinkedIn (OIDC)**: paste them and enable it. The login page
+   shows the LinkedIn button by itself. New LinkedIn accounts start with their LinkedIn name and photo.
 4. **Authentication > URL Configuration**: Site URL `https://vijaysuprith.github.io/CyberLab/`; add the same
    URL and `http://localhost:5173/` to Redirect URLs.
 

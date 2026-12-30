@@ -201,8 +201,8 @@ export function LegalPage({ kind }: { kind: 'about' | 'privacy' | 'terms' | 'ref
           <h2>What we collect</h2>
           <ul>
             <li><b>Without an account:</b> nothing is sent to us. Your progress, saved code and chosen field stay in your browser's local storage.</li>
-            <li><b>With an account:</b> your email address and sign-in method (email, Google or GitHub), the display name, photo, tagline, about text, interests, college and links you choose to add, the challenges you attempt and solve with test results, and what you post: chat messages, ideas, comments, reviews and shared solutions.</li>
-            <li><b>Google or GitHub sign-in:</b> we receive your name, email and profile picture from that service. We never see your password there.</li>
+            <li><b>With an account:</b> your email address and sign-in method (email, Google, GitHub or LinkedIn), the display name, photo, tagline, about text, interests, college and links you choose to add, the challenges you attempt and solve with test results, and what you post: chat messages, ideas, comments, reviews and shared solutions.</li>
+            <li><b>Google, GitHub or LinkedIn sign-in:</b> we receive your name, email and profile picture from that service. We never see your password there.</li>
           </ul>
           <h2>Who can see it</h2>
           <p>Signed-in members can see your public profile (name, photo, tagline, about, interests, college, links, solved challenges and badges), the leaderboard and what you post in shared spaces. Direct messages are visible only to the two people in them; admins can see content that is reported to them. Your email address is never shown to other members.</p>

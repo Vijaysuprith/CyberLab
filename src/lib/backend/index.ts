@@ -36,8 +36,8 @@ export interface Backend {
   notify(channelId: number): void
   signIn(email: string, password: string): Promise<void>
   signUp(email: string, password: string, name: string): Promise<'signed-in' | 'check-email'>
-  signInWith(provider: 'google' | 'github'): Promise<void>
-  providers(): Promise<{ google: boolean; github: boolean; email: boolean }>
+  signInWith(provider: 'google' | 'github' | 'linkedin_oidc'): Promise<void>
+  providers(): Promise<{ google: boolean; github: boolean; linkedin: boolean; email: boolean }>
   signOut(): Promise<void>
   // demo only
   isolated?: boolean // another tab owns the saved demo data; this tab uses a temporary copy
