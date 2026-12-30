@@ -3,7 +3,7 @@ import type { Challenge } from '../content/challenges'
 import { CONN, EXFIL_QUESTIONS, type Conn } from '../content/extras'
 import { progress, useProgress } from '../lib/store'
 import { Check, fmtBytes } from './ui'
-import { Win } from './CodeWorkspace'
+import { Win } from './Win'
 import { recordAttempt } from '../lib/sync'
 
 type Key = keyof Conn

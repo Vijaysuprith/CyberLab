@@ -98,7 +98,9 @@ Each run builds the next batch from plan.ts (first unbuilt rows per field), in p
       list to BST, range query, balance factors, rotation type, AVL insert, red-black check, red-black insert);
       4 glossary terms. Migration 0012 adds their catalog rows (2026-12-29)
 - [x] **(needs Vijay)** Run migration 0012 in the Supabase SQL editor; branch `balanced-trees` merged (2026-12-30)
-- [ ] Load challenge packs lazily per field: the main bundle is now 2.9 MB after batch 3 (was 2.3 MB after batch 2)
+- [x] Speed: challenge packs load per field (the visitor's field first, the rest in the background), each challenge's
+      Python loads only when opened, and the code editor, dashboard, profile, ideas, interview and Premium pages are
+      their own chunks. Main bundle 3.1 MB -> 0.83 MB (2026-12-30)
 
 ## Fields (SkillDeck covers several fields of computer science)
 
@@ -108,10 +110,14 @@ Each run builds the next batch from plan.ts (first unbuilt rows per field), in p
 - [ ] Data Science & ML: decide if an A/B test really won (two-proportion z-test, by hand)
 - [ ] Data Science & ML: catch a model that memorised the data (train vs validation curves, investigate)
 - [ ] Data Science & ML: k-means from scratch (numpy)
-- [ ] Cloud: shrink an over-permissive access policy (JSON policy evaluator in Python; tests try requests)
-- [ ] Cloud: find the storage bucket open to the world (config dump, investigate)
-- [ ] Cloud: write a deployment config that passes checks (YAML parsed and validated in Python)
-- [ ] Cloud: estimate a monthly bill (pricing table, rounding rules) -> when 4 are live, switch the Cloud field on
+- [x] Cloud Computing field is live with 8 challenges on 4 tracks: least-privilege IAM policy (patch, with a policy
+      evaluator), public bucket finder, Kubernetes deployment checks, monthly bill with Decimal rounding, security-group
+      audit, autoscaling decision (HPA formula), IaC drift plan (terraform-plan style), composite SLA. Migration 0013
+      adds their catalog rows and study rooms (2026-12-30)
+- [x] Premium console (#premium): your plan, Skill Quests, Industry Projects and what is coming, with progress; owner
+      and super admins get a Subscribers tab (totals, give Pro or Campus with an optional end date, revoke, audited)
+      and a "lock premium content to members with a plan" switch, off by default. Migration 0013 (2026-12-30)
+- [ ] **(needs Vijay)** Run migration 0013 in the Supabase SQL editor; merge branch `cloud-premium`
 - [ ] Field-specific hero art for Cloud; Industry Pulse equivalents for data and cloud
 - [x] DSA field: two sum, valid brackets, binary search, merge intervals, longest unique substring, grid BFS,
       Dijkstra router latencies, coin change; migration 0004 (2026-12-06)

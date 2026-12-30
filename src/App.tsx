@@ -1,5 +1,5 @@
-import { useEffect, lazy, Suspense } from 'react'
-import { CHALLENGES, bySlug } from './content/challenges'
+import { useEffect, useSyncExternalStore, lazy, Suspense } from 'react'
+import { CHALLENGES, bySlug, packsStore, loadPacks, slugDomain } from './content/challenges'
 import { useRoute } from './lib/route'
 import { progress, streak, useProgress } from './lib/store'
 import { myPoints, rankOf, shieldsLeft } from './lib/rewards'
@@ -12,18 +12,25 @@ import { startSession, useSession } from './lib/backend'
 import { syncProgress } from './lib/sync'
 import { loadCommunity, useCommunityVersion } from './lib/community'
 import { AccountChip, DemoBanner, LoginPage } from './components/community/Auth'
-import { IdeaPage, IdeasPage, NewIdeaPage } from './components/community/Ideas'
 import { ChatPage } from './components/community/Chat'
-import { DashboardPage } from './components/community/Dashboard'
-import { LeaderboardPage, ProfilePage, type ProfileTab } from './components/community/Profile'
+import type { ProfileTab } from './components/community/Profile'
 import { useRpc } from './components/community/shared'
 import { FieldPicker, FieldSwitch } from './components/Fields'
 import { AlgoLabPage, AlgoPage } from './components/AlgoLab'
 import { GuidesPage, GuidePage } from './components/Guide'
 import { CareersPage, GlossaryPage, TermPage } from './components/Learn'
-import { InterviewPage } from './components/Interview'
 const ProjectsRoute = lazy(() => import('./components/Projects'))
 const QuestsRoute = lazy(() => import('./components/Quests'))
+// pages most visitors never open on a first visit load as their own chunks
+const DashboardPage = lazy(() => import('./components/community/Dashboard').then((m) => ({ default: m.DashboardPage })))
+const IdeasPage = lazy(() => import('./components/community/Ideas').then((m) => ({ default: m.IdeasPage })))
+const IdeaPage = lazy(() => import('./components/community/Ideas').then((m) => ({ default: m.IdeaPage })))
+const NewIdeaPage = lazy(() => import('./components/community/Ideas').then((m) => ({ default: m.NewIdeaPage })))
+const ProfilePage = lazy(() => import('./components/community/Profile').then((m) => ({ default: m.ProfilePage })))
+const LeaderboardPage = lazy(() => import('./components/community/Profile').then((m) => ({ default: m.LeaderboardPage })))
+const PremiumConsole = lazy(() => import('./components/Premium').then((m) => ({ default: m.PremiumConsole })))
+const PremiumGate = lazy(() => import('./components/Premium').then((m) => ({ default: m.PremiumGate })))
+const InterviewPage = lazy(() => import('./components/Interview').then((m) => ({ default: m.InterviewPage })))
 import { DailyLabPage, LearnPage } from './components/Daily'
 import { LegalLinks, LegalPage, PlansPage } from './components/Plans'
 
@@ -51,15 +58,17 @@ export default function App() {
   const session = useSession()
   useEffect(() => { startSession() }, [])
   useCommunityVersion() // re-render when published community challenges arrive
+  useSyncExternalStore(packsStore.subscribe, packsStore.get) // re-render as challenge packs arrive
   useEffect(() => { loadCommunity() }, [session.me?.id])
   useEffect(() => { if (session.me) syncProgress() }, [session.me])
   const pts = myPoints(p)
   // a missed day is covered by a streak shield when one is left
   useEffect(() => { progress.applyShields(shieldsLeft(progress.get())) }, [pts])
   const slug = route.startsWith('c-') ? route.slice(2) : ''
+  useEffect(() => { if (slug) loadPacks([slugDomain(slug)]) }, [slug])
   const ch = slug ? bySlug(slug) : undefined
   const section = ch ? 'problems' : route.startsWith('idea') || route === 'new-idea' ? 'ideas' : route.startsWith('chat') ? 'chat' : /^me(-|$)/.test(route) ? 'me'
-    : route.startsWith('quest') ? 'quests'
+    : route.startsWith('quest') || route === 'premium' ? 'quests'
     : route.startsWith('algo') ? 'algo' : /^(glossary|term-|guide|daily|tracks|pulse|careers|interview|project)/.test(route) ? 'learn' : route
   const num = (prefix: string) => Number(route.slice(prefix.length)) || undefined
 
@@ -75,11 +84,12 @@ export default function App() {
   else if (route.startsWith('term-')) view = <TermPage key={route} id={route.slice(5)} />
   else if (route === 'careers') view = <CareersPage />
   else if (route === 'interview') view = <InterviewPage />
-  else if (route === 'projects' || route.startsWith('project-')) view = <Suspense fallback={<div className="wrap page-h"><p className="muted">Opening the project…</p></div>}><ProjectsRoute key={route} id={route.startsWith('project-') ? route.slice(8) : undefined} /></Suspense>
-  else if (route === 'quests' || route.startsWith('quest-')) view = <Suspense fallback={<div className="wrap page-h"><p className="muted">Opening the quest…</p></div>}><QuestsRoute key={route} id={route.startsWith('quest-') ? route.slice(6) : undefined} /></Suspense>
+  else if (route === 'projects' || route.startsWith('project-')) view = <Suspense fallback={<div className="wrap page-h"><p className="muted">Opening the project…</p></div>}><PremiumGate><ProjectsRoute key={route} id={route.startsWith('project-') ? route.slice(8) : undefined} /></PremiumGate></Suspense>
+  else if (route === 'quests' || route.startsWith('quest-')) view = <Suspense fallback={<div className="wrap page-h"><p className="muted">Opening the quest…</p></div>}><PremiumGate><QuestsRoute key={route} id={route.startsWith('quest-') ? route.slice(6) : undefined} /></PremiumGate></Suspense>
   else if (route.startsWith('interview-')) view = <InterviewPage key={route} roleId={route.slice(10)} />
   else if (route === 'daily') view = <DailyLabPage />
   else if (/^daily-\d{4}-\d{2}-\d{2}$/.test(route)) view = <DailyLabPage key={route} date={route.slice(6)} />
+  else if (route === 'premium') view = <PremiumConsole />
   else if (route === 'plans' || route === 'pricing') view = <PlansPage />
   else if (route === 'about' || route === 'privacy' || route === 'terms' || route === 'refunds' || route === 'contact') view = <LegalPage key={route} kind={route} />
   else if (route === 'tracks') view = <TracksPage />
@@ -119,9 +129,9 @@ export default function App() {
       </header>
       <DemoBanner />
       <Announcement />
-      <main>{view}</main>
+      <main><Suspense fallback={<div className="wrap page-h"><p className="muted">Loading…</p></div>}>{view}</Suspense></main>
       <footer className="foot">
-        <div className="wrap">SkillDeck: {CHALLENGES.filter((c) => c.live).length} live challenges across cybersecurity, data science and DSA. <a href="#fields">Switch field</a>. Code runs in your browser; progress syncs to your account when you sign in. Practise attacks only on lab targets and systems you are authorised to test.<br /><LegalLinks /></div>
+        <div className="wrap">SkillDeck: {CHALLENGES.filter((c) => c.live).length} live challenges across cybersecurity, data science, DSA and cloud. <a href="#fields">Switch field</a>. Code runs in your browser; progress syncs to your account when you sign in. Practise attacks only on lab targets and systems you are authorised to test.<br /><LegalLinks /></div>
       </footer>
       <Toaster />
     </>

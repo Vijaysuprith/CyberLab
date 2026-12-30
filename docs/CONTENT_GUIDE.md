@@ -28,10 +28,11 @@ challenge wins and the community draft stays hidden.
 
 - Challenge text: a batch file `src/content/packs/<batch>.ts` that does
   `import type { Challenge } from '../challenges'` and `export default [ ... ] satisfies Challenge[]`.
-  Packs are picked up automatically. Do not edit `challenges.ts`, `data.ts`, `dsa.ts` or `plan.ts` to add one.
+  Packs are picked up automatically and load per field, so put the field in the file name after the batch
+  (`b6-cyber-...`, `b6-data-...` or `b6-ml-...`, `b6-dsa-...`, `b6-cloud-...`). Do not edit `challenges.ts`, `data.ts`, `dsa.ts` or `plan.ts` to add one.
 - Code: `src/content/<slug>/starter.py`, `tests.py`, `solution.py`.
-- Use the slug, title, side, kind, track and level **exactly** as in `plan.ts`. `domain` is `cyber`, `data` or
-  `dsa` (data covers the `data-`, `ml-`, `ts-`, `nlp-` and `dl-` slugs). `points`: Easy 100, Medium 200, Hard 300.
+- Use the slug, title, side, kind, track and level **exactly** as in `plan.ts`. `domain` is `cyber`, `data`, `dsa` or
+  `cloud` (data covers the `data-`, `ml-`, `ts-`, `nlp-` and `dl-` slugs). `points`: Easy 100, Medium 200, Hard 300.
   `live: true`. `minutes`: a realistic estimate (Easy 10-20, Medium 20-35, Hard 35-60).
 
 Good examples to copy the style from: `brute-force-detector` in `challenges.ts`, `dsa-two-sum` in `dsa.ts`,

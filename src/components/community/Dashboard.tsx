@@ -12,8 +12,9 @@ import { earned, streak, useProgress } from '../../lib/store'
 import { Heatmap } from '../Home'
 import { ago, Avatar, ErrorLine, MembersOnly, RoleBadge, shrinkImage, useAction, useRpc } from './shared'
 import { StatusPill, VoteButton, type IdeaRow } from './Ideas'
+import '../premium.css'
 
-type Tab = 'business' | 'ops' | 'ideas' | 'drafts' | 'stats' | 'moderation' | 'people' | 'audit' | 'settings'
+type Tab = 'business' | 'ops' | 'ideas' | 'drafts' | 'stats' | 'moderation' | 'people' | 'subscribers' | 'audit' | 'settings'
 const TABS: [Tab, string, Role][] = [
   ['business', 'Business', 'owner'],
   ['ops', 'Operations', 'admin'],
@@ -22,6 +23,7 @@ const TABS: [Tab, string, Role][] = [
   ['stats', 'Challenge stats', 'developer'],
   ['moderation', 'Moderation', 'admin'],
   ['people', 'People', 'admin'],
+  ['subscribers', 'Subscribers', 'super_admin'],
   ['audit', 'Audit log', 'admin'],
   ['settings', 'Settings', 'super_admin'],
 ]
@@ -60,6 +62,7 @@ function Dashboard() {
         {tab === 'stats' && <Stats me={me} />}
         {tab === 'moderation' && <Moderation />}
         {tab === 'people' && <People me={me} />}
+        {tab === 'subscribers' && <Subscribers />}
         {tab === 'audit' && <Audit me={me} />}
         {tab === 'settings' && <Settings />}
       </div>
@@ -582,6 +585,73 @@ function Audit({ me }: { me: Me }) {
 }
 
 // ---------------------------------------------------------------- super admin
+// ---------------------------------------------------------------- subscribers (migration 0013)
+interface Sub { id: string; display_name: string; college: string | null; role: Role; plan: 'pro' | 'campus' | null; status: 'active' | 'cancelled' | null; source: string | null; starts_at: string | null; ends_at: string | null; note: string | null; granted_by: string | null; active: boolean }
+interface SubList { totals: { active: number; pro: number; campus: number; expiring: number; ended: number }; gate: boolean; members: Sub[] }
+const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '')
+
+function Subscribers() {
+  const [q, setQ] = useState('')
+  const { data, error, reload } = useRpc<SubList>('list_subscribers', { p_query: q }, [q])
+  const a = useAction()
+  const rpc = async (fn: string, args: Record<string, unknown>) => (await api()).rpc(fn, args)
+  const [form, setForm] = useState<{ id: string; plan: 'pro' | 'campus'; ends: string; note: string } | null>(null)
+  const grant = () => form && a.run(() => rpc('grant_plan', { p_user: form.id, p_plan: form.plan, p_ends_at: form.ends ? new Date(form.ends + 'T23:59:59').toISOString() : null, p_note: form.note.trim() || null }), () => { setForm(null); reload() })
+  const t = data?.totals
+  return (
+    <>
+      <p className="muted" style={{ marginTop: 0 }}>Payments are not open yet, so plans are given here. Members see their plan in the <a href="#premium">Premium console</a>. Every grant and revoke goes in the audit log.</p>
+      {t && (
+        <div className="stats">
+          <div className="stat"><b>{t.active}</b><span>active plans</span></div>
+          <div className="stat"><b>{t.pro}</b><span>Pro</span></div>
+          <div className="stat"><b>{t.campus}</b><span>Campus</span></div>
+          <div className="stat"><b>{t.expiring}</b><span>ending in 7 days</span></div>
+          <div className="stat"><b>{t.ended}</b><span>ended or revoked</span></div>
+        </div>
+      )}
+      {data && (
+        <div className="setting"><div><b>Lock premium content to members with a plan</b><p className="muted small">Off: Skill Quests and Industry Projects are free for everyone in the beta. On: members without a plan see a Premium page instead. Admins always get in.</p></div>
+          <Toggle on={data.gate === true} onChange={(v) => a.run(() => rpc('set_setting', { p_key: 'premium_gate', p_value: v }), reload)} /></div>
+      )}
+      <h3 className="sub">{q ? 'Members matching your search' : 'Subscribers'}</h3>
+      <div className="filters" style={{ marginTop: 0 }}><input type="search" placeholder="Search any member by name or college to give a plan" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search members" /></div>
+      <ErrorLine msg={error || a.error} />
+      {data?.members.length === 0 && <p className="muted">{q ? 'Nobody matches that search.' : 'No subscribers yet. Search for a member above to give them a plan.'}</p>}
+      <div style={{ overflowX: 'auto' }}>
+        <table className="list">
+          <thead><tr><th>Member</th><th>Plan</th><th>Dates</th><th><span className="sr">Actions</span></th></tr></thead>
+          <tbody>
+            {data?.members.map((m) => (
+              <tr key={m.id}>
+                <td><b>{m.display_name}</b> <RoleBadge role={m.role} /><div className="muted small">{m.college}</div>{m.note && <div className="small muted">Note: {m.note}</div>}</td>
+                <td>{m.plan ? <><b>{m.plan === 'pro' ? 'Pro' : 'Campus'}</b> <span className={`status ${m.active ? 'st-adopted' : 'st-declined'}`}>{m.active ? 'Active' : m.status === 'cancelled' ? 'Revoked' : 'Ended'}</span></> : <span className="muted">Free</span>}</td>
+                <td className="small">{m.plan ? <>From {day(m.starts_at)}<br />{m.ends_at ? `Until ${day(m.ends_at)}` : 'No end date'}{m.granted_by && <><br /><span className="muted">by {m.granted_by}</span></>}</> : ''}</td>
+                <td>
+                  {form?.id === m.id ? (
+                    <div className="pm-sub-form">
+                      <label>Plan<select value={form.plan} onChange={(e) => setForm({ ...form, plan: e.target.value as 'pro' | 'campus' })}><option value="pro">Pro</option><option value="campus">Campus</option></select></label>
+                      <label>Ends (optional)<input type="date" value={form.ends} min={new Date(Date.now() + 864e5).toISOString().slice(0, 10)} onChange={(e) => setForm({ ...form, ends: e.target.value })} /></label>
+                      <label>Note<input value={form.note} maxLength={300} placeholder="e.g. beta tester" onChange={(e) => setForm({ ...form, note: e.target.value })} /></label>
+                      <button className="btn small go" disabled={a.busy} onClick={grant}>Save</button>
+                      <button className="btn small" onClick={() => setForm(null)}>Cancel</button>
+                    </div>
+                  ) : (
+                    <div className="tags">
+                      <button className="btn small" onClick={() => setForm({ id: m.id, plan: m.plan ?? 'pro', ends: m.ends_at && m.active ? m.ends_at.slice(0, 10) : '', note: m.note ?? '' })}>{m.active ? 'Change' : 'Give a plan'}</button>
+                      {m.active && <button className="btn small" disabled={a.busy} onClick={() => a.run(() => rpc('revoke_plan', { p_user: m.id }), reload)}>Revoke</button>}
+                    </div>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  )
+}
+
 function Settings() {
   const { data, reload } = useRpc<Record<string, unknown>>('get_settings')
   const { data: pf } = useRpc<Platform>('platform_stats')

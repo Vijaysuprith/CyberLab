@@ -288,4 +288,13 @@ export const PLAN: PlanRow[] = [
   ['dsa-meeting-rooms', 'How many meeting rooms?', 'algo', 'code', 'Greedy & intervals', 'Medium'],
   ['dsa-subsets', 'All subsets (backtracking)', 'algo', 'code', 'Backtracking', 'Medium'],
   ['dsa-n-queens', 'Place N queens safely', 'algo', 'code', 'Backtracking', 'Hard'],
+  // ---------------------------------------------------------------- Cloud Computing (added 2026-12-30, catalog rows in migration 0013)
+  ['cloud-iam-least-privilege', 'Shrink an over-permissive access policy', 'cloud', 'patch', 'Identity & access', 'Easy'],
+  ['cloud-public-bucket', 'Find the storage bucket open to the world', 'cloud', 'code', 'Identity & access', 'Easy'],
+  ['cloud-k8s-deployment', 'Write a deployment that passes checks', 'cloud', 'code', 'Infrastructure as code', 'Medium'],
+  ['cloud-bill-estimate', 'Estimate a monthly cloud bill', 'cloud', 'code', 'Cost & scale', 'Easy'],
+  ['cloud-security-group-audit', 'Find the firewall rule open to the whole internet', 'cloud', 'code', 'Networking & resilience', 'Easy'],
+  ['cloud-autoscale-decision', 'Decide how many servers the autoscaler should run', 'cloud', 'code', 'Cost & scale', 'Medium'],
+  ['cloud-iac-drift', 'Plan the changes: desired config vs what is running', 'cloud', 'code', 'Infrastructure as code', 'Medium'],
+  ['cloud-sla-math', 'Work out the uptime of a whole system (composite SLA)', 'cloud', 'code', 'Networking & resilience', 'Medium'],
 ]

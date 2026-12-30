@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { api, MODE, RANK, useSession } from '../lib/backend'
 import { ErrorLine, useAction, useRpc } from './community/shared'
+import { usePlan, PLAN_NAME } from '../lib/premium'
 import { JOB_ROLES, type RoleId } from '../content/roles'
 import { domainOf } from '../content/challenges'
 
@@ -25,6 +26,7 @@ const PLANS = [
 
 export function PlansPage() {
   const s = useSession()
+  const plan = usePlan()
   return (
     <div className="wrap" style={{ paddingBottom: 48 }}>
       <div className="page-h">
@@ -40,7 +42,7 @@ export function PlansPage() {
             <p className="muted">{p.blurb}</p>
             <ul>{p.items.map((x) => <li key={x}>{x}</li>)}</ul>
             {p.id === 'free'
-              ? (s.me ? <span className="muted small">You are on Free.</span> : <a className="btn" href="#login">Create a free account</a>)
+              ? (s.me ? <span className="muted small">{plan?.active && plan.plan ? <>You have {PLAN_NAME[plan.plan]}: open the <a href="#premium">Premium console</a>.</> : 'You are on Free.'}</span> : <a className="btn" href="#login">Create a free account</a>)
               : <Interest plan={p.id} label={p.cta} />}
           </div>
         ))}

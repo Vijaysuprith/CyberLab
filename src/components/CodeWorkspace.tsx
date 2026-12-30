@@ -6,12 +6,13 @@ import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { tags as t } from '@lezer/highlight'
 import type { Challenge } from '../content/challenges'
 import { runPython, runtime, type Phase, type RunResult } from '../lib/python'
-import { earned, progress, useProgress } from '../lib/store'
-import { Check, copy } from './ui'
+import { progress, useProgress } from '../lib/store'
+import { Check } from './ui'
+import { Win } from './Win'
 import { recordAttempt } from '../lib/sync'
 import { communityCode } from '../lib/community'
 
-export const FILES = import.meta.glob('../content/*/*.py', { query: '?raw', import: 'default', eager: true }) as Record<string, string>
+import { useCodeFiles } from '../lib/codeFiles'
 
 export const theme = EditorView.theme({
   '&': { backgroundColor: 'var(--code-bg)', color: 'var(--ink)' },
@@ -35,8 +36,14 @@ export const hl = syntaxHighlighting(
 type RtStatus = 'idle' | 'loading' | 'ready' | 'failed'
 
 export default function CodeWorkspace({ c, onSolved }: { c: Challenge; onSolved: () => void }) {
-  const starter = FILES[`../content/${c.slug}/starter.py`] || communityCode(c.slug)?.starter || ''
-  const tests = FILES[`../content/${c.slug}/tests.py`] || communityCode(c.slug)?.tests || ''
+  const files = useCodeFiles(c.slug, ['starter', 'tests'])
+  if (!files) return <div className="wbar"><span className="muted small">Loading the code…</span></div>
+  const starter = files.starter || communityCode(c.slug)?.starter || ''
+  const tests = files.tests || communityCode(c.slug)?.tests || ''
+  return <Workspace key={c.slug} c={c} onSolved={onSolved} starter={starter} tests={tests} />
+}
+
+function Workspace({ c, onSolved, starter, tests }: { c: Challenge; onSolved: () => void; starter: string; tests: string }) {
   const p = useProgress()
   const [code, setCode] = useState(() => p.drafts[c.slug] ?? starter)
   const [busy, setBusy] = useState<'' | 'run' | 'submit'>('')
@@ -128,24 +135,6 @@ export default function CodeWorkspace({ c, onSolved }: { c: Challenge; onSolved:
       )}
 
       {solved && <Win c={c} onSolved={onSolved} />}
-    </div>
-  )
-}
-
-export function Win({ c, onSolved }: { c: Challenge; onSolved: () => void }) {
-  const p = useProgress()
-  const solved = p.solved[c.slug]
-  if (!solved) return null
-  const how = c.kind === 'lab' ? 'Exploited it in a sandboxed lab' : c.kind === 'investigate' ? 'Worked through the evidence myself' : 'Solved it in Python against hidden tests'
-  const share = `Today's cybersecurity practice: "${c.title}". ${c.summary} ${how}, then studied ${c.attack ? `the other side (${c.attack.label})` : 'where it goes wrong in practice'}. ${c.domain === 'cyber' ? '#CyberSecurity' : '#DataScience #MachineLearning'} #LearningInPublic`
-  return (
-    <div className="win">
-      <h3>Solved. +{earned(c.points, solved.hints)} points</h3>
-      <p>{solved.hints ? `You used ${solved.hints} hint${solved.hints > 1 ? 's' : ''}. ` : 'No hints used. '}The editorial is now unlocked.</p>
-      <div className="acts">
-        <button className="btn light small" onClick={onSolved}>Read the editorial</button>
-        <button className="btn small" style={{ color: '#fff', borderColor: 'rgba(255,255,255,.5)', background: 'transparent' }} onClick={() => copy(share, 'LinkedIn post copied')}>Copy a LinkedIn post</button>
-      </div>
     </div>
   )
 }

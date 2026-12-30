@@ -7,7 +7,7 @@ import { checkAnswers } from '../lib/community'
 import { progress, useProgress } from '../lib/store'
 import { recordAttempt } from '../lib/sync'
 import { Check } from './ui'
-import { Win } from './CodeWorkspace'
+import { Win } from './Win'
 
 /** RFC 4180 CSV: quoted fields may hold commas, quotes ("") and line breaks */
 export function parseCsv(text: string): string[][] {

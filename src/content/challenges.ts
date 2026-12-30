@@ -50,7 +50,7 @@ export const DOMAINS: { id: Domain; name: string; short: string; blurb: string; 
   { id: 'cyber', name: 'Cybersecurity', short: 'Security', blurb: 'Attack sandboxed labs, write detections and investigate evidence.', live: true, sides: ['attack', 'defence', 'forensics'], daily: 'brute-force-detector' },
   { id: 'data', name: 'Data Science & ML', short: 'Data & ML', blurb: 'Clean real-looking data, find what it says and train models that hold up.', live: true, sides: ['analysis', 'ml'], daily: 'ml-spam-filter' },
   { id: 'dsa', name: 'Data Structures & Algorithms', short: 'DSA', blurb: 'Arrays, stacks, graphs and dynamic programming, with animations that show every step.', live: true, sides: ['ds', 'algo'], daily: 'dsa-two-sum' },
-  { id: 'cloud', name: 'Cloud Computing', short: 'Cloud', blurb: 'Lock down access policies, fix configs and keep the bill in check.', live: false, sides: ['cloud'], daily: '' },
+  { id: 'cloud', name: 'Cloud Computing', short: 'Cloud', blurb: 'Lock down access policies, fix configs and keep the bill in check.', live: true, sides: ['cloud'], daily: 'cloud-security-group-audit' },
 ]
 export const domainOf = (id: string) => DOMAINS.find((d) => d.id === id) ?? DOMAINS[0]
 export const KINDS: Record<Kind, string> = {
@@ -89,11 +89,19 @@ export const TRACKS: { name: string; domain: Domain; blurb: string }[] = [
   { name: 'Identity & access', domain: 'cloud', blurb: 'Least privilege, roles and policies.' },
   { name: 'Infrastructure as code', domain: 'cloud', blurb: 'Configs that deploy the same way every time.' },
   { name: 'Cost & scale', domain: 'cloud', blurb: 'Right-size resources and read the bill.' },
+  { name: 'Networking & resilience', domain: 'cloud', blurb: 'Firewall rules, failover and uptime you can actually promise.' },
 ]
 
-// Content batches: each packs/*.ts file default-exports a Challenge[] (code in ./<slug>/*.py).
-const PACKS: Challenge[] = Object.values(import.meta.glob<{ default: Challenge[] }>('./packs/*.ts', { eager: true }))
-  .flatMap((m) => m.default)
+// Content batches: each packs/*.ts file default-exports a Challenge[] (code in ./<slug>/*.py). Packs load on demand,
+// per field (the field is in the file name: b3-dsa-..., b2-data-..., b1-ml-...), so the main bundle stays small.
+// Until a pack arrives, its challenges show as plan.ts rows; loadPacks swaps the real ones in and bumps the version.
+const PACK_LOADERS = import.meta.glob<{ default: Challenge[] }>('./packs/*.ts')
+const packDomain = (path: string): Domain => {
+  const f = path.split('/').pop()!.split('-')[1]
+  return f === 'cyber' ? 'cyber' : f === 'dsa' ? 'dsa' : f === 'cloud' ? 'cloud' : 'data'
+}
+export const slugDomain = (slug: string): Domain =>
+  slug.startsWith('cyber-') ? 'cyber' : slug.startsWith('dsa-') ? 'dsa' : slug.startsWith('cloud-') ? 'cloud' : /^(data|ml|ts|nlp|dl)-/.test(slug) ? 'data' : 'cyber'
 
 export const CHALLENGES: Challenge[] = [
   {
@@ -421,7 +429,6 @@ export const CHALLENGES: Challenge[] = [
   },
   ...DATA_CHALLENGES,
   ...DSA_CHALLENGES,
-  ...PACKS,
   // Planned challenges: listed so students can see the path ahead.
   ...([
     ['xss-comment-wall', 'Steal a session with stored XSS', 'attack', 'lab', 'Web security', 'Medium'],
@@ -436,14 +443,10 @@ export const CHALLENGES: Challenge[] = [
     ['data-ab-test', 'Decide if an A/B test really won', 'analysis', 'code', 'Statistics', 'Medium'],
     ['ml-overfitting', 'Catch a model that memorised the data', 'ml', 'investigate', 'Machine learning', 'Medium'],
     ['ml-kmeans-scratch', 'Write k-means from scratch', 'ml', 'code', 'Machine learning', 'Hard'],
-    ['cloud-iam-least-privilege', 'Shrink an over-permissive access policy', 'cloud', 'patch', 'Identity & access', 'Easy'],
-    ['cloud-public-bucket', 'Find the storage bucket open to the world', 'cloud', 'investigate', 'Identity & access', 'Easy'],
-    ['cloud-k8s-deployment', 'Write a deployment that passes checks', 'cloud', 'code', 'Infrastructure as code', 'Medium'],
-    ['cloud-bill-estimate', 'Estimate a monthly cloud bill', 'cloud', 'code', 'Cost & scale', 'Easy'],
   ] as const).map(([slug, title, side, kind, track, level]) => ({
     slug,
     title,
-    domain: (side === 'cloud' ? 'cloud' : side === 'analysis' || side === 'ml' ? 'data' : 'cyber') as Domain,
+    domain: (side === 'analysis' || side === 'ml' ? 'data' : 'cyber') as Domain,
     side,
     kind,
     track,
@@ -461,7 +464,7 @@ for (const [slug, title, side, kind, track, level] of PLAN) {
   if (BUILT.has(slug)) continue
   CHALLENGES.push({
     slug, title, side, kind, track, level,
-    domain: slug.startsWith('cyber-') ? 'cyber' : slug.startsWith('dsa-') ? 'dsa' : 'data',
+    domain: slugDomain(slug),
     points: level === 'Easy' ? 100 : level === 'Medium' ? 200 : 300,
     minutes: 0, live: false, summary: '',
   })
@@ -469,3 +472,32 @@ for (const [slug, title, side, kind, track, level] of PLAN) {
 
 export const DAILY_SLUG = 'brute-force-detector'
 export const bySlug = (s: string) => CHALLENGES.find((c) => c.slug === s)
+
+const loaded = new Map<string, Promise<void>>()
+const subs = new Set<() => void>()
+let version = 0
+export const packsStore = {
+  get: () => version,
+  subscribe: (f: () => void) => { subs.add(f); return () => { subs.delete(f) } },
+}
+/** Load the packs for these fields (all fields when left out) and swap their challenges in. */
+export function loadPacks(domains?: Domain[]): Promise<void> {
+  const want = Object.keys(PACK_LOADERS).filter((p) => !domains || domains.includes(packDomain(p)))
+  return Promise.all(want.map((p) => {
+    let job = loaded.get(p)
+    if (!job) {
+      job = PACK_LOADERS[p]().then((m) => {
+        for (const c of m.default) {
+          const at = CHALLENGES.findIndex((x) => x.slug === c.slug)
+          if (at >= 0) CHALLENGES[at] = c // a built challenge always wins over its plan row or a community draft
+          else CHALLENGES.push(c)
+        }
+        version++
+        subs.forEach((f) => f())
+      }).catch(() => { loaded.delete(p) })
+      loaded.set(p, job)
+    }
+    return job
+  })).then(() => undefined)
+}
+export const packsReady = (d: Domain) => Object.keys(PACK_LOADERS).filter((p) => packDomain(p) === d).every((p) => loaded.has(p))

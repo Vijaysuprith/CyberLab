@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import type { Challenge } from '../content/challenges'
 import { progress, useProgress } from '../lib/store'
 import { DIAGRAMS } from './Diagrams'
 import { ChTags, Lock } from './ui'
-import CodeWorkspace, { FILES } from './CodeWorkspace'
+import { useCodeFiles } from '../lib/codeFiles'
 import LabWorkspace from './LabWorkspace'
 import Investigate from './Investigate'
 import Evidence from './Evidence'
@@ -16,6 +16,12 @@ import { KeyTerms } from './Learn'
 import { visualById } from './AlgoLab'
 import { useRpc } from './community/shared'
 import { HINT_PASS_EVERY, passesLeft } from '../lib/rewards'
+
+// the code editor (CodeMirror) is the biggest piece of the page, so it loads as its own chunk
+const CodeWorkspaceLazy = lazy(() => import('./CodeWorkspace'))
+const CodeWorkspace = (p: { c: Challenge; onSolved: () => void }) => (
+  <Suspense fallback={<div className="wbar"><span className="muted small">Loading the code editor…</span></div>}><CodeWorkspaceLazy {...p} /></Suspense>
+)
 
 type Tab = 'learn' | 'task' | 'hints' | 'flip' | 'industry' | 'editorial' | 'solutions' | 'reviews'
 const TABS: [Tab, string][] = [
@@ -135,7 +141,7 @@ export default function ChallengePage({ c, preview = false }: { c: Challenge; pr
                 <>
                   <h2>Editorial</h2>
                   {c.editorial?.map((t, i) => <p key={i}>{t}</p>)}
-                  {FILES[`../content/${c.slug}/solution.py`] && (<><h3>Reference solution</h3><pre>{FILES[`../content/${c.slug}/solution.py`]}</pre></>)}
+                  <BuiltSolution slug={c.slug} />
                   {c.community && !preview && <CommunitySolution slug={c.slug} />}
                 </>
               ) : (
@@ -204,4 +210,10 @@ function CommunitySolution({ slug }: { slug: string }) {
   const { data } = useRpc<string | null>('community_solution', { p_slug: slug }, [s.me?.id])
   if (!s.me) return <p className="muted small">Sign in to see the author's reference solution.</p>
   return data ? <><h3>Reference solution</h3><pre>{data}</pre></> : null
+}
+
+function BuiltSolution({ slug }: { slug: string }) {
+  const f = useCodeFiles(slug, ['solution'])
+  if (!f) return <p className="muted small">Loading the reference solution…</p>
+  return f.solution ? <><h3>Reference solution</h3><pre>{f.solution}</pre></> : null
 }

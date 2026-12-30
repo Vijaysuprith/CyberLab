@@ -1,0 +1,17 @@
+/* Premium console (#premium) and the Subscribers tab. Scoped under .pm */
+.pm-plan { display: grid; gap: 8px; justify-items: start; border-left: 3px solid var(--star) }
+.pm-plan h2 { margin: 0 }
+.pm-plan p { margin: 0 }
+.pm-badge { font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; color: #1a1300; background: var(--star) }
+.pm-badge.free { color: var(--ink-2); background: var(--panel-2) }
+.pm-shelf { margin-top: 32px }
+.pm-shelf-h { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.pm-shelf-h h2 { margin: 0 }
+.pm-shelf > p { margin: 6px 0 12px }
+.pm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px }
+.pm-card { display: grid; gap: 6px; align-content: start; padding: 14px 16px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--panel); text-decoration: none; color: var(--ink) }
+a.pm-card:hover { border-color: var(--star) }
+.pm-card.soon { border-style: dashed; background: transparent; color: var(--ink-2) }
+.pm-sub-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end }
+.pm-sub-form label { display: grid; gap: 4px; font-size: 13px; color: var(--ink-2) }
+.pm-gate { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }

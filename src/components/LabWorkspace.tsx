@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import type { Challenge } from '../content/challenges'
 import { SqlError, tokenize, where, type Row } from '../lib/minisql'
 import { progress, useProgress } from '../lib/store'
-import { Win } from './CodeWorkspace'
+import { Win } from './Win'
 import { recordAttempt } from '../lib/sync'
 
 const rand = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('')
