@@ -34,6 +34,7 @@ const PremiumConsole = lazy(() => import('./components/Premium').then((m) => ({ 
 const PremiumGate = lazy(() => import('./components/Premium').then((m) => ({ default: m.PremiumGate })))
 const RoadwayPage = lazy(() => import('./components/Roadway').then((m) => ({ default: m.RoadwayPage })))
 const VerifyPage = lazy(() => import('./components/Achievements').then((m) => ({ default: m.VerifyPage })))
+const CoursePage = lazy(() => import('./components/Course').then((m) => ({ default: m.CoursePage })))
 const InterviewPage = lazy(() => import('./components/Interview').then((m) => ({ default: m.InterviewPage })))
 import { DailyLabPage, LearnPage } from './components/Daily'
 import { LegalLinks, LegalPage, PlansPage } from './components/Plans'
@@ -41,8 +42,8 @@ import { LegalLinks, LegalPage, PlansPage } from './components/Plans'
 const NAV = [
   ['home', 'Today'],
   ['problems', 'Problems'],
+  ['course', 'Course'],
   ['learn', 'Learn'],
-  ['quests', 'Quests'],
   ['algo', 'Algo Lab'],
   ['ideas', 'Ideas'],
   ['chat', 'Chat'],
@@ -74,7 +75,7 @@ export default function App() {
   useEffect(() => { roadway.visit(route) }, [route])
   const ch = slug ? bySlug(slug) : undefined
   const section = ch ? 'problems' : route.startsWith('idea') || route === 'new-idea' ? 'ideas' : route.startsWith('chat') ? 'chat' : /^me(-|$)/.test(route) ? 'me'
-    : route.startsWith('quest') || route === 'premium' ? 'quests'
+    : route.startsWith('quest') || route === 'premium' ? 'course'
     : route.startsWith('algo') ? 'algo' : /^(glossary|term-|guide|start|daily|tracks|pulse|careers|interview|project)/.test(route) ? 'learn' : route
   const num = (prefix: string) => Number(route.slice(prefix.length)) || undefined
 
@@ -97,6 +98,7 @@ export default function App() {
   else if (/^daily-\d{4}-\d{2}-\d{2}$/.test(route)) view = <DailyLabPage key={route} date={route.slice(6)} />
   else if (route === 'premium') view = <PremiumConsole />
   else if (route === 'start') view = <RoadwayPage />
+  else if (route === 'course') view = <CoursePage />
   else if (route.startsWith('verify-')) view = <VerifyPage key={route} token={route.slice(7)} />
   else if (route === 'plans' || route === 'pricing') view = <PlansPage />
   else if (route === 'about' || route === 'privacy' || route === 'terms' || route === 'refunds' || route === 'contact') view = <LegalPage key={route} kind={route} />

@@ -585,66 +585,83 @@ function Audit({ me }: { me: Me }) {
 }
 
 // ---------------------------------------------------------------- super admin
-// ---------------------------------------------------------------- subscribers (migration 0013)
-interface Sub { id: string; display_name: string; college: string | null; role: Role; plan: 'pro' | 'campus' | null; status: 'active' | 'cancelled' | null; source: string | null; starts_at: string | null; ends_at: string | null; note: string | null; granted_by: string | null; active: boolean }
-interface SubList { totals: { active: number; pro: number; campus: number; expiring: number; ended: number }; gate: boolean; members: Sub[] }
+// ---------------------------------------------------------------- subscribers: field passes (migration 0016)
+interface PassRow { domain: Domain; starts_at: string; ends_at: string | null; note: string | null; granted_by: string | null; active: boolean }
+interface Sub { id: string; display_name: string; college: string | null; role: Role; fields: PassRow[] }
+interface SubList { totals: { members: number; passes: number; cyber: number; data: number; dsa: number; cloud: number; expiring: number }; gate: boolean; members: Sub[] }
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '')
+const LIVE_FIELDS = DOMAINS.filter((d) => d.live)
 
 function Subscribers() {
   const [q, setQ] = useState('')
   const { data, error, reload } = useRpc<SubList>('list_subscribers', { p_query: q }, [q])
   const a = useAction()
   const rpc = async (fn: string, args: Record<string, unknown>) => (await api()).rpc(fn, args)
-  const [form, setForm] = useState<{ id: string; plan: 'pro' | 'campus'; ends: string; note: string } | null>(null)
-  const grant = () => form && a.run(() => rpc('grant_plan', { p_user: form.id, p_plan: form.plan, p_ends_at: form.ends ? new Date(form.ends + 'T23:59:59').toISOString() : null, p_note: form.note.trim() || null }), () => { setForm(null); reload() })
+  const [form, setForm] = useState<{ id: string; fields: Domain[]; ends: string; note: string } | null>(null)
+  const grant = () => form && a.run(async () => {
+    await rpc('grant_fields', { p_user: form.id, p_domains: form.fields, p_ends_at: form.ends ? new Date(form.ends + 'T23:59:59').toISOString() : null, p_note: form.note.trim() || null })
+    const drop = (data?.members.find((m) => m.id === form.id)?.fields ?? []).filter((f) => f.active && !form.fields.includes(f.domain)).map((f) => f.domain)
+    if (drop.length) await rpc('revoke_fields', { p_user: form.id, p_domains: drop })
+  }, () => { setForm(null); reload() })
   const t = data?.totals
+  const minDay = new Date(Date.now() + 864e5).toISOString().slice(0, 10)
   return (
     <>
-      <p className="muted" style={{ marginTop: 0 }}>Payments are not open yet, so plans are given here. Members see their plan in the <a href="#premium">Premium console</a>. Every grant and revoke goes in the audit log.</p>
+      <p className="muted" style={{ marginTop: 0 }}>Field passes are ₹49 a month per field (5% off for two, 10% off for three or four). Online payment is not connected yet, so passes are given here. Members see them in the <a href="#premium">Premium console</a>. Every grant and revoke goes in the audit log.</p>
       {t && (
         <div className="stats">
-          <div className="stat"><b>{t.active}</b><span>active plans</span></div>
-          <div className="stat"><b>{t.pro}</b><span>Pro</span></div>
-          <div className="stat"><b>{t.campus}</b><span>Campus</span></div>
+          <div className="stat"><b>{t.members}</b><span>subscribers</span></div>
+          {LIVE_FIELDS.map((d) => <div className="stat" key={d.id}><b>{t[d.id]}</b><span>{d.short} passes</span></div>)}
           <div className="stat"><b>{t.expiring}</b><span>ending in 7 days</span></div>
-          <div className="stat"><b>{t.ended}</b><span>ended or revoked</span></div>
         </div>
       )}
       {data && (
-        <div className="setting"><div><b>Lock premium content to members with a plan</b><p className="muted small">Off: Skill Quests and Industry Projects are free for everyone in the beta. On: members without a plan see a Premium page instead. Admins always get in.</p></div>
+        <div className="setting"><div><b>Paid features on</b><p className="muted small">Off (beta): everything is open to everyone. On: the ordered course needs that field's pass, Skill Quests and Industry Projects need the Security pass, and free members chat in challenge discussions and study rooms only, up to 20 messages a day; direct messages and lounges need a pass. Challenges always stay free. The team is never limited.</p></div>
           <Toggle on={data.gate === true} onChange={(v) => a.run(() => rpc('set_setting', { p_key: 'premium_gate', p_value: v }), reload)} /></div>
       )}
       <h3 className="sub">{q ? 'Members matching your search' : 'Subscribers'}</h3>
-      <div className="filters" style={{ marginTop: 0 }}><input type="search" placeholder="Search any member by name or college to give a plan" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search members" /></div>
+      <div className="filters" style={{ marginTop: 0 }}><input type="search" placeholder="Search any member by name or college to give a pass" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search members" /></div>
       <ErrorLine msg={error || a.error} />
-      {data?.members.length === 0 && <p className="muted">{q ? 'Nobody matches that search.' : 'No subscribers yet. Search for a member above to give them a plan.'}</p>}
+      {data?.members.length === 0 && <p className="muted">{q ? 'Nobody matches that search.' : 'No subscribers yet. Search for a member above to give them a pass.'}</p>}
       <div style={{ overflowX: 'auto' }}>
         <table className="list">
-          <thead><tr><th>Member</th><th>Plan</th><th>Dates</th><th><span className="sr">Actions</span></th></tr></thead>
+          <thead><tr><th>Member</th><th>Passes</th><th><span className="sr">Actions</span></th></tr></thead>
           <tbody>
-            {data?.members.map((m) => (
-              <tr key={m.id}>
-                <td><b>{m.display_name}</b> <RoleBadge role={m.role} /><div className="muted small">{m.college}</div>{m.note && <div className="small muted">Note: {m.note}</div>}</td>
-                <td>{m.plan ? <><b>{m.plan === 'pro' ? 'Pro' : 'Campus'}</b> <span className={`status ${m.active ? 'st-adopted' : 'st-declined'}`}>{m.active ? 'Active' : m.status === 'cancelled' ? 'Revoked' : 'Ended'}</span></> : <span className="muted">Free</span>}</td>
-                <td className="small">{m.plan ? <>From {day(m.starts_at)}<br />{m.ends_at ? `Until ${day(m.ends_at)}` : 'No end date'}{m.granted_by && <><br /><span className="muted">by {m.granted_by}</span></>}</> : ''}</td>
-                <td>
-                  {form?.id === m.id ? (
-                    <div className="pm-sub-form">
-                      <label>Plan<select value={form.plan} onChange={(e) => setForm({ ...form, plan: e.target.value as 'pro' | 'campus' })}><option value="pro">Pro</option><option value="campus">Campus</option></select></label>
-                      <label>Ends (optional)<input type="date" value={form.ends} min={new Date(Date.now() + 864e5).toISOString().slice(0, 10)} onChange={(e) => setForm({ ...form, ends: e.target.value })} /></label>
-                      <label>Note<input value={form.note} maxLength={300} placeholder="e.g. beta tester" onChange={(e) => setForm({ ...form, note: e.target.value })} /></label>
-                      <button className="btn small go" disabled={a.busy} onClick={grant}>Save</button>
-                      <button className="btn small" onClick={() => setForm(null)}>Cancel</button>
-                    </div>
-                  ) : (
-                    <div className="tags">
-                      <button className="btn small" onClick={() => setForm({ id: m.id, plan: m.plan ?? 'pro', ends: m.ends_at && m.active ? m.ends_at.slice(0, 10) : '', note: m.note ?? '' })}>{m.active ? 'Change' : 'Give a plan'}</button>
-                      {m.active && <button className="btn small" disabled={a.busy} onClick={() => a.run(() => rpc('revoke_plan', { p_user: m.id }), reload)}>Revoke</button>}
-                    </div>
-                  )}
-                </td>
-              </tr>
-            ))}
+            {data?.members.map((m) => {
+              const active = m.fields.filter((f) => f.active)
+              return (
+                <tr key={m.id}>
+                  <td><b>{m.display_name}</b> <RoleBadge role={m.role} /><div className="muted small">{m.college}</div></td>
+                  <td className="small">
+                    {m.fields.length === 0 && <span className="muted">Free</span>}
+                    {m.fields.map((f) => (
+                      <div key={f.domain}><b>{domainOf(f.domain).short}</b> <span className={`status ${f.active ? 'st-adopted' : 'st-declined'}`}>{f.active ? 'Active' : 'Ended'}</span> <span className="muted">{f.ends_at ? `until ${day(f.ends_at)}` : 'no end date'}{f.granted_by ? `, by ${f.granted_by}` : ''}</span></div>
+                    ))}
+                  </td>
+                  <td>
+                    {form?.id === m.id ? (
+                      <div className="pm-sub-form">
+                        <div className="pp-fields" style={{ margin: 0 }}>
+                          {LIVE_FIELDS.map((d) => {
+                            const on = form.fields.includes(d.id)
+                            return <label key={d.id} className={on ? 'on' : ''}><input type="checkbox" checked={on} onChange={() => setForm({ ...form, fields: on ? form.fields.filter((x) => x !== d.id) : [...form.fields, d.id] })} /> {d.short}</label>
+                          })}
+                        </div>
+                        <label>Ends (optional)<input type="date" value={form.ends} min={minDay} onChange={(e) => setForm({ ...form, ends: e.target.value })} /></label>
+                        <label>Note<input value={form.note} maxLength={300} placeholder="e.g. paid by UPI on 30 Dec" onChange={(e) => setForm({ ...form, note: e.target.value })} /></label>
+                        <button className="btn small go" disabled={a.busy || form.fields.length === 0} onClick={grant}>Save</button>
+                        <button className="btn small" onClick={() => setForm(null)}>Cancel</button>
+                      </div>
+                    ) : (
+                      <div className="tags">
+                        <button className="btn small" onClick={() => setForm({ id: m.id, fields: active.length ? active.map((f) => f.domain) : ['dsa'], ends: active[0]?.ends_at ? active[0].ends_at.slice(0, 10) : '', note: active[0]?.note ?? '' })}>{active.length ? 'Change' : 'Give passes'}</button>
+                        {active.length > 0 && <button className="btn small" disabled={a.busy} onClick={() => a.run(() => rpc('revoke_fields', { p_user: m.id, p_domains: null }), reload)}>Revoke all</button>}
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              )
+            })}
           </tbody>
         </table>
       </div>
@@ -904,7 +921,7 @@ function ManageTeam({ team, go }: { team: OwnerView['team']; go: (t: Tab) => voi
   )
 }
 
-const PLAN_NAME: Record<string, string> = { pro: 'Pro', campus: 'Campus', industry_projects: 'Industry Projects', team_up: 'Team Up' }
+const PLAN_NAME: Record<string, string> = { pro: 'Field passes', campus: 'Campus', industry_projects: 'Industry Projects', team_up: 'Team Up' }
 
 function OwnerHome({ go }: { go: (t: Tab) => void }) {
   const { data: o, error } = useRpc<OwnerView>('owner_overview')

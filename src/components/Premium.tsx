@@ -2,7 +2,9 @@
 // Plans are granted by the owner or a super admin until payments exist (migration 0013).
 import type { ReactNode } from 'react'
 import { useSession, MODE } from '../lib/backend'
-import { usePlan, usePremiumAccess, PLAN_NAME } from '../lib/premium'
+import { fieldStore } from '../lib/field'
+import { usePlan, useAccess, quote, rupees } from '../lib/premium'
+import { DOMAINS, type Domain } from '../content/challenges'
 import { QUESTS, QUESTS_SOON, XP } from '../content/quests'
 import { CATALOG } from '../content/projects/catalog'
 import './premium.css'
@@ -17,12 +19,13 @@ const projectDone = (id: string, tickets: number) => {
   const n = Object.keys(s?.solved ?? {}).length
   return { n, done: n >= tickets }
 }
+const setField = (d: Domain) => fieldStore.set(d)
 const fmt = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '')
 
 export function PremiumConsole() {
   const s = useSession()
   const plan = usePlan()
-  const access = usePremiumAccess()
+  const access = useAccess('cyber')
   const quests = QUESTS.map((q) => ({ q, ...questXp(q.id) }))
   const projects = CATALOG.map((p) => ({ p, ...projectDone(p.id, p.tickets) }))
   const started = projects.filter((x) => x.n > 0)
@@ -30,34 +33,39 @@ export function PremiumConsole() {
     <div className="wrap pm" style={{ paddingBottom: 56 }}>
       <div className="page-h">
         <h1>Premium console</h1>
-        <p>Everything in the planned Pro plan, in one place: Skill Quests, Industry Projects and what comes next, with your plan and your progress.</p>
+        <p>Your field passes and everything they include, in one place: the ordered course for each field, Skill Quests, Industry Projects and what comes next, with your progress.</p>
       </div>
 
-      <section className="pm-plan panel" aria-label="Your plan">
+      <section className="pm-plan panel" aria-label="Your field passes">
         {!s.me ? (
-          <><h2>Sign in to see your plan</h2><p className="muted">Premium content is free for everyone signed in while SkillDeck is in beta.</p><a className="btn primary" href="#login">Sign in</a></>
+          <><h2>Sign in to see your passes</h2><p className="muted">Every challenge is free. Field passes add the ordered course, Skill Quests and Industry Projects, the subscriber lounge and unlimited chat.</p><a className="btn primary" href="#login">Sign in</a></>
         ) : !plan ? (
-          <p className="muted">Loading your plan…</p>
-        ) : plan.active && plan.plan ? (
-          <>
-            <span className="pm-badge">{PLAN_NAME[plan.plan]} member</span>
-            <h2>You have {PLAN_NAME[plan.plan]}</h2>
-            <p className="muted">Since {fmt(plan.starts_at)}{plan.ends_at ? `, until ${fmt(plan.ends_at)}` : ', with no end date'}. {plan.source === 'manual' ? 'Given by the SkillDeck team during the beta.' : ''}</p>
-          </>
+          <p className="muted">Loading your passes…</p>
         ) : (
           <>
-            <span className="pm-badge free">Free</span>
-            <h2>{plan.plan && plan.status ? `Your ${PLAN_NAME[plan.plan]} plan has ended` : 'You are on Free'}</h2>
-            <p className="muted">{access.locked
-              ? 'Skill Quests and Industry Projects now need a plan. Payments are not open yet: ask the team, or tell us which plan you would use.'
-              : 'All premium content below is open to you while SkillDeck is in beta. Nothing is on sale yet.'}</p>
-            <a className="btn" href="#plans">See the plans</a>
+            <h2>{plan.active ? `You have ${plan.fields.length} field ${plan.fields.length === 1 ? 'pass' : 'passes'}` : 'You are on Free'}</h2>
+            <div className="pm-passes">
+              {DOMAINS.filter((d) => d.live).map((d) => {
+                const f = plan.fields.find((x) => x.domain === d.id)
+                return (
+                  <div key={d.id} className={`pm-pass${f ? ' on' : ''}`}>
+                    <b>{d.short}</b>
+                    <span className="small muted">{f ? (f.ends_at ? `until ${fmt(f.ends_at)}` : 'active') : 'no pass'}</span>
+                    <a className="small" href="#course" onClick={() => setField(d.id)}>Open the course</a>
+                  </div>
+                )
+              })}
+            </div>
+            <p className="muted small">{plan.paid_on
+              ? (plan.active ? 'Passes are given by the SkillDeck team while online payments are being set up.' : `Field passes: ${rupees(quote(1))} a month each, ${rupees(quote(2))} for two (5% off), ${rupees(quote(3))} for three and ${rupees(quote(4))} for all four (10% off). Online payment is coming; ask the team meanwhile.`)
+              : 'SkillDeck is in beta: everything below is open to you for now. Nothing is on sale yet.'}</p>
+            <a className="btn" href="#plans">See field passes</a>
           </>
         )}
-        {MODE === 'demo' && <p className="small muted">Demo mode: sign in as the owner to give plans from the dashboard's Subscribers tab.</p>}
+        {MODE === 'demo' && <p className="small muted">Demo mode: sign in as the owner to give passes from the dashboard's Subscribers tab.</p>}
       </section>
 
-      <Shelf title="Skill Quests" href="#quests" blurb="Learn a topic, live it in a story, then beat the Arena game and a boss lab.">
+      <Shelf title="Skill Quests" href="#quests" blurb={`Learn a topic, live it in a story, then beat the Arena game and a boss lab. Part of the Security pass${access.locked ? ': get it to play' : ''}.`}>
         {quests.map(({ q, xp, beaten }) => (
           <a key={q.id} className="pm-card" href={`#quest-${q.id}`}>
             <b>{q.title}</b><span className="muted small">{q.tagline}</span>
@@ -67,7 +75,7 @@ export function PremiumConsole() {
         {QUESTS_SOON.map((q) => <div key={q.title} className="pm-card soon"><b>{q.title}</b><span className="muted small">{q.game.genre}: coming soon</span></div>)}
       </Shelf>
 
-      <Shelf title="Industry Projects" href="#projects" blurb={`${CATALOG.length} security jobs worked like a real shift, in a company terminal.${started.length ? ` You have started ${started.length}.` : ''}`}>
+      <Shelf title="Industry Projects" href="#projects" blurb={`${CATALOG.length} security jobs worked like a real shift, in a company terminal. Part of the Security pass.${started.length ? ` You have started ${started.length}.` : ''}`}>
         {(started.length ? started : projects.slice(0, 6)).map(({ p, n, done }) => (
           <a key={p.id} className="pm-card" href={`#project-${p.id}`}>
             <b>{p.title}</b><span className="muted small">{p.role} · {p.company}</span>
@@ -96,17 +104,17 @@ function Shelf({ title, href, blurb, children }: { title: string; href?: string;
   )
 }
 
-/** Wrap a premium page: when the owner switches the premium gate on, members without a plan see this instead. */
+/** Wrap a premium page (Skill Quests, Industry Projects): with paid features on, it needs the Security pass. */
 export function PremiumGate({ children }: { children: ReactNode }) {
-  const access = usePremiumAccess()
-  if (access.loading) return <div className="wrap page-h"><p className="muted">Checking your plan…</p></div>
+  const access = useAccess('cyber')
+  if (access.loading) return <div className="wrap page-h"><p className="muted">Checking your pass…</p></div>
   if (!access.locked) return <>{children}</>
   return (
     <div className="wrap">
       <div className="gate">
-        <h2>This is Premium content</h2>
-        <p className="muted">Skill Quests and Industry Projects are part of the Pro and Campus plans. Payments are not open yet; the SkillDeck team can give you a plan during the beta.</p>
-        <a className="btn primary" href="#premium">Open the Premium console</a>
+        <h2>Part of the Security pass</h2>
+        <p className="muted">Skill Quests and Industry Projects come with the Security field pass ({rupees(quote(1))} a month; 5% off for two fields, 10% off for three or four). Every challenge stays free from the problem list.</p>
+        <a className="btn primary" href="#plans">See field passes</a>
       </div>
     </div>
   )

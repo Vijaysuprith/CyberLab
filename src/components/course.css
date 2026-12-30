@@ -1,0 +1,23 @@
+/* Ordered course (#course) */
+.crs-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px }
+.crs-bar { width: min(360px, 70vw); height: 8px; border-radius: 4px; background: var(--panel-2); margin-top: 8px; overflow: hidden }
+.crs-bar i { display: block; height: 100%; background: var(--good) }
+.crs-ok { color: var(--good); font-weight: 700 }
+.crs-lock { border-left: 3px solid var(--star); display: grid; gap: 8px; justify-items: start }
+.crs-lock h2, .crs-lock p { margin: 0 }
+.crs-mods { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 12px }
+.crs-mod { border: 1px solid var(--rule); border-radius: var(--radius); background: var(--panel); padding: 14px 16px }
+.crs-mod.cur { border-color: var(--cobalt); box-shadow: 0 0 0 2px color-mix(in srgb, var(--cobalt) 25%, transparent) }
+.crs-mod-h { display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: start }
+.crs-mod-h h2 { font-size: 18px; margin: 4px 0 2px }
+.crs-mod-h p { margin: 0 }
+.crs-n { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font: 700 15px var(--mono); background: var(--panel-2); color: var(--ink-2) }
+.crs-mod.done .crs-n { background: var(--good); color: #fff }
+.crs-mod.cur .crs-n { background: var(--cobalt); color: #fff }
+.crs-count { padding-top: 8px; white-space: nowrap }
+.crs-list { margin: 10px 0 0 52px; padding: 0; list-style: none; display: grid; gap: 4px }
+.crs-list li { display: flex; justify-content: space-between; gap: 10px; align-items: center }
+.crs-list li a { text-decoration: none; color: var(--ink) }
+.crs-list li.ok a { color: var(--ink-2) }
+.crs-list .lvl { font-size: 12px; color: var(--ink-2) }
+.crs-list .l-easy { color: var(--good) } .crs-list .l-medium { color: var(--star) } .crs-list .l-hard { color: var(--bad) }

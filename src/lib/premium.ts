@@ -1,27 +1,34 @@
-// Premium plans (migration 0013): the signed-in member's plan, and whether premium content is locked to members.
-// Until payments exist, the owner and super admins grant plans from the dashboard's Subscribers tab.
+// Field passes (migration 0016): one subscription per field, Rs 49 a month each. The owner's "Paid features on"
+// switch (setting premium_gate) decides whether passes are needed at all; with it off, everything is open (beta).
 import { useSession, RANK } from './backend'
 import { useRpc } from '../components/community/shared'
+import type { Domain } from '../content/challenges'
 
-export type PlanId = 'pro' | 'campus'
-export interface MyPlan { plan: PlanId | null; status?: 'active' | 'cancelled'; source?: 'manual' | 'razorpay'; starts_at?: string; ends_at?: string | null; active: boolean }
-export const PLAN_NAME: Record<PlanId, string> = { pro: 'Pro', campus: 'Campus' }
+export interface Pass { domain: Domain; starts_at: string; ends_at: string | null; source: 'manual' | 'razorpay' }
+export interface MyPlan { paid_on: boolean; active: boolean; fields: Pass[] }
 
-/** The member's plan; null while loading or when signed out. */
+export const PRICE = 49 // rupees per field per month
+export const discountFor = (n: number) => (n >= 3 ? 0.1 : n === 2 ? 0.05 : 0)
+/** monthly price in rupees for n fields, rounded to paise */
+export const quote = (n: number) => Math.round(n * PRICE * (1 - discountFor(n)) * 100) / 100
+export const rupees = (x: number) => `₹${x.toFixed(x % 1 ? 2 : 0)}`
+
+/** The member's passes; null while loading or when signed out. */
 export function usePlan(): MyPlan | null {
   const s = useSession()
   const { data } = useRpc<MyPlan>(s.me ? 'my_plan' : 'get_settings', {}, [s.me?.id], true)
-  return s.me && data && 'active' in data ? data : null
+  return s.me && data && 'fields' in data ? data : null
 }
 
-/** Is premium content locked to members with a plan right now? Staff (admin and up) always get in. */
-export function usePremiumAccess(): { locked: boolean; loading: boolean } {
+/** Is a paid feature locked for this visitor? field: the pass it needs (any pass when left out). */
+export function useAccess(field?: Domain): { locked: boolean; loading: boolean; paidOn: boolean } {
   const s = useSession()
   const { data: settings, loading } = useRpc<{ premium_gate?: boolean }>('get_settings', {}, [], true)
   const plan = usePlan()
-  const gate = settings?.premium_gate === true
-  if (!gate) return { locked: false, loading }
-  if (s.me && RANK[s.me.role] >= RANK.admin) return { locked: false, loading: false }
-  if (s.me && !plan) return { locked: false, loading: true }
-  return { locked: !plan?.active, loading: false }
+  const paidOn = settings?.premium_gate === true
+  if (!paidOn) return { locked: false, loading, paidOn }
+  if (s.me && RANK[s.me.role] >= RANK.developer) return { locked: false, loading: false, paidOn }
+  if (s.me && !plan) return { locked: false, loading: true, paidOn }
+  const has = !!plan && (field ? plan.fields.some((f) => f.domain === field) : plan.active)
+  return { locked: !has, loading: false, paidOn }
 }

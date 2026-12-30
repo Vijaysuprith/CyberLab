@@ -15,3 +15,10 @@ a.pm-card:hover { border-color: var(--star) }
 .pm-sub-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end }
 .pm-sub-form label { display: grid; gap: 4px; font-size: 13px; color: var(--ink-2) }
 .pm-gate { display: flex; align-items: center; gap: 12px; flex-wrap: wrap }
+.pm-passes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; width: 100% }
+.pm-pass { display: grid; gap: 2px; padding: 10px 12px; border: 1px dashed var(--rule); border-radius: 8px }
+.pm-pass.on { border: 1px solid var(--good); background: color-mix(in srgb, var(--good) 8%, transparent) }
+.pp-fields { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 }
+.pp-fields label { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid var(--rule); border-radius: 999px; cursor: pointer }
+.pp-fields label.on { border-color: var(--cobalt); background: color-mix(in srgb, var(--cobalt) 12%, transparent) }
+.pp-total { font-size: 28px; font-weight: 800 }

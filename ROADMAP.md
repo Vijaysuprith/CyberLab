@@ -193,6 +193,18 @@ Each run builds the next batch from plan.ts (first unbuilt rows per field), in p
 - [ ] Quest XP on the leaderboard
 - [ ] Skill Quests for Data Science & ML and DSA fields
 
+## Field passes (paid plan, 2026-12-30)
+
+- [x] Field passes: Rs 49 a month per field (Security, Data & ML, DSA, Cloud), 5% off for two, 10% off for three or four;
+      every challenge stays free. A pass adds the field's ordered course (#course, modules in a fixed order, Easy to Hard,
+      progress and "continue"), the Security pass adds Skill Quests and Industry Projects, and any pass adds direct
+      messages, that field's subscriber lounge and unlimited chat (free: challenge discussions and study rooms, 20
+      messages a day, enforced in the database). Owner's "Paid features on" switch, off by default. Subscribers tab gives
+      and revokes passes per field. Migration 0016 (2026-12-30)
+- [ ] **(needs Vijay)** Run migration 0016 in the Supabase SQL editor; merge branch `field-passes`
+- [ ] Payments: Razorpay for field passes (per-field subscriptions or a monthly order for the chosen fields), webhook in a
+      Supabase Edge Function writes `subscription_fields` with source 'razorpay'; needs Vijay's Razorpay account and keys
+
 ## Industry Projects and Team Up (new plans, see docs/PREMIUM_PLANS.md)
 
 Students learn algorithms but struggle to use them inside a real product. Industry Projects: pick a job role, build

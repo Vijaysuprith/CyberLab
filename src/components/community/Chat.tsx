@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
+import { useAccess, usePlan } from '../../lib/premium'
 import { api, atLeast, useSession, type Role } from '../../lib/backend'
 import { go } from '../../lib/route'
 import { bySlug } from '../../content/challenges'
 import { ago, ErrorLine, MembersOnly, ReportButton, RichText, RoleBadge, useAction, useRpc, UserLink } from './shared'
 
-interface Channel { id: number; kind: 'challenge' | 'track' | 'dm'; key: string; title: string; last_id: number | null }
+interface Channel { id: number; kind: 'challenge' | 'track' | 'dm' | 'lounge'; key: string; title: string; last_id: number | null }
 interface Msg { id: number; body: string; author: string; author_id: string; role: Role; hidden: boolean; created_at: string }
 
 export function ChatPage({ id }: { id?: number }) {
@@ -14,10 +15,14 @@ export function ChatPage({ id }: { id?: number }) {
 // built-in challenge channels show the title from the app's own content, never the stored one
 const titleOf = (c: Channel) => (c.kind === 'challenge' && bySlug(c.key.replace(/^challenge:/, ''))?.title) || c.title
 
-const GROUPS: [Channel['kind'], string][] = [['track', 'Study rooms'], ['challenge', 'Challenge discussions'], ['dm', 'Direct messages']]
+const GROUPS: [Channel['kind'], string][] = [['lounge', 'Subscriber lounges'], ['track', 'Study rooms'], ['challenge', 'Challenge discussions'], ['dm', 'Direct messages']]
 
 function Chat({ id }: { id?: number }) {
   const { data: channels, reload } = useRpc<Channel[]>('list_channels', {}, [id])
+  const anyPass = useAccess()
+  const plan = usePlan()
+  // a lounge is open when paid features are off, to the team (unlocked without a pass), or with that field's pass
+  const canLounge = (c: Channel) => !anyPass.paidOn || (!anyPass.locked && !plan?.active) || !!plan?.fields.some((f) => `lounge:${f.domain}` === c.key)
   const current = channels?.find((c) => c.id === id) ?? null
   useEffect(() => {
     if (!id && channels?.length) go(`chat-${channels.find((c) => c.key === 'track:general')?.id ?? channels[0].id}`)
@@ -25,13 +30,14 @@ function Chat({ id }: { id?: number }) {
   return (
     <div className="chat">
       <nav className="chans" aria-label="Channels">
+        {anyPass.paidOn && anyPass.locked && <p className="small muted chat-free">Free: challenge discussions and study rooms, up to 20 messages a day. A <a href="#plans">field pass</a> adds direct messages, your field's lounge and unlimited chat.</p>}
         {GROUPS.map(([k, label]) => {
           const list = channels?.filter((c) => c.kind === k) ?? []
           return (
             <div key={k}>
               <h3>{label}</h3>
               {list.map((c) => (
-                <a key={c.id} href={`#chat-${c.id}`} aria-current={c.id === id ? 'page' : undefined}>{c.kind === 'dm' ? '@ ' : '# '}{titleOf(c)}</a>
+                <a key={c.id} href={`#chat-${c.id}`} aria-current={c.id === id ? 'page' : undefined}>{c.kind === 'dm' ? '@ ' : c.kind === 'lounge' && !canLounge(c) ? '🔒 ' : '# '}{titleOf(c)}</a>
               ))}
               {k === 'challenge' && list.length === 0 && <p className="muted small">Open "Discuss" on any challenge to start one.</p>}
               {k === 'dm' && <NewDm onOpen={(cid) => { reload(); go(`chat-${cid}`) }} />}

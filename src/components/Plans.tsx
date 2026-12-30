@@ -2,25 +2,26 @@
 import { useState } from 'react'
 import { api, MODE, RANK, useSession } from '../lib/backend'
 import { ErrorLine, useAction, useRpc } from './community/shared'
-import { usePlan, PLAN_NAME } from '../lib/premium'
+import { usePlan, quote, rupees, discountFor } from '../lib/premium'
+import { DOMAINS, type Domain } from '../content/challenges'
 import { JOB_ROLES, type RoleId } from '../content/roles'
 import { domainOf } from '../content/challenges'
 
 const PLANS = [
   {
     id: 'free', name: 'Free', price: '₹0', per: 'forever', cta: '',
-    blurb: 'Everything you need to learn and practise.',
-    items: ['Every challenge in every field, with lessons, hints and editorials', 'Algorithm Lab visualisers and games', 'Glossary, careers and interview questions', 'Chat, ideas board, reviews, shared solutions', 'Leaderboards, streaks and fun badges'],
+    blurb: 'Every challenge in every field, at every level.',
+    items: ['All challenges in Security, Data & ML, DSA and Cloud, with lessons, hints and editorials', 'Algorithm Lab, topic guides, glossary, careers and interview practice', 'Challenge discussions and study rooms (up to 20 messages a day)', 'Ideas board, reviews, shared solutions, leaderboards, streaks and achievement cards'],
   },
   {
-    id: 'pro', name: 'Pro', price: '₹149', per: 'per month, or ₹999 a year (planned)', cta: 'I would use Pro',
-    blurb: 'For when you are preparing for placements and internships.',
-    items: ['Timed mock assessments in the style of online coding rounds', 'Advanced track packs: harder DSA sets, red-team and DFIR scenario labs', 'Server-side judge and real container labs, when they launch', 'Personal study plan from your weak topics, with progress charts', 'Early access to new challenges'],
+    id: 'pro', name: 'Field passes', price: '₹49', per: 'per field, per month', cta: 'I would buy field passes',
+    blurb: 'Pick the fields you are studying. 5% off for two, 10% off for three or all four.',
+    items: ['The ordered course for each field you pick: modules in the order they build on each other, with progress', 'Security pass: Skill Quests and Industry Projects', 'Your field\'s subscriber lounge, direct messages and unlimited chat', 'Everything new we add to that field'],
   },
   {
     id: 'campus', name: 'Campus', price: 'Custom', per: 'per college, club or batch', cta: 'My college would want this',
     blurb: 'For faculty, placement cells and student clubs.',
-    items: ['Private contests and leaderboards for your batch', 'Cohort dashboard: who is stuck where, by topic', 'Pro for every student in the group', 'Your own study rooms and announcements', 'Help setting up a club practice schedule'],
+    items: ['Passes for every student in the group', 'Private contests and leaderboards for your batch', 'Cohort dashboard: who is stuck where, by topic', 'Your own study rooms and announcements'],
   },
 ] as const
 
@@ -31,18 +32,19 @@ export function PlansPage() {
     <div className="wrap" style={{ paddingBottom: 48 }}>
       <div className="page-h">
         <h1>Plans</h1>
-        <p>SkillDeck stays free for learning. Paid plans are being planned to keep the servers running and fund harder content. Nothing is on sale yet: tell us which plan you would use and it helps decide what gets built first.</p>
+        <p>Every challenge stays free. Field passes add a guided course, Skill Quests and Industry Projects, and subscriber chat for the fields you choose. Online payment is being set up: tell us which passes you would buy and it helps decide what gets built first.</p>
       </div>
       <div className="plans">
         {PLANS.map((p) => (
           <div key={p.id} className={`plan ${p.id === 'pro' ? 'hot' : ''}`}>
-            {p.id === 'pro' && <span className="plan-flag">Planned</span>}
+            {p.id === 'pro' && <span className="plan-flag">Coming soon</span>}
             <h2>{p.name}</h2>
             <p className="price"><b>{p.price}</b> <span className="muted small">{p.per}</span></p>
             <p className="muted">{p.blurb}</p>
             <ul>{p.items.map((x) => <li key={x}>{x}</li>)}</ul>
+            {p.id === 'pro' && <PassPicker />}
             {p.id === 'free'
-              ? (s.me ? <span className="muted small">{plan?.active && plan.plan ? <>You have {PLAN_NAME[plan.plan]}: open the <a href="#premium">Premium console</a>.</> : 'You are on Free.'}</span> : <a className="btn" href="#login">Create a free account</a>)
+              ? (s.me ? <span className="muted small">{plan?.active ? <>You have {plan.fields.length} field {plan.fields.length === 1 ? 'pass' : 'passes'}: open the <a href="#premium">Premium console</a>.</> : 'You are on Free.'}</span> : <a className="btn" href="#login">Create a free account</a>)
               : <Interest plan={p.id} label={p.cta} />}
           </div>
         ))}
@@ -51,7 +53,7 @@ export function PlansPage() {
       <div className="panel" style={{ marginTop: 22 }}>
         <h3>Our promises</h3>
         <ul>
-          <li>Every challenge you can solve today stays free.</li>
+          <li>Every challenge stays free, in every field and at every level.</li>
           <li>No certificates, marks or job guarantees: SkillDeck is a practice community, not an exam.</li>
           <li>Prices above are a plan, shown in Indian rupees. When payments open, the price, renewal and refund rules will be shown before you pay. See the <a href="#refunds">refund policy</a>.</li>
         </ul>
@@ -67,7 +69,7 @@ function Interest({ plan, label }: { plan: 'pro' | 'campus'; label: string }) {
   const [note, setNote] = useState('')
   const [open, setOpen] = useState(false)
   const a = useAction()
-  if (!s.me) return <a className="btn" href="#login">Sign in to vote for {plan === 'pro' ? 'Pro' : 'Campus'}</a>
+  if (!s.me) return <a className="btn" href="#login">Sign in to vote for {plan === 'pro' ? 'field passes' : 'Campus'}</a>
   const mine = data?.[0]?.plan
   if (mine === plan) return <p className="ok-line">Thanks, you said you would use this. <button className="link-btn" onClick={() => a.run(async () => (await api()).remove('plan_interest', { user_id: s.me!.id }), reload)}>Undo</button></p>
   if (!open) return <button className="btn primary" onClick={() => setOpen(true)}>{label}</button>
@@ -255,5 +257,29 @@ export function LegalLinks() {
       <a href="#about">About</a> <a href="#plans">Plans</a> <a href="#privacy">Privacy</a> <a href="#terms">Terms</a> <a href="#refunds">Refunds</a> <a href="#contact">Contact</a>
       {MODE === 'demo' && <span className="muted"> (demo mode)</span>}
     </span>
+  )
+}
+
+/** choose fields, see the monthly price with the multi-field discount */
+function PassPicker() {
+  const [pick, setPick] = useState<Domain[]>(['dsa'])
+  const live = DOMAINS.filter((d) => d.live)
+  const n = pick.length
+  const full = n * 49
+  return (
+    <div>
+      <div className="pp-fields" role="group" aria-label="Fields to include">
+        {live.map((d) => {
+          const on = pick.includes(d.id)
+          return (
+            <label key={d.id} className={on ? 'on' : ''}>
+              <input type="checkbox" checked={on} onChange={() => setPick(on ? pick.filter((x) => x !== d.id) : [...pick, d.id])} /> {d.short}
+            </label>
+          )
+        })}
+      </div>
+      <p style={{ margin: 0 }}><span className="pp-total">{rupees(quote(n))}</span> <span className="muted small">a month for {n} {n === 1 ? 'field' : 'fields'}</span></p>
+      {discountFor(n) > 0 && <p className="small muted" style={{ margin: '4px 0 10px' }}><s>{rupees(full)}</s> · {Math.round(discountFor(n) * 100)}% off for {n} fields</p>}
+    </div>
   )
 }
