@@ -189,7 +189,7 @@ Each run builds the next batch from plan.ts (first unbuilt rows per field), in p
 - [ ] Next quests: cross-site scripting, password cracking and hashing, Nmap scanning, ransomware response
 - [x] Skill Quests and Industry Projects: progress saved to the account and merged across devices (stages and
       tickets only ever get added, best score wins). Migration 0015 (2026-12-30)
-- [ ] **(needs Vijay)** Run migration 0015 in the Supabase SQL editor; merge branch `activity-0015`
+- [x] **(needs Vijay)** Run migration 0015 in the Supabase SQL editor; branch `activity-0015` merged (2026-12-30)
 - [ ] Quest XP on the leaderboard
 - [ ] Skill Quests for Data Science & ML and DSA fields
 
