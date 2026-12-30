@@ -20,6 +20,7 @@ import migration13 from '../../../supabase/migrations/0013_cloud_premium.sql?raw
 import migration14 from '../../../supabase/migrations/0014_follows_achievements.sql?raw'
 import migration15 from '../../../supabase/migrations/0015_activity_progress.sql?raw'
 import migration16 from '../../../supabase/migrations/0016_field_passes.sql?raw'
+import migration17 from '../../../supabase/migrations/0017_cloud_batch2.sql?raw'
 import seed from './demo_seed.sql?raw'
 import type { Backend, Role } from './index'
 
@@ -65,6 +66,7 @@ export async function createDemo(): Promise<Backend> {
     await db.exec(migration14)
     await db.exec(migration15)
     await db.exec(migration16)
+    await db.exec(migration17)
     await db.exec(seed)
   }
 
