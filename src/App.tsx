@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore, lazy, Suspense } from 'react'
 import { CHALLENGES, bySlug, packsStore, loadPacks, slugDomain } from './content/challenges'
 import { useRoute } from './lib/route'
 import { roadway } from './lib/onboarding'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { progress, streak, useProgress } from './lib/store'
 import { myPoints, rankOf, shieldsLeft } from './lib/rewards'
 import { Flame, Toaster } from './components/ui'
@@ -139,7 +140,7 @@ export default function App() {
       </header>
       <DemoBanner />
       <Announcement />
-      <main><Suspense fallback={<div className="wrap page-h"><p className="muted">Loading…</p></div>}>{view}</Suspense></main>
+      <main><ErrorBoundary resetKey={route}><Suspense fallback={<div className="wrap page-h"><p className="muted">Loading…</p></div>}>{view}</Suspense></ErrorBoundary></main>
       <footer className="foot">
         <div className="wrap">SkillDeck: {CHALLENGES.filter((c) => c.live).length} live challenges across cybersecurity, data science, DSA and cloud. <a href="#fields">Switch field</a>. Code runs in your browser; progress syncs to your account when you sign in. Practise attacks only on lab targets and systems you are authorised to test.<br /><LegalLinks /></div>
       </footer>

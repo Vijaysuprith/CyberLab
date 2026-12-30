@@ -4,6 +4,10 @@ import './styles.css'
 import App from './App'
 import { loadPacks, slugDomain, type Domain } from './content/challenges'
 import { fieldStore } from './lib/field'
+import { reloadForUpdate } from './components/ErrorBoundary'
+
+// a code file from an older version is gone after a deploy: reload once to get the new version
+addEventListener('vite:preloadError', (e) => { e.preventDefault(); reloadForUpdate() })
 
 // A shared achievement card links to ?verify=<user>~<id> (LinkedIn drops what follows #): show its check page.
 const verify = new URLSearchParams(location.search).get('verify')
