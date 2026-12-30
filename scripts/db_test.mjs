@@ -9,7 +9,7 @@ const db = new PGlite()
 await db.exec(readFileSync(new URL('local_bootstrap.sql', root), 'utf8'))
 try {
   // each file is its own run, as in the Supabase SQL editor (0006 adds an enum value 0007 uses)
-  for (const m of ['0001_community.sql', '0002_profiles_solutions.sql', '0003_fields.sql', '0004_dsa_profiles.sql', '0005_content_plan.sql', '0006_owner_role.sql', '0007_owner_dashboard.sql', '0008_learner_counts.sql', '0009_challenge_editor.sql', '0010_security_fixes.sql', '0011_editor_plan_kinds.sql', '0012_balanced_trees.sql', '0013_cloud_premium.sql', '0014_follows_achievements.sql', '0015_activity_progress.sql', '0016_field_passes.sql']) await db.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))
+  for (const m of ['0001_community.sql', '0002_profiles_solutions.sql', '0003_fields.sql', '0004_dsa_profiles.sql', '0005_content_plan.sql', '0006_owner_role.sql', '0007_owner_dashboard.sql', '0008_learner_counts.sql', '0009_challenge_editor.sql', '0010_security_fixes.sql', '0011_editor_plan_kinds.sql', '0012_balanced_trees.sql', '0013_cloud_premium.sql', '0014_follows_achievements.sql', '0015_activity_progress.sql', '0016_field_passes.sql', '0017_cloud_batch2.sql']) await db.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))
 }
 catch (e) { console.error('Migration failed:', e.message); process.exit(1) }
 

@@ -297,4 +297,17 @@ export const PLAN: PlanRow[] = [
   ['cloud-autoscale-decision', 'Decide how many servers the autoscaler should run', 'cloud', 'code', 'Cost & scale', 'Medium'],
   ['cloud-iac-drift', 'Plan the changes: desired config vs what is running', 'cloud', 'code', 'Infrastructure as code', 'Medium'],
   ['cloud-sla-math', 'Work out the uptime of a whole system (composite SLA)', 'cloud', 'code', 'Networking & resilience', 'Medium'],
+  // Cloud batch 2 (added 2026-12-30, catalog rows in migration 0017)
+  ['cloud-iam-policy-simulator', 'Simulate IAM: identity policies, boundaries and explicit deny', 'cloud', 'code', 'Identity & access', 'Hard'],
+  ['cloud-cidr-planner', 'Plan VPC subnets that never overlap', 'cloud', 'code', 'Networking & resilience', 'Medium'],
+  ['cloud-route-table-lookup', 'Route a packet: longest prefix match in a route table', 'cloud', 'code', 'Networking & resilience', 'Medium'],
+  ['cloud-token-bucket', 'Rate-limit an API with a token bucket', 'cloud', 'code', 'Networking & resilience', 'Medium'],
+  ['cloud-retry-backoff', 'Retry with exponential backoff and jitter', 'cloud', 'code', 'Networking & resilience', 'Medium'],
+  ['cloud-circuit-breaker', 'Stop a failure cascade with a circuit breaker', 'cloud', 'code', 'Networking & resilience', 'Hard'],
+  ['cloud-consistent-hashing', 'Spread keys over servers with consistent hashing', 'cloud', 'code', 'Cost & scale', 'Hard'],
+  ['cloud-rightsizing', 'Right-size servers from CPU percentiles', 'cloud', 'code', 'Cost & scale', 'Medium'],
+  ['cloud-storage-lifecycle', 'Cheapest storage plan with lifecycle tiers', 'cloud', 'code', 'Cost & scale', 'Hard'],
+  ['cloud-resource-graph', 'Order infrastructure changes by their dependencies', 'cloud', 'code', 'Infrastructure as code', 'Hard'],
+  ['cloud-dockerfile-lint', 'Lint a Dockerfile for production', 'cloud', 'code', 'Infrastructure as code', 'Medium'],
+  ['cloud-canary-analysis', 'Decide if a canary release is safe to roll out', 'cloud', 'code', 'Infrastructure as code', 'Medium'],
 ]

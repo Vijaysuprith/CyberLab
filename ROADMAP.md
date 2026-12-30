@@ -96,6 +96,10 @@ Each run builds the next batch from plan.ts (first unbuilt rows per field), in p
       12 Data & ML (Welch t, Simpson's paradox, Holt trend, BPE, language ID, logistic regression, ROC AUC, k-fold CV, PCA,
       naive Bayes, backprop, attention), 12 DSA (KMP, min window, Rabin-Karp, longest palindrome, union-find, word ladder,
       Bellman-Ford, bridges, LIS, edit distance, knapsack, N-queens). Security 71, Data & ML 72, DSA 82 (2026-12-30)
+- [x] Cloud batch 2: 12 challenges (IAM policy simulator with boundaries, CIDR planner, route-table longest prefix match,
+      token bucket, backoff with jitter, circuit breaker, consistent hashing, rightsizing, storage lifecycle, resource
+      dependency graph, Dockerfile lint, canary analysis). Cloud 20 live. Migration 0017 (2026-12-30)
+- [ ] **(needs Vijay)** Run migration 0017 in the Supabase SQL editor; merge branch `cloud-0017`
 - [x] Balanced trees unit for DSA: topic guide page (#guide-balanced-trees: BST, AVL balance factors and the four
       rotations, red-black rules and insert, each with under-the-hood text, runnable Python, real-world uses with sources,
       common mistakes and where to learn more); three Algorithm Lab visualisers (BST insert, AVL rotations with a
