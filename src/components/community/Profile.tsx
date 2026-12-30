@@ -8,6 +8,8 @@ import { Avatar, ErrorLine, MembersOnly, RoleBadge, useAction, useRpc, UserLink 
 import { StatusPill, type IdeaRow } from './Ideas'
 import { EditProfile, MyProgress } from './Dashboard'
 import { useProgress } from '../../lib/store'
+import { AchievementCards } from '../Achievements'
+import '../achievements.css'
 import { PERKS, RANKS, passesLeft, rankOf, shieldsLeft, solveBadges, type SolveBadge } from '../../lib/rewards'
 
 interface PublicProfile {
@@ -89,10 +91,15 @@ function Profile({ id, tab }: { id: string; tab: ProfileTab }) {
           <h1>{p.display_name}</h1>
           {p.tagline && <p className="tagline">{p.tagline}</p>}
           <p className="muted"><RoleBadge role={p.role} /> {p.college && <span>{p.college}. </span>}Member since {new Date(p.created_at).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</p>
+          <FollowBar id={p.id} me={me} />
           {(p.github || p.linkedin) && (
-            <p className="prof-links">
-              {p.github && <a href={`https://github.com/${encodeURIComponent(p.github)}`} target="_blank" rel="noreferrer nofollow">GitHub: {p.github}</a>}
-              {p.linkedin && <a href={`https://www.linkedin.com/in/${encodeURIComponent(p.linkedin)}`} target="_blank" rel="noreferrer nofollow">LinkedIn</a>}
+            <p className="prof-btns">
+              {p.github && <a className="btn small" href={`https://github.com/${encodeURIComponent(p.github)}`} target="_blank" rel="noreferrer nofollow" aria-label={`${p.display_name} on GitHub`}>
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.6 0 0 3.6 0 8c0 3.5 2.3 6.5 5.5 7.6.4.1.5-.2.5-.4v-1.4c-2.2.5-2.7-1-2.7-1-.4-.9-.9-1.2-.9-1.2-.7-.5.1-.5.1-.5.8.1 1.2.8 1.2.8.7 1.3 1.9.9 2.4.7.1-.5.3-.9.5-1.1-1.8-.2-3.6-.9-3.6-4 0-.9.3-1.6.8-2.1-.1-.2-.4-1 .1-2.1 0 0 .7-.2 2.2.8.6-.2 1.3-.3 2-.3s1.4.1 2 .3c1.5-1 2.2-.8 2.2-.8.4 1.1.2 1.9.1 2.1.5.6.8 1.3.8 2.1 0 3.1-1.9 3.7-3.6 3.9.3.3.5.8.5 1.5v2.2c0 .2.1.5.6.4C13.7 14.5 16 11.5 16 8c0-4.4-3.6-8-8-8z"/></svg>
+                GitHub</a>}
+              {p.linkedin && <a className="btn small" href={`https://www.linkedin.com/in/${encodeURIComponent(p.linkedin)}`} target="_blank" rel="noreferrer nofollow" aria-label={`${p.display_name} on LinkedIn`}>
+                <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="4" fill="#0A66C2" /><path fill="#ffffff" d="M7.1 9.5H4.6V19h2.5V9.5zM5.9 5.2a1.45 1.45 0 1 0 0 2.9 1.45 1.45 0 0 0 0-2.9zM19.4 13.6c0-2.5-1.3-4.3-3.7-4.3-1.2 0-2 .6-2.4 1.3V9.5h-2.4V19h2.5v-5c0-1.3.3-2.4 1.8-2.4s1.6 1.4 1.6 2.5V19h2.6v-5.4z" /></svg>
+                LinkedIn</a>}
             </p>
           )}
           <div className="tags">
@@ -116,7 +123,7 @@ function Profile({ id, tab }: { id: string; tab: ProfileTab }) {
         </div>
       )}
       {shown === 'progress' && <div className="dbody"><MyProgress me={s.me!} /></div>}
-      {shown === 'rewards' && <Rewards points={p.points} ladder={ladder} />}
+      {shown === 'rewards' && <><Rewards points={p.points} ladder={ladder} /><div className="dbody"><AchievementCards userId={p.id} name={p.display_name} solved={p.solved} /></div></>}
       {shown === 'edit' && <div className="dbody"><EditProfile me={s.me!} /></div>}
       {shown === 'profile' && <>
 
@@ -290,6 +297,41 @@ function Leaderboard() {
           </tbody>
         </table>
       )}
+    </div>
+  )
+}
+
+interface FollowInfo { followers: number; following: number; i_follow: boolean; follows_me: boolean }
+interface FollowRow { id: string; display_name: string; college: string | null; tagline: string | null }
+
+/** follower counts, a Follow button on other members' profiles, and the lists behind the counts */
+function FollowBar({ id, me }: { id: string; me: boolean }) {
+  const { data, reload } = useRpc<FollowInfo>('follow_info', { p_user: id }, [id])
+  const [list, setList] = useState<'followers' | 'following' | null>(null)
+  const a = useAction()
+  if (!data) return null
+  const toggle = () => a.run(async () => (await api()).rpc(data.i_follow ? 'unfollow' : 'follow', { p_user: id }), reload)
+  return (
+    <div>
+      <div className="prof-follow">
+        {!me && <button className={`btn small ${data.i_follow ? '' : 'primary'}`} disabled={a.busy} onClick={toggle} aria-pressed={data.i_follow}>{data.i_follow ? 'Following' : data.follows_me ? 'Follow back' : 'Follow'}</button>}
+        <button className="linkish" onClick={() => setList(list === 'followers' ? null : 'followers')} aria-expanded={list === 'followers'}><b>{data.followers}</b> {data.followers === 1 ? 'follower' : 'followers'}</button>
+        <button className="linkish" onClick={() => setList(list === 'following' ? null : 'following')} aria-expanded={list === 'following'}><b>{data.following}</b> following</button>
+        {!me && data.follows_me && !data.i_follow && <span className="muted small">Follows you</span>}
+      </div>
+      <ErrorLine msg={a.error} />
+      {list && <FollowList id={id} kind={list} />}
+    </div>
+  )
+}
+
+function FollowList({ id, kind }: { id: string; kind: 'followers' | 'following' }) {
+  const { data } = useRpc<FollowRow[]>('list_follows', { p_user: id, p_kind: kind }, [id, kind])
+  if (!data) return <p className="muted small">Loading…</p>
+  if (data.length === 0) return <p className="muted small">{kind === 'followers' ? 'No followers yet.' : 'Not following anyone yet.'}</p>
+  return (
+    <div className="follow-list">
+      {data.map((m) => <a key={m.id} href={`#u-${m.id}`}><b>{m.display_name}</b> {m.college && <span className="muted small">{m.college}</span>}</a>)}
     </div>
   )
 }

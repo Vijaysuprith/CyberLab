@@ -1,0 +1,26 @@
+/* Achievement cards (Rewards tab) and the public check page */
+.ach { margin-top: 28px }
+.ach-wrap { display: grid; grid-template-columns: minmax(200px, 280px) 1fr; gap: 18px; align-items: start }
+@media (max-width: 820px) { .ach-wrap { grid-template-columns: 1fr } }
+.ach-list { display: grid; gap: 8px; max-height: 460px; overflow: auto }
+.ach-item { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border: 1px solid var(--rule); border-left: 4px solid var(--rule); border-radius: 8px; background: var(--panel); color: var(--ink); cursor: pointer }
+.ach-item[aria-selected=true] { border-color: var(--cobalt); box-shadow: 0 0 0 2px color-mix(in srgb, var(--cobalt) 30%, transparent) }
+.ach-item.t-bronze { border-left-color: #b86b2e } .ach-item.t-silver { border-left-color: #7c8aa5 }
+.ach-item.t-gold { border-left-color: #c89211 } .ach-item.t-platinum { border-left-color: #3b8fb0 }
+.ach-card { display: grid; gap: 10px }
+.ach-img { width: 100%; max-width: 600px; height: auto; border-radius: 10px; border: 1px solid var(--rule); display: block }
+.ach-next { display: grid; gap: 8px; max-width: 560px }
+.ach-prog { display: grid; grid-template-columns: 1fr 140px 56px; gap: 10px; align-items: center }
+.ach-prog progress { width: 100%; accent-color: var(--cobalt) }
+.ach-result { display: grid; gap: 12px; max-width: 640px; padding: 18px 20px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--panel) }
+.ach-result.yes { border-left: 4px solid var(--good) }
+.ach-result.no { border-left: 4px solid var(--bad) }
+.ach-result p { margin: 0 }
+.ach-stamp { font-weight: 800; font-size: 20px }
+.ach-result.yes .ach-stamp { color: var(--good) }
+.ach-result.no .ach-stamp { color: var(--bad) }
+.prof-follow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 6px 0 }
+.prof-follow .linkish { font-size: 14px }
+.prof-btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 }
+.prof-btns a { display: inline-flex; align-items: center; gap: 6px }
+.follow-list { margin-top: 8px; display: grid; gap: 6px; max-height: 260px; overflow: auto; padding: 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel) }

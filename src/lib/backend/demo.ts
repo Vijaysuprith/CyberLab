@@ -17,6 +17,7 @@ import migration10 from '../../../supabase/migrations/0010_security_fixes.sql?ra
 import migration11 from '../../../supabase/migrations/0011_editor_plan_kinds.sql?raw'
 import migration12 from '../../../supabase/migrations/0012_balanced_trees.sql?raw'
 import migration13 from '../../../supabase/migrations/0013_cloud_premium.sql?raw'
+import migration14 from '../../../supabase/migrations/0014_follows_achievements.sql?raw'
 import seed from './demo_seed.sql?raw'
 import type { Backend, Role } from './index'
 
@@ -59,6 +60,7 @@ export async function createDemo(): Promise<Backend> {
     await db.exec(migration11)
     await db.exec(migration12)
     await db.exec(migration13)
+    await db.exec(migration14)
     await db.exec(seed)
   }
 

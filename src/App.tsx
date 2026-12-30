@@ -32,6 +32,7 @@ const LeaderboardPage = lazy(() => import('./components/community/Profile').then
 const PremiumConsole = lazy(() => import('./components/Premium').then((m) => ({ default: m.PremiumConsole })))
 const PremiumGate = lazy(() => import('./components/Premium').then((m) => ({ default: m.PremiumGate })))
 const RoadwayPage = lazy(() => import('./components/Roadway').then((m) => ({ default: m.RoadwayPage })))
+const VerifyPage = lazy(() => import('./components/Achievements').then((m) => ({ default: m.VerifyPage })))
 const InterviewPage = lazy(() => import('./components/Interview').then((m) => ({ default: m.InterviewPage })))
 import { DailyLabPage, LearnPage } from './components/Daily'
 import { LegalLinks, LegalPage, PlansPage } from './components/Plans'
@@ -94,6 +95,7 @@ export default function App() {
   else if (/^daily-\d{4}-\d{2}-\d{2}$/.test(route)) view = <DailyLabPage key={route} date={route.slice(6)} />
   else if (route === 'premium') view = <PremiumConsole />
   else if (route === 'start') view = <RoadwayPage />
+  else if (route.startsWith('verify-')) view = <VerifyPage key={route} token={route.slice(7)} />
   else if (route === 'plans' || route === 'pricing') view = <PlansPage />
   else if (route === 'about' || route === 'privacy' || route === 'terms' || route === 'refunds' || route === 'contact') view = <LegalPage key={route} kind={route} />
   else if (route === 'tracks') view = <TracksPage />

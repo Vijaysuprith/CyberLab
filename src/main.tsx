@@ -5,6 +5,10 @@ import App from './App'
 import { loadPacks, slugDomain, type Domain } from './content/challenges'
 import { fieldStore } from './lib/field'
 
+// A shared achievement card links to ?verify=<user>~<id> (LinkedIn drops what follows #): show its check page.
+const verify = new URLSearchParams(location.search).get('verify')
+if (verify && /^[0-9a-f-]{36}~[a-z0-9-]{3,60}$/.test(verify)) history.replaceState(null, '', location.pathname + '#verify-' + verify)
+
 // Load only the challenge packs the first screen needs (the chosen field, and the field of a linked challenge),
 // show the app, then fetch the other fields in the background.
 const first = new Set<Domain>()

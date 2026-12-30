@@ -139,9 +139,13 @@ Each run builds the next batch from plan.ts (first unbuilt rows per field), in p
 - [x] Sign in with LinkedIn (OIDC) and GitHub: buttons appear once the providers are on in Supabase (2026-12-30)
 - [x] **(needs Vijay)** GitHub OAuth app connected in Supabase (2026-12-30)
 - [x] **(needs Vijay)** LinkedIn app (page linkedin.com/company/skilldeck-learn) connected in Supabase (2026-12-30)
-- [ ] Achievement cards: a milestone card per level (e.g. 25 DSA solves, a track finished) with a public verify link,
-      "Share on LinkedIn" and "Add to LinkedIn profile"; worded as practice achievements, not certificates
-- [ ] Public profiles: GitHub and LinkedIn buttons, and following other members
+- [x] Achievement cards on the Rewards tab: milestones at 5/10/25/50/100 solves per field, every finished track and all
+      four fields; card image (download as PNG), "Share on LinkedIn", "Add to LinkedIn profile" (Licenses &
+      certifications form, prefilled) and a public check page (?verify=...) that works signed out and reads only what
+      the card needs. Worded as practice milestones, not certificates (2026-12-30)
+- [x] Public profiles: GitHub and LinkedIn buttons, Follow / Follow back, follower and following lists. Migration 0014
+      (2026-12-30)
+- [ ] **(needs Vijay)** Run migration 0014 in the Supabase SQL editor; merge branch `social-0014`
 - [ ] Algorithm Lab: heap, trie, union-find, topological sort, quicksort partition game, AES round, TLS handshake
 - [x] Interview question bank grown from 85 to 196 (about 20 per role), answers checked against primary sources (2026-12-11)
 - [x] Interview mode: a timed round of 3 or 5 questions per role (easy to hard, 2-4 min each, or no timer), notes,

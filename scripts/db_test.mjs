@@ -9,7 +9,7 @@ const db = new PGlite()
 await db.exec(readFileSync(new URL('local_bootstrap.sql', root), 'utf8'))
 try {
   // each file is its own run, as in the Supabase SQL editor (0006 adds an enum value 0007 uses)
-  for (const m of ['0001_community.sql', '0002_profiles_solutions.sql', '0003_fields.sql', '0004_dsa_profiles.sql', '0005_content_plan.sql', '0006_owner_role.sql', '0007_owner_dashboard.sql', '0008_learner_counts.sql', '0009_challenge_editor.sql', '0010_security_fixes.sql', '0011_editor_plan_kinds.sql', '0012_balanced_trees.sql', '0013_cloud_premium.sql']) await db.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))
+  for (const m of ['0001_community.sql', '0002_profiles_solutions.sql', '0003_fields.sql', '0004_dsa_profiles.sql', '0005_content_plan.sql', '0006_owner_role.sql', '0007_owner_dashboard.sql', '0008_learner_counts.sql', '0009_challenge_editor.sql', '0010_security_fixes.sql', '0011_editor_plan_kinds.sql', '0012_balanced_trees.sql', '0013_cloud_premium.sql', '0014_follows_achievements.sql']) await db.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))
 }
 catch (e) { console.error('Migration failed:', e.message); process.exit(1) }
 
@@ -452,6 +452,25 @@ await call(OWNER, 'set_setting', `'premium_gate', 'true'::jsonb`)
 ok('the premium gate setting can be switched on', (await call(S1, 'get_settings')).premium_gate === true)
 await rejects('the premium gate takes only true or false', OWNER, `select public.set_setting('premium_gate', '"yes"'::jsonb)`, [], 'true or false')
 await rejects('admins cannot switch the premium gate', ADMIN, `select public.set_setting('premium_gate', 'false'::jsonb)`, [], 'super_admin role')
+
+// 0014: follows and achievement cards
+await call(S2, 'follow', `'${S1}'`)
+await call(TREE, 'follow', `'${S1}'`)
+await call(S1, 'follow', `'${S2}'`)
+await call(S2, 'follow', `'${S1}'`) // twice is fine
+let fi = await call(S2, 'follow_info', `'${S1}'`)
+ok('follower counts and "you follow" are right', fi.followers === 2 && fi.following === 1 && fi.i_follow === true && fi.follows_me === true)
+await rejects('you cannot follow yourself', S1, `select public.follow($1)`, [S1], 'yourself')
+await rejects('signed-out visitors cannot follow', 'anon', `select public.follow($1)`, [S1], 'permission denied')
+await rejects('nobody writes the follows table directly', S1, `insert into public.follows (follower, followee) values ($1, $2)`, [S1, S2], 'permission denied')
+await rejects('nobody reads the follows table directly', S1, `select * from public.follows`, [], 'permission denied')
+ok('followers list names who follows', (await call(S1, 'list_follows', `'${S1}', 'followers'`)).map((x) => x.id).sort().join() === [S2, TREE].sort().join())
+await call(S2, 'unfollow', `'${S1}'`)
+ok('unfollow removes it', (await call(S2, 'follow_info', `'${S1}'`)).i_follow === false)
+const card = (await as('anon', `select public.achievement_card($1) as c`, [TREE])).rows[0].c
+ok('achievement cards are readable while signed out, with solves and dates', card.display_name === 'Tara' && card.solved.length === 3 && card.solved.every((x) => x.at && x.domain))
+ok('achievement cards hold nothing else from the profile', Object.keys(card).sort().join() === 'avatar,created_at,display_name,id,solved')
+await rejects('signed-out visitors still cannot read full profiles', 'anon', `select public.public_profile($1)`, [TREE], 'permission denied')
 
 console.log(`\n${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)
