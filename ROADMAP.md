@@ -138,7 +138,7 @@ Each run builds the next batch from plan.ts (first unbuilt rows per field), in p
       visitor does; a getting-started card on the home page until done or hidden (2026-12-30)
 - [x] Sign in with LinkedIn (OIDC) and GitHub: buttons appear once the providers are on in Supabase (2026-12-30)
 - [x] **(needs Vijay)** GitHub OAuth app connected in Supabase (2026-12-30)
-- [ ] **(needs Vijay)** Create a LinkedIn app and paste its keys into Supabase (docs/SUPABASE_SETUP.md, step 3b)
+- [x] **(needs Vijay)** LinkedIn app (page linkedin.com/company/skilldeck-learn) connected in Supabase (2026-12-30)
 - [ ] Achievement cards: a milestone card per level (e.g. 25 DSA solves, a track finished) with a public verify link,
       "Share on LinkedIn" and "Add to LinkedIn profile"; worded as practice achievements, not certificates
 - [ ] Public profiles: GitHub and LinkedIn buttons, and following other members
