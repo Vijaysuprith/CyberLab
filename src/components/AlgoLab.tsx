@@ -1,30 +1,29 @@
 // Algorithm Lab: every visualiser on one page, and one page per visualiser (#algo-<id>).
-import { useState } from 'react'
 import { SET_A } from './algo/setA'
 import { SET_B } from './algo/setB'
+import { SET_C } from './algo/setC'
 import type { Visual } from './algo/kit'
-import { bySlug } from '../content/challenges'
+import { bySlug, domainOf } from '../content/challenges'
 import { useField } from '../lib/field'
 import { GUIDES } from '../content/guides'
 
-export const VISUALS: Visual[] = [...SET_A, ...SET_B]
+export const VISUALS: Visual[] = [...SET_A, ...SET_B, ...SET_C]
 export const visualById = (id: string) => VISUALS.find((v) => v.id === id)
-const FIELDS: [Visual['field'] | 'all', string][] = [['all', 'All'], ['dsa', 'DSA'], ['cyber', 'Security']]
 
 export function AlgoLabPage() {
+  // one field at a time: the field switch in the header decides which visualisers show
   const f = useField()
-  const [field, setField] = useState<Visual['field'] | 'all'>(f === 'cyber' || f === 'dsa' ? f : 'all')
-  const list = VISUALS.filter((v) => field === 'all' || v.field === field)
+  const list = VISUALS.filter((v) => v.field === f)
   const groups = [...new Set(list.map((v) => v.group))]
+  const others = VISUALS.length - list.length
   return (
     <div className="wrap" style={{ paddingBottom: 48 }}>
       <div className="page-h">
-        <h1>Algorithm Lab</h1>
-        <p>Watch algorithms work one step at a time. Press play, step back and forward, change the input and see what changes. Some have a small game; all of them link to a challenge where you write the code yourself.</p>
+        <h1>Algorithm Lab: {domainOf(f).name}</h1>
+        <p>Watch the ideas behind {domainOf(f).name} work one step at a time. Press play, step back and forward, change the input and see what changes. Each one links to a challenge where you write the code yourself.</p>
+        {others > 0 && <p className="small muted">Showing the {list.length} visualisers for this field. Switch field at the top of the page to see the other {others}.</p>}
       </div>
-      <div className="seg" role="group" aria-label="Field" style={{ marginTop: 10 }}>
-        {FIELDS.map(([k, l]) => <button key={k} aria-pressed={field === k} onClick={() => setField(k)}>{l}</button>)}
-      </div>
+      {list.length === 0 && <p className="muted">No visualisers for this field yet.</p>}
       {groups.map((g) => (
         <section key={g} style={{ marginTop: 26 }}>
           <h2 style={{ marginBottom: 12 }}>{g}</h2>

@@ -134,6 +134,7 @@ export function AccountChip() {
           <a href="#me-rewards">Rewards and badges</a>
           <a href="#me-edit">Edit profile and photo</a>
           <a href="#premium">Premium console</a>
+          <a href="#start">Getting started</a>
           {s.me.role !== 'student' && <a href="#dashboard">Team dashboard</a>}
           <a href="#chat">Messages</a>
           {MODE === 'demo' && <a href="#login">Switch demo account</a>}

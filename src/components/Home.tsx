@@ -1,10 +1,11 @@
 import { CHALLENGES, TRACKS, bySlug, domainOf } from '../content/challenges'
 import { useChosenField, useField } from '../lib/field'
-import { DataScene, DsaScene, FieldPicker } from './Fields'
+import { CloudScene, DataScene, DsaScene, FieldPicker } from './Fields'
 import { DAILY_LABS } from '../content/dailylab'
 import { PULSE } from '../content/extras'
 import { earned, streak, today, useProgress } from '../lib/store'
 import { BruteForceScene } from './Diagrams'
+import { RoadwayCard } from './Roadway'
 
 export function Heatmap({ days, weeks = 16 }: { days: string[]; weeks?: number }) {
   const set = new Set(days)
@@ -64,6 +65,7 @@ function FieldHome() {
 
   return (
     <>
+      <RoadwayCard />
       <section className={`hero ${f}`}>
         <div className="wrap">
           <div>
@@ -80,7 +82,7 @@ function FieldHome() {
               <a className="btn" href="#problems">Browse all problems</a>
             </div>
           </div>
-          {f === 'data' ? <DataScene /> : f === 'dsa' ? <DsaScene /> : <BruteForceScene />}
+          {f === 'data' ? <DataScene /> : f === 'dsa' ? <DsaScene /> : f === 'cloud' ? <CloudScene /> : <BruteForceScene />}
         </div>
       </section>
 

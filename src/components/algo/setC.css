@@ -1,0 +1,72 @@
+/* Algorithm Lab, set C (machine learning and cloud). All rules scoped under .sc */
+.sc { display: grid; gap: 10px; min-width: 0 }
+.sc p { margin: 0 }
+.sc .seg { flex-wrap: wrap; max-width: 100% }
+.sc .seg button { flex: 1 1 auto }
+.sc-row { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; justify-content: space-between }
+.sc-chips { display: flex; flex-wrap: wrap; gap: 6px }
+.sc-chips .btn[aria-pressed='true'] { border-color: var(--cobalt); background: color-mix(in srgb, var(--cobalt) 12%, transparent) }
+.sc-field { display: grid; gap: 4px; font-size: 14px; font-weight: 600; color: var(--ink-2) }
+.sc-field select { min-height: 38px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); color: var(--ink); padding: 0 8px }
+.sc-split { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: start }
+@media (max-width: 760px) { .sc-split { grid-template-columns: 1fr } }
+.sc-side { display: grid; gap: 8px; min-width: 0 }
+.sc-verdict { font-weight: 700; color: var(--ink-2); font-family: var(--mono); font-size: 14px; overflow-wrap: anywhere }
+.sc-verdict.ok { color: var(--good) }
+.sc-verdict.fail { color: var(--bad) }
+.sc-warn { padding: 8px 12px; border-left: 3px solid var(--attack); background: color-mix(in srgb, var(--attack) 8%, transparent); border-radius: 0 8px 8px 0 }
+
+/* SVG drawings keep their natural size and only shrink on narrow screens */
+.sc-svg { display: block; max-width: 100%; height: auto }
+.sc-plot { fill: var(--code-bg); stroke: var(--rule) }
+.sc-axis { font: 10px var(--mono); fill: var(--ink-2) }
+.sc-curve { fill: none; stroke: var(--cobalt); stroke-width: 2 }
+.sc-dot { fill: var(--cobalt) }
+.sc-ghost { fill: none; stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 3 3; opacity: .45 }
+.sc-mini { margin: 0; display: grid; gap: 2px }
+.sc-mini svg { display: block; max-width: 100%; height: auto }
+
+/* clusters */
+.sc-k0 { --k: var(--cobalt) } .sc-k1 { --k: var(--attack) } .sc-k2 { --k: var(--good) } .sc-k3 { --k: var(--ml) } .sc-k4 { --k: var(--star) }
+.sc-pt { fill: var(--k, var(--ink-2)); stroke: var(--panel); stroke-width: 1.5; transition: fill .25s }
+.sc-pt.sc-none { fill: var(--ink-2); opacity: .6 }
+.sc-link { stroke: var(--k); stroke-width: 1; opacity: .28 }
+.sc-cent { fill: var(--k); stroke: var(--ink); stroke-width: 2 }
+.sc-move { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 3 }
+
+/* gradient descent */
+.sc-best { stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 6 4 }
+.sc-resid { stroke: var(--bad); stroke-width: 1; opacity: .55 }
+.sc-fit { stroke: var(--ml); stroke-width: 3 }
+.sc-fit.diverged { stroke: var(--bad) }
+.sc-fit.done { stroke: var(--good) }
+
+/* load balancer */
+.sc-reqs { display: flex; flex-wrap: wrap; gap: 4px }
+.sc-req { display: inline-grid; justify-items: center; padding: 2px 6px; border: 1.5px solid var(--rule); border-radius: 6px; font: 600 12px var(--mono); background: var(--panel) }
+.sc-req small { font-weight: 400; color: var(--ink-2) }
+.sc-req.gone { opacity: .4 }
+.sc-req.now { opacity: 1; border-color: var(--cobalt); background: color-mix(in srgb, var(--cobalt) 14%, transparent) }
+.sc-servers { display: flex; gap: 10px; align-items: end; min-height: 230px; padding: 8px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--code-bg) }
+.sc-srv { position: relative; display: grid; grid-template-rows: 1fr auto auto; justify-items: center; width: 76px; height: 210px; gap: 2px }
+.sc-srv.hit b { color: var(--cobalt) }
+.sc-bar { position: absolute; left: 0; right: 0; bottom: 40px; max-height: calc(100% - 40px); background: color-mix(in srgb, var(--cloudc) 22%, transparent); border-top: 3px solid var(--cloudc); border-radius: 4px 4px 0 0; transition: height .3s }
+.sc-bar[data-over='true'] { background: color-mix(in srgb, var(--bad) 18%, transparent); border-top-color: var(--bad) }
+.sc-srvlist { position: relative; display: flex; flex-direction: column-reverse; gap: 3px; align-self: end; padding-bottom: 4px }
+.sc-job { display: inline-flex; gap: 4px; align-items: baseline; padding: 1px 6px; border-radius: 5px; font: 600 12px var(--mono); background: var(--cloudc); color: var(--bg) }
+.sc-job small { font-weight: 400 }
+.sc-job.long { background: var(--attack) }
+.sc-job.wait { background: var(--bg); color: var(--ink); border: 1.5px dashed var(--bad) }
+.sc-table { border-collapse: collapse; width: 100%; font-size: 14px }
+.sc-table th, .sc-table td { padding: 6px 8px; border-bottom: 1px solid var(--rule); text-align: left }
+.sc-table thead th { font-size: 12px; color: var(--ink-2); font-weight: 600 }
+.sc-table tr.cur th { color: var(--cobalt) }
+.sc-table td.win { color: var(--good); font-weight: 700 }
+@media (max-width: 560px) { .sc-table { display: block; overflow-x: auto } }
+
+/* autoscaler */
+.sc-reps { fill: color-mix(in srgb, var(--cloudc) 35%, transparent); stroke: var(--cloudc) }
+.sc-over { fill: color-mix(in srgb, var(--bad) 16%, transparent) }
+.sc-ev { font-size: 11px }
+.sc-ev.out { fill: var(--good) }
+.sc-ev.in { fill: var(--analysis) }

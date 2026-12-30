@@ -1,0 +1,19 @@
+/* Roadway (#start) and the home-page getting-started card */
+.rw-road { list-style: none; margin: 18px 0 0; padding: 0; position: relative; max-width: 760px }
+.rw-road::before { content: ''; position: absolute; left: 19px; top: 10px; bottom: 10px; width: 4px; border-radius: 2px; background: repeating-linear-gradient(var(--rule) 0 14px, transparent 14px 22px) }
+.rw-stop { position: relative; display: grid; grid-template-columns: 42px 1fr; gap: 16px; padding: 0 0 22px }
+.rw-dot { position: relative; z-index: 1; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font: 700 16px var(--mono); background: var(--panel-2); color: var(--ink-2); border: 2px solid var(--rule) }
+.rw-stop.done .rw-dot { background: var(--good); color: #ffffff; border-color: var(--good) }
+.rw-stop.next .rw-dot { background: var(--cobalt); color: #ffffff; border-color: var(--cobalt); box-shadow: 0 0 0 6px color-mix(in srgb, var(--cobalt) 22%, transparent) }
+.rw-body h2 { font-size: 19px; margin: 8px 0 4px }
+.rw-body p { margin: 0 0 8px; max-width: 62ch }
+.rw-stop.done .rw-body h2 { color: var(--ink-2) }
+.rw-ok { color: var(--good); font-weight: 600 }
+.rw-card { border-bottom: 1px solid var(--rule); background: color-mix(in srgb, var(--cobalt) 8%, var(--bg)) }
+.rw-card-in { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding-block: 12px }
+.rw-card-txt { display: grid; gap: 2px; flex: 1 1 240px }
+.rw-card-acts { display: flex; flex-wrap: wrap; gap: 8px }
+.rw-prog { display: flex; gap: 4px }
+.rw-prog i { width: 18px; height: 6px; border-radius: 3px; background: var(--rule) }
+.rw-prog i.on { background: var(--good) }
+.linkish { background: none; border: 0; padding: 0; color: var(--cobalt); text-decoration: underline; cursor: pointer; font: inherit }

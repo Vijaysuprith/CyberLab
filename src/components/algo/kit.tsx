@@ -59,7 +59,7 @@ export const randomArray = (n: number, lo = 5, hi = 99) => Array.from({ length: 
 export interface Visual {
   id: string // kebab-case, used in the URL: #algo-<id>
   title: string
-  field: 'dsa' | 'cyber' | 'data'
+  field: 'dsa' | 'cyber' | 'data' | 'cloud'
   group: string // e.g. 'Sorting', 'Searching', 'Graphs', 'Stacks & queues', 'Hashing', 'Dynamic programming', 'Cryptography'
   summary: string // one sentence for the card
   how: string[] // 2-4 short plain-English paragraphs: how it works, step by step

@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore, lazy, Suspense } from 'react'
 import { CHALLENGES, bySlug, packsStore, loadPacks, slugDomain } from './content/challenges'
 import { useRoute } from './lib/route'
+import { roadway } from './lib/onboarding'
 import { progress, streak, useProgress } from './lib/store'
 import { myPoints, rankOf, shieldsLeft } from './lib/rewards'
 import { Flame, Toaster } from './components/ui'
@@ -30,6 +31,7 @@ const ProfilePage = lazy(() => import('./components/community/Profile').then((m)
 const LeaderboardPage = lazy(() => import('./components/community/Profile').then((m) => ({ default: m.LeaderboardPage })))
 const PremiumConsole = lazy(() => import('./components/Premium').then((m) => ({ default: m.PremiumConsole })))
 const PremiumGate = lazy(() => import('./components/Premium').then((m) => ({ default: m.PremiumGate })))
+const RoadwayPage = lazy(() => import('./components/Roadway').then((m) => ({ default: m.RoadwayPage })))
 const InterviewPage = lazy(() => import('./components/Interview').then((m) => ({ default: m.InterviewPage })))
 import { DailyLabPage, LearnPage } from './components/Daily'
 import { LegalLinks, LegalPage, PlansPage } from './components/Plans'
@@ -66,10 +68,11 @@ export default function App() {
   useEffect(() => { progress.applyShields(shieldsLeft(progress.get())) }, [pts])
   const slug = route.startsWith('c-') ? route.slice(2) : ''
   useEffect(() => { if (slug) loadPacks([slugDomain(slug)]) }, [slug])
+  useEffect(() => { roadway.visit(route) }, [route])
   const ch = slug ? bySlug(slug) : undefined
   const section = ch ? 'problems' : route.startsWith('idea') || route === 'new-idea' ? 'ideas' : route.startsWith('chat') ? 'chat' : /^me(-|$)/.test(route) ? 'me'
     : route.startsWith('quest') || route === 'premium' ? 'quests'
-    : route.startsWith('algo') ? 'algo' : /^(glossary|term-|guide|daily|tracks|pulse|careers|interview|project)/.test(route) ? 'learn' : route
+    : route.startsWith('algo') ? 'algo' : /^(glossary|term-|guide|start|daily|tracks|pulse|careers|interview|project)/.test(route) ? 'learn' : route
   const num = (prefix: string) => Number(route.slice(prefix.length)) || undefined
 
   let view
@@ -90,6 +93,7 @@ export default function App() {
   else if (route === 'daily') view = <DailyLabPage />
   else if (/^daily-\d{4}-\d{2}-\d{2}$/.test(route)) view = <DailyLabPage key={route} date={route.slice(6)} />
   else if (route === 'premium') view = <PremiumConsole />
+  else if (route === 'start') view = <RoadwayPage />
   else if (route === 'plans' || route === 'pricing') view = <PlansPage />
   else if (route === 'about' || route === 'privacy' || route === 'terms' || route === 'refunds' || route === 'contact') view = <LegalPage key={route} kind={route} />
   else if (route === 'tracks') view = <TracksPage />

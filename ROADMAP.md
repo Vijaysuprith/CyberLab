@@ -132,6 +132,15 @@ Each run builds the next batch from plan.ts (first unbuilt rows per field), in p
 - [x] Glossary of 106 key terms with deep links; "Key terms" box on every challenge (2026-12-06)
 - [x] Careers: 10 roles across security, data and SDE, 85 interview questions with model answers (2026-12-06)
 - [x] Daily Cyber Lab archive, fed nightly by the Daily Cyber Lab task (2026-12-06)
+- [x] Algorithm Lab follows the field switch (one field at a time, no separate filter); 4 new visualisers: k-means and
+      gradient descent (Data & ML), load balancer and autoscaler (Cloud); Cloud home-page scene (2026-12-30)
+- [x] First-time roadway (#start): 9 stops from picking a field to a Skill Quest, ticking themselves off from what the
+      visitor does; a getting-started card on the home page until done or hidden (2026-12-30)
+- [ ] Sign in with LinkedIn (OIDC) and GitHub: buttons appear once the providers are on in Supabase
+- [ ] **(needs Vijay)** Create a LinkedIn app and a GitHub OAuth app and paste their keys into Supabase (steps to follow)
+- [ ] Achievement cards: a milestone card per level (e.g. 25 DSA solves, a track finished) with a public verify link,
+      "Share on LinkedIn" and "Add to LinkedIn profile"; worded as practice achievements, not certificates
+- [ ] Public profiles: GitHub and LinkedIn buttons, and following other members
 - [ ] Algorithm Lab: heap, trie, union-find, topological sort, quicksort partition game, AES round, TLS handshake
 - [x] Interview question bank grown from 85 to 196 (about 20 per role), answers checked against primary sources (2026-12-11)
 - [x] Interview mode: a timed round of 3 or 5 questions per role (easy to hard, 2-4 min each, or no timer), notes,

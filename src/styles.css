@@ -473,6 +473,7 @@ table.lb tr.me-row td { background: color-mix(in srgb, var(--cobalt) 8%, transpa
 .fdot { width: 9px; height: 9px; border-radius: 50%; background: var(--cobalt) } .fdot.f-data { background: var(--ml) } .fdot.f-cloud { background: var(--cloudc) } .fdot.f-dsa { background: var(--ds) }
 .hero.data { background: light-dark(#5a1670, #3d0f4d) }
 .hero.dsa { background: light-dark(#6b3f00, #3f2600) }
+.hero.cloud { background: light-dark(#0b5a44, #06372a) }
 @media (max-width: 720px) { .field-switch select { max-width: 92px } }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important } }

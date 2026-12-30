@@ -101,3 +101,33 @@ export function DsaScene() {
     </svg>
   )
 }
+
+export function CloudScene() {
+  const reduce = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
+  const W = '#ffffff', W2 = 'rgba(255,255,255,.55)', HOT = '#ffd166', OK = '#7ef0b0'
+  const servers = [0, 1, 2, 3]
+  return (
+    <svg className="scene" viewBox="0 0 640 400" role="img" aria-label="Requests reaching a load balancer that spreads them over four servers, with a fifth server starting up">
+      <path d="M250 96h150a38 38 0 0 0 0-76 56 56 0 0 0-104 14 34 34 0 0 0-46 62z" fill="rgba(5,12,60,.45)" stroke={W} strokeWidth="2.5" strokeLinejoin="round" />
+      <text x="320" y="70" textAnchor="middle" fontSize="15" fontWeight="700" fill={W}>users</text>
+      <line x1="320" y1="100" x2="320" y2="150" stroke={HOT} strokeWidth="4" />
+      <rect x="250" y="150" width="140" height="44" rx="10" fill={HOT} />
+      <text x="320" y="178" textAnchor="middle" fontSize="14" fontWeight="700" fill="#3f2600">load balancer</text>
+      {servers.map((i) => {
+        const x = 70 + i * 130
+        return (
+          <g key={i}>
+            <line x1="320" y1="194" x2={x + 40} y2="250" stroke={W2} strokeWidth="2" />
+            <rect x={x} y="250" width="80" height="90" rx="8" fill="rgba(5,12,60,.55)" stroke={W} strokeWidth="2" />
+            {[0, 1, 2].map((r) => <rect key={r} x={x + 12} y={262 + r * 24} width="56" height="12" rx="3" fill={r < [3, 2, 2, 1][i] ? OK : 'rgba(255,255,255,.18)'} />)}
+          </g>
+        )
+      })}
+      <rect x="560" y="200" width="60" height="70" rx="8" fill="none" stroke={W2} strokeWidth="2" strokeDasharray="6 5">
+        {!reduce && <animate attributeName="stroke-opacity" values="1;.3;1" dur="1.6s" repeatCount="indefinite" />}
+      </rect>
+      <text x="590" y="292" textAnchor="middle" fontSize="12" fontFamily="var(--mono)" fill={W2}>scaling out</text>
+      <text x="70" y="372" fontSize="13" fontFamily="var(--mono)" fill={W2}>least connections · CPU 72% of target 60% → add a server</text>
+    </svg>
+  )
+}
