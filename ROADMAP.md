@@ -117,7 +117,7 @@ Each run builds the next batch from plan.ts (first unbuilt rows per field), in p
 - [x] Premium console (#premium): your plan, Skill Quests, Industry Projects and what is coming, with progress; owner
       and super admins get a Subscribers tab (totals, give Pro or Campus with an optional end date, revoke, audited)
       and a "lock premium content to members with a plan" switch, off by default. Migration 0013 (2026-12-30)
-- [ ] **(needs Vijay)** Run migration 0013 in the Supabase SQL editor; merge branch `cloud-premium`
+- [x] **(needs Vijay)** Run migration 0013 in the Supabase SQL editor; branch `cloud-premium` merged (2026-12-30)
 - [ ] Field-specific hero art for Cloud; Industry Pulse equivalents for data and cloud
 - [x] DSA field: two sum, valid brackets, binary search, merge intervals, longest unique substring, grid BFS,
       Dijkstra router latencies, coin change; migration 0004 (2026-12-06)
