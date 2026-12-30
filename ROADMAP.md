@@ -91,6 +91,11 @@ Each run builds the next batch from plan.ts (first unbuilt rows per field), in p
       diameter, path sum, trie, right-side view, kth in BST, top-k, kth largest, k-way merge, running median, task
       scheduler, binary heap, merge sort with inversions, quickselect, rotated search, first/last position, integer
       square root, minimum speed). Totals: Security 59, Data & ML 60, DSA 62 live (2026-12-17)
+- [x] Batch 6, harder challenges: 12 Security (Sigma matcher, DGA scoring, log normalising, alert dedup, cron persistence,
+      encoded PowerShell, ransomware renames, super timeline, ZIP central directory, timestomping, pcap reader, PE header),
+      12 Data & ML (Welch t, Simpson's paradox, Holt trend, BPE, language ID, logistic regression, ROC AUC, k-fold CV, PCA,
+      naive Bayes, backprop, attention), 12 DSA (KMP, min window, Rabin-Karp, longest palindrome, union-find, word ladder,
+      Bellman-Ford, bridges, LIS, edit distance, knapsack, N-queens). Security 71, Data & ML 72, DSA 82 (2026-12-30)
 - [x] Balanced trees unit for DSA: topic guide page (#guide-balanced-trees: BST, AVL balance factors and the four
       rotations, red-black rules and insert, each with under-the-hood text, runnable Python, real-world uses with sources,
       common mistakes and where to learn more); three Algorithm Lab visualisers (BST insert, AVL rotations with a
