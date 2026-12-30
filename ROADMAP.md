@@ -201,7 +201,7 @@ Each run builds the next batch from plan.ts (first unbuilt rows per field), in p
       messages, that field's subscriber lounge and unlimited chat (free: challenge discussions and study rooms, 20
       messages a day, enforced in the database). Owner's "Paid features on" switch, off by default. Subscribers tab gives
       and revokes passes per field. Migration 0016 (2026-12-30)
-- [ ] **(needs Vijay)** Run migration 0016 in the Supabase SQL editor; merge branch `field-passes`
+- [x] **(needs Vijay)** Run migration 0016 in the Supabase SQL editor; branch `field-passes` merged (2026-12-30)
 - [ ] Payments: Razorpay for field passes (per-field subscriptions or a monthly order for the chosen fields), webhook in a
       Supabase Edge Function writes `subscription_fields` with source 'razorpay'; needs Vijay's Razorpay account and keys
 
