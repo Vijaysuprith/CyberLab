@@ -145,7 +145,7 @@ Each run builds the next batch from plan.ts (first unbuilt rows per field), in p
       the card needs. Worded as practice milestones, not certificates (2026-12-30)
 - [x] Public profiles: GitHub and LinkedIn buttons, Follow / Follow back, follower and following lists. Migration 0014
       (2026-12-30)
-- [ ] **(needs Vijay)** Run migration 0014 in the Supabase SQL editor; merge branch `social-0014`
+- [x] **(needs Vijay)** Run migration 0014 in the Supabase SQL editor; branch `social-0014` merged (2026-12-30)
 - [ ] Algorithm Lab: heap, trie, union-find, topological sort, quicksort partition game, AES round, TLS handshake
 - [x] Interview question bank grown from 85 to 196 (about 20 per role), answers checked against primary sources (2026-12-11)
 - [x] Interview mode: a timed round of 3 or 5 questions per role (easy to hard, 2-4 min each, or no timer), notes,
