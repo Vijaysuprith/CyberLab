@@ -9,7 +9,7 @@ const db = new PGlite()
 await db.exec(readFileSync(new URL('local_bootstrap.sql', root), 'utf8'))
 try {
   // each file is its own run, as in the Supabase SQL editor (0006 adds an enum value 0007 uses)
-  for (const m of ['0001_community.sql', '0002_profiles_solutions.sql', '0003_fields.sql', '0004_dsa_profiles.sql', '0005_content_plan.sql', '0006_owner_role.sql', '0007_owner_dashboard.sql', '0008_learner_counts.sql', '0009_challenge_editor.sql', '0010_security_fixes.sql', '0011_editor_plan_kinds.sql', '0012_balanced_trees.sql', '0013_cloud_premium.sql', '0014_follows_achievements.sql', '0015_activity_progress.sql', '0016_field_passes.sql', '0017_cloud_batch2.sql']) await db.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))
+  for (const m of ['0001_community.sql', '0002_profiles_solutions.sql', '0003_fields.sql', '0004_dsa_profiles.sql', '0005_content_plan.sql', '0006_owner_role.sql', '0007_owner_dashboard.sql', '0008_learner_counts.sql', '0009_challenge_editor.sql', '0010_security_fixes.sql', '0011_editor_plan_kinds.sql', '0012_balanced_trees.sql', '0013_cloud_premium.sql', '0014_follows_achievements.sql', '0015_activity_progress.sql', '0016_field_passes.sql', '0017_cloud_batch2.sql', '0018_payments.sql']) await db.exec(readFileSync(new URL('migrations/' + m, root), 'utf8'))
 }
 catch (e) { console.error('Migration failed:', e.message); process.exit(1) }
 
@@ -19,7 +19,7 @@ const ok = (name, cond) => { cond ? pass++ : fail++; console.log(`${cond ? 'ok  
 async function as(uid, sql, params = []) {
   await db.exec('reset role')
   await db.query(`select set_config('request.jwt.claim.sub', $1, false)`, [uid || ''])
-  await db.exec(uid === 'anon' ? 'set role anon' : 'set role authenticated')
+  await db.exec(uid === 'anon' ? 'set role anon' : uid === 'service' ? 'set role service_role' : 'set role authenticated')
   try { return await db.query(sql, params) } finally { await db.exec('reset role') }
 }
 async function rejects(name, uid, sql, params, match) {
@@ -513,6 +513,30 @@ await rejects('a DSA pass does not open the Cloud lounge', free, `insert into pu
 ok('admins read every lounge', (await as(ADMIN, `select public.can_read_channel($1) as ok`, [other])).rows[0].ok === true)
 await call(OWNER, 'set_setting', `'premium_gate', 'false'::jsonb`)
 ok('with paid features off, lounges are open to all', (await as(S2, `select public.can_read_channel($1) as ok`, [other])).rows[0].ok === true)
+
+// 0018: payments (only the server functions, as service_role, create and apply them)
+const BUYER = await user('Bhavya')
+await rejects('members cannot create payments', BUYER, `insert into public.payments (user_id, fields, amount_paise, razorpay_order_id) values ($1, array['dsa'], 4900, 'order_x')`, [BUYER], 'permission denied')
+await as('service', `insert into public.payments (user_id, fields, amount_paise, razorpay_order_id) values ($1, array['dsa', 'cloud'], 9310, 'order_t1')`, [BUYER])
+await rejects('members cannot apply a payment themselves', BUYER, `select public.apply_payment('order_t1', 'pay_fake')`, [], 'permission denied')
+await rejects('a wrong amount is refused', 'service', `select public.apply_payment('order_t1', 'pay_t1', 4900)`, [], 'does not match')
+let ap = (await as('service', `select public.apply_payment('order_t1', 'pay_t1', 9310) as r`)).rows[0].r
+let bp = await call(BUYER, 'my_plan')
+ok('a paid order gives 30 days on each field', ap.ok && !ap.already && bp.fields.map((f) => f.domain).join() === 'cloud,dsa' && bp.fields.every((f) => Math.round((new Date(f.ends_at) - Date.now()) / 864e5) === 30))
+ap = (await as('service', `select public.apply_payment('order_t1', 'pay_t1', 9310) as r`)).rows[0].r
+ok('applying the same order twice changes nothing', ap.already === true && (await call(BUYER, 'my_plan')).fields.every((f) => Math.round((new Date(f.ends_at) - Date.now()) / 864e5) === 30))
+await as('service', `insert into public.payments (user_id, fields, amount_paise, razorpay_order_id) values ($1, array['dsa'], 4900, 'order_t2')`, [BUYER])
+await as('service', `select public.apply_payment('order_t2', 'pay_t2', 4900)`)
+const dsaEnd = (await call(BUYER, 'my_plan')).fields.find((f) => f.domain === 'dsa').ends_at
+ok('renewing early adds 30 days to the current end date', Math.round((new Date(dsaEnd) - Date.now()) / 864e5) === 60)
+await rejects('unknown orders are refused', 'service', `select public.apply_payment('order_nope', 'pay_x')`, [], 'unknown order')
+ok('members see only their own payments', (await call(BUYER, 'my_payments')).length === 2 && (await call(S1, 'my_payments')).length === 0 && (await as(S1, `select * from public.payments`)).rows.length === 0)
+const lp = await call(OWNER, 'list_payments')
+ok('owner sees payment totals', lp.totals.paid === 2 && lp.totals.revenue_paise === 14210 && lp.recent.length === 2)
+await rejects('admins cannot see payments', ADMIN, `select public.list_payments()`, [], 'super_admin role')
+ok('paid passes are audited', (await call(OWNER, 'list_audit')).filter((a) => a.action === 'pass.paid').length === 2)
+await call(OWNER, 'set_setting', `'payments_enabled', 'true'::jsonb`)
+ok('the owner can switch online payments on', (await call(BUYER, 'get_settings')).payments_enabled === true)
 
 console.log(`\n${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)

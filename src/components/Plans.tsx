@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { api, MODE, RANK, useSession } from '../lib/backend'
 import { ErrorLine, useAction, useRpc } from './community/shared'
 import { usePlan, quote, rupees, discountFor } from '../lib/premium'
+import { payForFields } from '../lib/payments'
 import { DOMAINS, type Domain } from '../content/challenges'
 import { JOB_ROLES, type RoleId } from '../content/roles'
 import { domainOf } from '../content/challenges'
@@ -14,7 +15,7 @@ const PLANS = [
     items: ['All challenges in Security, Data & ML, DSA and Cloud, with lessons, hints and editorials', 'Algorithm Lab, topic guides, glossary, careers and interview practice', 'Challenge discussions and study rooms (up to 20 messages a day)', 'Ideas board, reviews, shared solutions, leaderboards, streaks and achievement cards'],
   },
   {
-    id: 'pro', name: 'Field passes', price: '₹49', per: 'per field, per month', cta: 'I would buy field passes',
+    id: 'pro', name: 'Field passes', price: '₹49', per: 'per field, for 30 days', cta: 'I would buy field passes',
     blurb: 'Pick the fields you are studying. 5% off for two, 10% off for three or all four.',
     items: ['The ordered course for each field you pick: modules in the order they build on each other, with progress', 'Security pass: Skill Quests and Industry Projects', 'Your field\'s subscriber lounge, direct messages and unlimited chat', 'Everything new we add to that field'],
   },
@@ -28,6 +29,7 @@ const PLANS = [
 export function PlansPage() {
   const s = useSession()
   const plan = usePlan()
+  const payOn = useRpc<{ payments_enabled?: boolean }>('get_settings', {}, [], true).data?.payments_enabled === true
   return (
     <div className="wrap" style={{ paddingBottom: 48 }}>
       <div className="page-h">
@@ -37,7 +39,7 @@ export function PlansPage() {
       <div className="plans">
         {PLANS.map((p) => (
           <div key={p.id} className={`plan ${p.id === 'pro' ? 'hot' : ''}`}>
-            {p.id === 'pro' && <span className="plan-flag">Coming soon</span>}
+            {p.id === 'pro' && <span className="plan-flag">{payOn ? 'Available now' : 'Coming soon'}</span>}
             <h2>{p.name}</h2>
             <p className="price"><b>{p.price}</b> <span className="muted small">{p.per}</span></p>
             <p className="muted">{p.blurb}</p>
@@ -55,7 +57,7 @@ export function PlansPage() {
         <ul>
           <li>Every challenge stays free, in every field and at every level.</li>
           <li>No certificates, marks or job guarantees: SkillDeck is a practice community, not an exam.</li>
-          <li>Prices above are a plan, shown in Indian rupees. When payments open, the price, renewal and refund rules will be shown before you pay. See the <a href="#refunds">refund policy</a>.</li>
+          <li>Prices are in Indian rupees. A pass is a one-time payment for 30 days with no automatic renewal. See the <a href="#refunds">refund policy</a>.</li>
         </ul>
       </div>
       {s.me && RANK[s.me.role] >= RANK.super_admin && <InterestSummary />}
@@ -205,6 +207,7 @@ export function LegalPage({ kind }: { kind: 'about' | 'privacy' | 'terms' | 'ref
             <li><b>Without an account:</b> nothing is sent to us. Your progress, saved code and chosen field stay in your browser's local storage.</li>
             <li><b>With an account:</b> your email address and sign-in method (email, Google, GitHub or LinkedIn), the display name, photo, tagline, about text, interests, college and links you choose to add, the challenges you attempt and solve with test results, and what you post: chat messages, ideas, comments, reviews and shared solutions.</li>
             <li><b>Google, GitHub or LinkedIn sign-in:</b> we receive your name, email and profile picture from that service. We never see your password there.</li>
+            <li><b>Payments:</b> if you buy a field pass, you pay in Razorpay's own window. Razorpay handles your card, UPI or bank details under its own privacy policy; we receive only the payment id, the amount, the fields and whether it succeeded, which we keep to give your passes and handle refunds.</li>
           </ul>
           <h2>Who can see it</h2>
           <p>Signed-in members can see your public profile (name, photo, tagline, about, interests, college, links, solved challenges and badges), the leaderboard and what you post in shared spaces. Direct messages are visible only to the two people in them; admins can see content that is reported to them. Your email address is never shown to other members.</p>
@@ -232,18 +235,19 @@ export function LegalPage({ kind }: { kind: 'about' | 'privacy' | 'terms' | 'ref
           <h2>Your content</h2>
           <p>You keep ownership of the code and text you post. By sharing it on SkillDeck you let other members read it and learn from it on the site.</p>
           <h2>Paid plans</h2>
-          <p>Paid plans are not on sale yet. When they open, the price, what is included, renewal and the <a href="#refunds">refund policy</a> will be shown before you pay.</p>
+          <p>Every challenge is free. Optional field passes are paid once through Razorpay and last 30 days; the price is shown before you pay and the <a href="#refunds">refund policy</a> applies. Payment details go to Razorpay, never to SkillDeck.</p>
           <h2>No warranty</h2>
           <p>SkillDeck is provided as is by a student team. We try hard to keep it accurate and available, but we cannot promise it will always be either.</p>
         </>}
         {kind === 'refunds' && <>
-          <p>SkillDeck is free today and nothing can be bought yet. This is the policy that will apply when paid plans open.</p>
+          <p>Every challenge on SkillDeck is free. Field passes (Rs 49 per field for 30 days, 5% off for two fields, 10% off for three or four) are paid once through Razorpay. This policy applies to them.</p>
           <ul>
-            <li><b>Cancel any time</b> from your profile. You keep paid features until the end of the period you paid for, and you will not be charged again.</li>
-            <li><b>7-day refund:</b> if a new paid plan is not for you, ask within 7 days of the first payment for a full refund.</li>
-            <li><b>Charged by mistake</b> (double charge, or a renewal you had cancelled): full refund.</li>
-            <li>Refunds go back to the original payment method, normally within 5 to 7 working days after we approve them.</li>
-            <li>Ask for a refund through the <a href="#contact">contact page</a>.</li>
+            <li><b>No automatic renewal.</b> A pass lasts 30 days from payment and then simply ends. Nothing is charged again unless you choose to renew; renewing early adds 30 days to your current end date.</li>
+            <li><b>7-day refund:</b> if a new pass is not for you, ask within 7 days of paying for a full refund.</li>
+            <li><b>Charged but no pass:</b> passes are added automatically once Razorpay confirms the payment. If yours has not appeared within an hour, contact us and we will add it or refund you in full.</li>
+            <li><b>Charged by mistake</b> (for example a double payment): full refund.</li>
+            <li>Refunds go back to the original payment method through Razorpay; your bank may take a few working days after we approve them.</li>
+            <li>Ask for a refund through the <a href="#contact">contact page</a>, with the payment id shown in your Premium console.</li>
           </ul>
         </>}
       </div>
@@ -280,6 +284,30 @@ function PassPicker() {
       </div>
       <p style={{ margin: 0 }}><span className="pp-total">{rupees(quote(n))}</span> <span className="muted small">a month for {n} {n === 1 ? 'field' : 'fields'}</span></p>
       {discountFor(n) > 0 && <p className="small muted" style={{ margin: '4px 0 10px' }}><s>{rupees(full)}</s> · {Math.round(discountFor(n) * 100)}% off for {n} fields</p>}
+      <PayButton fields={pick} />
+    </div>
+  )
+}
+
+/** shown only when the owner has switched online payments on */
+function PayButton({ fields }: { fields: Domain[] }) {
+  const s = useSession()
+  const { data: settings } = useRpc<{ payments_enabled?: boolean }>('get_settings', {}, [], true)
+  const [state, setState] = useState<{ busy: boolean; msg?: string; ok?: boolean }>({ busy: false })
+  if (settings?.payments_enabled !== true) return null
+  if (!s.me) return <a className="btn primary" href="#login" style={{ margin: '6px 0 10px' }}>Sign in to buy</a>
+  const pay = async () => {
+    setState({ busy: true })
+    const r = await payForFields(fields)
+    if (r.ok) setState({ busy: false, ok: true, msg: `Paid. Your ${r.fields.length === 1 ? 'pass is' : 'passes are'} active for 30 days. Reloading…` })
+    else setState({ busy: false, msg: r.cancelled ? undefined : r.error })
+    if (r.ok) setTimeout(() => location.reload(), 1800)
+  }
+  return (
+    <div style={{ margin: '6px 0 10px' }}>
+      <button className="btn primary" disabled={state.busy || fields.length === 0} onClick={pay}>{state.busy ? 'Opening Razorpay…' : `Pay ${rupees(quote(fields.length))} with Razorpay`}</button>
+      <p className="small muted" style={{ margin: '6px 0 0' }}>30 days of access, renew any time; renewing early adds 30 days to the current end date. UPI, cards and netbanking through Razorpay; SkillDeck never sees your payment details.</p>
+      {state.msg && <p className={`small ${state.ok ? '' : 'form-err'}`} role="status">{state.msg}</p>}
     </div>
   )
 }

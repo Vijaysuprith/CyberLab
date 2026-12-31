@@ -39,6 +39,8 @@ export interface Backend {
   signInWith(provider: 'google' | 'github' | 'linkedin_oidc'): Promise<void>
   providers(): Promise<{ google: boolean; github: boolean; linkedin: boolean; email: boolean }>
   signOut(): Promise<void>
+  /** call a Supabase Edge Function (supabase/functions) with the member's sign-in */
+  fn<T = unknown>(name: string, body: Record<string, unknown>): Promise<T>
   // demo only
   isolated?: boolean // another tab owns the saved demo data; this tab uses a temporary copy
   demoAccounts?(): Promise<{ id: string; display_name: string; role: Role; college: string | null }[]>

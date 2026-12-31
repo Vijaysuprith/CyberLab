@@ -33,7 +33,7 @@ and a shared ideas board. About 15 minutes, free tier.
    page to link it to). Under **Products**, request **Sign In with LinkedIn using OpenID Connect**. Under **Auth**, add the
    redirect URL `https://<project-ref>.supabase.co/auth/v1/callback` and copy the Client ID and Primary Client Secret.
    In Supabase, **Authentication > Sign In / Providers > LinkedIn (OIDC)**: paste them and enable it. The login page
-   shows the LinkedIn button by itself. New LinkedIn accounts start with their LinkedIn name and photo.
+   shows the LinkedIn button by itself. New LinkedIn accounts start with their LinkedIn name; LinkedIn photo links expire, so members add a photo from Edit profile.
 4. **Authentication > URL Configuration**: Site URL `https://vijaysuprith.github.io/CyberLab/`; add the same
    URL and `http://localhost:5173/` to Redirect URLs.
 
@@ -67,4 +67,4 @@ it made you the owner automatically. From then on you create super admins and ad
   without running it, which also unlocks its shared solutions; do not attach prizes to points yet.
 - Migration 0010 makes new tables and functions closed to signed-out visitors by default. A future migration that
   should be readable while signed out must grant that explicitly (as 0009 does for `published_challenges`).
-- `npm run test:db` runs the migrations in PGlite and checks 235 permission rules; CI runs it on every push.
+- `npm run test:db` runs the migrations in PGlite and checks 247 permission rules; CI runs it on every push.

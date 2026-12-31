@@ -619,6 +619,7 @@ function Subscribers() {
         <div className="setting"><div><b>Paid features on</b><p className="muted small">Off (beta): everything is open to everyone. On: the ordered course needs that field's pass, Skill Quests and Industry Projects need the Security pass, and free members chat in challenge discussions and study rooms only, up to 20 messages a day; direct messages and lounges need a pass. Challenges always stay free. The team is never limited.</p></div>
           <Toggle on={data.gate === true} onChange={(v) => a.run(() => rpc('set_setting', { p_key: 'premium_gate', p_value: v }), reload)} /></div>
       )}
+      <Payments />
       <h3 className="sub">{q ? 'Members matching your search' : 'Subscribers'}</h3>
       <div className="filters" style={{ marginTop: 0 }}><input type="search" placeholder="Search any member by name or college to give a pass" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search members" /></div>
       <ErrorLine msg={error || a.error} />
@@ -665,6 +666,43 @@ function Subscribers() {
           </tbody>
         </table>
       </div>
+    </>
+  )
+}
+
+interface PayList { totals: { paid: number; revenue_paise: number; month_paise: number; open: number }; enabled: boolean; recent: { name: string; fields: Domain[]; amount_paise: number; status: string; created_at: string; paid_at: string | null; payment_id: string | null }[] }
+const inr = (paise: number) => `₹${(paise / 100).toLocaleString('en-IN', { minimumFractionDigits: paise % 100 ? 2 : 0, maximumFractionDigits: 2 })}`
+
+/** online payments (migration 0018): the switch that shows the Pay button, revenue and recent payments */
+function Payments() {
+  const { data, reload } = useRpc<PayList>('list_payments')
+  const a = useAction()
+  if (!data) return null
+  const t = data.totals
+  return (
+    <>
+      <div className="setting"><div><b>Online payments (Razorpay)</b><p className="muted small">On: the Plans page shows "Pay with Razorpay" and passes are added automatically after Razorpay confirms the payment. Turn it on only after the Razorpay keys and webhook are set up (docs/PAYMENTS.md).</p></div>
+        <Toggle on={data.enabled === true} onChange={(v) => a.run(async () => (await api()).rpc('set_setting', { p_key: 'payments_enabled', p_value: v }), reload)} /></div>
+      <ErrorLine msg={a.error} />
+      <div className="stats">
+        <div className="stat"><b>{inr(t.month_paise)}</b><span>this month</span></div>
+        <div className="stat"><b>{inr(t.revenue_paise)}</b><span>all time</span></div>
+        <div className="stat"><b>{t.paid}</b><span>payments</span></div>
+      </div>
+      {data.recent.length > 0 && (
+        <details style={{ marginTop: 10 }}><summary>Recent payments ({data.recent.length})</summary>
+          <div style={{ overflowX: 'auto' }}>
+            <table className="list">
+              <thead><tr><th>Member</th><th>Fields</th><th style={{ textAlign: 'right' }}>Amount</th><th>Status</th><th>When</th></tr></thead>
+              <tbody>{data.recent.map((r, i) => (
+                <tr key={i}><td>{r.name}</td><td>{r.fields.map((f) => domainOf(f).short).join(', ')}</td><td className="num">{inr(r.amount_paise)}</td>
+                  <td><span className={`status ${r.status === 'paid' ? 'st-adopted' : r.status === 'failed' ? 'st-declined' : ''}`}>{r.status === 'created' ? 'Not paid' : r.status === 'paid' ? 'Paid' : 'Failed'}</span>{r.payment_id && <div className="muted small">{r.payment_id}</div>}</td>
+                  <td className="small">{day(r.paid_at ?? r.created_at)}</td></tr>
+              ))}</tbody>
+            </table>
+          </div>
+        </details>
+      )}
     </>
   )
 }

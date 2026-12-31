@@ -21,6 +21,7 @@ import migration14 from '../../../supabase/migrations/0014_follows_achievements.
 import migration15 from '../../../supabase/migrations/0015_activity_progress.sql?raw'
 import migration16 from '../../../supabase/migrations/0016_field_passes.sql?raw'
 import migration17 from '../../../supabase/migrations/0017_cloud_batch2.sql?raw'
+import migration18 from '../../../supabase/migrations/0018_payments.sql?raw'
 import seed from './demo_seed.sql?raw'
 import type { Backend, Role } from './index'
 
@@ -67,6 +68,7 @@ export async function createDemo(): Promise<Backend> {
     await db.exec(migration15)
     await db.exec(migration16)
     await db.exec(migration17)
+    await db.exec(migration18)
     await db.exec(seed)
   }
 
@@ -131,6 +133,7 @@ export async function createDemo(): Promise<Backend> {
     async signUp() { throw new Error('Demo mode: use "Create a demo student" below.') },
     async signInWith() { throw new Error('Google, GitHub and LinkedIn sign-in work once real accounts are connected. In demo mode, pick an account below.') },
     async signOut() { persist(null) },
+    async fn() { throw new Error('Online payments work once SkillDeck is connected to its real server. In demo mode, the owner gives passes from the Subscribers tab.') },
     async providers() { return { google: false, github: false, linkedin: false, email: false } },
     async demoAccounts() {
       return (await db.query<{ id: string; display_name: string; role: Role; college: string | null }>(

@@ -49,6 +49,16 @@ export function createLive(url: string, key: string): Backend {
       fail((await sb.auth.signInWithOAuth({ provider, options: { redirectTo: location.origin + location.pathname } })).error)
     },
     async signOut() { await sb.auth.signOut() },
+    async fn<T>(name: string, body: Record<string, unknown>) {
+      const { data, error } = await sb.functions.invoke(name, { body })
+      if (error) {
+        // the function's own message, when it sent one
+        let msg = error.message
+        try { const j = await (error as { context?: Response }).context?.json(); if (j?.error) msg = j.error } catch { /* keep the generic message */ }
+        throw new Error(msg)
+      }
+      return data as T
+    },
     async providers() {
       // ask Supabase which sign-in methods are switched on, so we never show a broken button
       try {

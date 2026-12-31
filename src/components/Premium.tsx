@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 import { useSession, MODE } from '../lib/backend'
 import { fieldStore } from '../lib/field'
+import { useRpc } from './community/shared'
 import { usePlan, useAccess, quote, rupees } from '../lib/premium'
 import { DOMAINS, type Domain } from '../content/challenges'
 import { QUESTS, QUESTS_SOON, XP } from '../content/quests'
@@ -63,6 +64,7 @@ export function PremiumConsole() {
           </>
         )}
         {MODE === 'demo' && <p className="small muted">Demo mode: sign in as the owner to give passes from the dashboard's Subscribers tab.</p>}
+        {s.me && <MyPayments />}
       </section>
 
       <Shelf title="Skill Quests" href="#quests" blurb={`Learn a topic, live it in a story, then beat the Arena game and a boss lab. Part of the Security pass${access.locked ? ': get it to play' : ''}.`}>
@@ -117,5 +119,17 @@ export function PremiumGate({ children }: { children: ReactNode }) {
         <a className="btn primary" href="#plans">See field passes</a>
       </div>
     </div>
+  )
+}
+
+/** the member's own payments, with the payment id to quote for a refund */
+function MyPayments() {
+  const { data } = useRpc<{ fields: Domain[]; amount_paise: number; status: string; created_at: string; paid_at: string | null; payment_id: string | null }[]>('my_payments', {}, [])
+  const paid = (data ?? []).filter((p) => p.status === 'paid')
+  if (!paid.length) return null
+  return (
+    <details className="small" style={{ width: '100%' }}><summary>Your payments ({paid.length})</summary>
+      <ul>{paid.map((p) => <li key={p.payment_id}>{fmt(p.paid_at)}: ₹{(p.amount_paise / 100).toFixed(2)} for {p.fields.map((f) => DOMAINS.find((d) => d.id === f)?.short).join(', ')} <span className="muted">({p.payment_id})</span></li>)}</ul>
+    </details>
   )
 }

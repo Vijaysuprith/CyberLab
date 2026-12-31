@@ -211,8 +211,12 @@ Each run builds the next batch from plan.ts (first unbuilt rows per field), in p
       messages a day, enforced in the database). Owner's "Paid features on" switch, off by default. Subscribers tab gives
       and revokes passes per field. Migration 0016 (2026-12-30)
 - [x] **(needs Vijay)** Run migration 0016 in the Supabase SQL editor; branch `field-passes` merged (2026-12-30)
-- [ ] Payments: Razorpay for field passes (per-field subscriptions or a monthly order for the chosen fields), webhook in a
-      Supabase Edge Function writes `subscription_fields` with source 'razorpay'; needs Vijay's Razorpay account and keys
+- [x] Payments: Razorpay Standard Checkout for field passes (one-time, 30 days, no auto-renewal): server-priced orders
+      (razorpay-order), signature-checked verify and webhook Edge Functions, apply_payment (service_role only, safe to
+      repeat, extends from the current end), payments list and revenue on the Subscribers tab, "Online payments" switch,
+      refund/terms/privacy pages updated, CSP allows Razorpay. Migration 0018, docs/PAYMENTS.md (2026-12-31)
+- [ ] **(needs Vijay)** Razorpay Test-mode account and keys, Supabase function secrets, SUPABASE_ACCESS_TOKEN repo secret,
+      webhook, migration 0018 (docs/PAYMENTS.md steps 1-7); then live keys after Razorpay activation (step 8)
 
 ## Industry Projects and Team Up (new plans, see docs/PREMIUM_PLANS.md)
 
