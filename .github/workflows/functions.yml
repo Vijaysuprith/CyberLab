@@ -25,7 +25,7 @@ jobs:
         run: echo "SUPABASE_ACCESS_TOKEN is not set; skipping the functions deploy."
       - uses: actions/checkout@v7
         if: env.SUPABASE_ACCESS_TOKEN != ''
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         if: env.SUPABASE_ACCESS_TOKEN != ''
         with:
           version: latest
