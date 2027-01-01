@@ -692,3 +692,9 @@ table.lb tr.me-row td { background: color-mix(in srgb, var(--cobalt) 8%, transpa
 .perk.got .perk-at { color: var(--good) }
 @media (max-width: 600px) { .inv { grid-template-columns: 1fr } .rank-road span { display: none } }
 @media (prefers-reduced-motion: reduce) { .rank-frame.rf-legend, .xp-bar span, .prof-head.holo { animation: none } }
+
+/* Pointer feedback everywhere something can be clicked, and a clear "not now" on disabled controls */
+button, [role=button], [role=tab], [role=option], summary, select, label:has(> input[type=checkbox]), label:has(> input[type=radio]),
+a[href], .track-row, .learn-card, .algo-card, .pm-card, .crs-list a, .tcard a { cursor: pointer }
+button:disabled, select:disabled, input:disabled, textarea:disabled { cursor: not-allowed }
+.btn:disabled { cursor: not-allowed }
