@@ -470,6 +470,9 @@ for (const [slug, title, side, kind, track, level] of PLAN) {
   })
 }
 
+/** a track's address: #track-<slug> */
+export const trackSlug = (name: string) => name.toLowerCase().replace(/&/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+
 export const DAILY_SLUG = 'brute-force-detector'
 export const bySlug = (s: string) => CHALLENGES.find((c) => c.slug === s)
 

@@ -1,4 +1,4 @@
-import { CHALLENGES, TRACKS, bySlug, domainOf } from '../content/challenges'
+import { CHALLENGES, TRACKS, bySlug, domainOf, trackSlug } from '../content/challenges'
 import { useChosenField, useField } from '../lib/field'
 import { CloudScene, DataScene, DsaScene, FieldPicker } from './Fields'
 import { DAILY_LABS } from '../content/dailylab'
@@ -32,7 +32,7 @@ export function TrackRows() {
         const all = CHALLENGES.filter((c) => c.track === t.name)
         const done = all.filter((c) => p.solved[c.slug]).length
         return (
-          <a key={t.name} className="track-row" href="#tracks">
+          <a key={t.name} className="track-row" href={`#track-${trackSlug(t.name)}`}>
             <div>
               <h3>{t.name}</h3>
               <p>{t.blurb}</p>

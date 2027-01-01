@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { CHALLENGES, KINDS, SIDES, TRACKS, domainOf, type Kind, type Side } from '../content/challenges'
+import { useMemo, useState, useSyncExternalStore } from 'react'
+import { CHALLENGES, KINDS, SIDES, TRACKS, domainOf, packsStore, type Kind, type Side } from '../content/challenges'
 import { useField } from '../lib/field'
 import { go } from '../lib/route'
 import { useProgress } from '../lib/store'
@@ -16,6 +16,7 @@ export default function Problems() {
   const [kind, setKind] = useState<Kind | 'all'>('all')
   const [track, setTrack] = useState('all')
   const [level, setLevel] = useState('all')
+  const packs = useSyncExternalStore(packsStore.subscribe, packsStore.get) // redo the list when a field's challenges arrive
 
   const rows = useMemo(
     () =>
@@ -28,7 +29,8 @@ export default function Problems() {
           (level === 'all' || c.level === level) &&
           c.title.toLowerCase().includes(q.toLowerCase()),
       ).sort((a, b) => Number(b.live) - Number(a.live)),
-    [q, side, kind, track, level, f],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [q, side, kind, track, level, f, packs],
   )
   const mine = CHALLENGES.filter((c) => c.domain === f)
   const solved = mine.filter((c) => p.solved[c.slug]).length

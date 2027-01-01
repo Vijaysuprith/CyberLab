@@ -1,35 +1,43 @@
 import { useState } from 'react'
-import { CHALLENGES, DOMAINS, SIDES, TRACKS, bySlug, domainOf, type Side } from '../content/challenges'
+import { CHALLENGES, DOMAINS, SIDES, TRACKS, bySlug, domainOf, trackSlug, type Side } from '../content/challenges'
 import { useField } from '../lib/field'
 import { PULSE } from '../content/extras'
 import { earned, progress, streak, useProgress } from '../lib/store'
 import { Heatmap } from './Home'
 import { Check, SideTag } from './ui'
 
-export function TracksPage() {
+const LEVEL_ORDER = { Easy: 0, Medium: 1, Hard: 2 } as const
+
+/** every track of the field, or one track (#track-<slug>) with its challenges from Easy to Hard */
+export function TracksPage({ focus }: { focus?: string }) {
   const p = useProgress()
   const f = useField()
+  const one = focus ? TRACKS.find((t) => trackSlug(t.name) === focus) : undefined
+  const shown = one ? [one] : TRACKS.filter((t) => t.domain === f)
   return (
     <div className="wrap">
       <div className="page-h">
-        <h1>{domainOf(f).name} tracks</h1>
-        <p>Each track runs from fundamentals to real-world technique. Work through it in order, or jump in where the daily challenge takes you.</p>
+        {one && <a className="back" href="#tracks">All {domainOf(one.domain).short} tracks</a>}
+        <h1>{one ? one.name : `${domainOf(f).name} tracks`}</h1>
+        <p>{one ? `${one.blurb} Work through it from Easy to Hard.` : 'Each track runs from fundamentals to real-world technique. Work through it in order, or jump in where the daily challenge takes you.'}</p>
+        {focus && !one && <p className="form-err">No track by that name. Here are all the tracks.</p>}
       </div>
-      <div className="tgrid">
-        {TRACKS.filter((t) => t.domain === f).map((t) => {
-          const list = CHALLENGES.filter((c) => c.track === t.name).sort((a, b) => Number(b.live) - Number(a.live))
+      <div className={one ? 'tgrid one' : 'tgrid'}>
+        {(focus && !one ? TRACKS.filter((t) => t.domain === f) : shown).map((t) => {
+          const list = CHALLENGES.filter((c) => c.track === t.name)
+            .map((c, k) => ({ c, k })).sort((a, b) => Number(b.c.live) - Number(a.c.live) || LEVEL_ORDER[a.c.level] - LEVEL_ORDER[b.c.level] || a.k - b.k).map((x) => x.c)
           const done = list.filter((c) => p.solved[c.slug]).length
           return (
             <div className="tcard" key={t.name}>
-              <h2>{t.name}</h2>
-              <p className="muted" style={{ margin: '6px 0 12px' }}>{t.blurb}</p>
+              <h2>{one ? 'Challenges' : <a href={`#track-${trackSlug(t.name)}`}>{t.name}</a>}</h2>
+              {!one && <p className="muted" style={{ margin: '6px 0 12px' }}>{t.blurb}</p>}
               <div className="meter"><span style={{ width: `${(done / list.length) * 100}%` }} /></div>
               <div className="meter-l">{done} of {list.length} solved</div>
               <ol>
                 {list.map((c) => (
                   <li key={c.slug}>
                     {c.live ? <a href={`#c-${c.slug}`}>{c.title}</a> : <span className="muted">{c.title} (soon)</span>}
-                    {p.solved[c.slug] ? <Check /> : <SideTag c={c} />}
+                    {p.solved[c.slug] ? <Check /> : one ? <span className="muted small">{c.level}</span> : <SideTag c={c} />}
                   </li>
                 ))}
               </ol>

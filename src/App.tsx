@@ -77,7 +77,7 @@ export default function App() {
   const ch = slug ? bySlug(slug) : undefined
   const section = ch ? 'problems' : route.startsWith('idea') || route === 'new-idea' ? 'ideas' : route.startsWith('chat') ? 'chat' : /^me(-|$)/.test(route) ? 'me'
     : route.startsWith('quest') || route === 'premium' ? 'course'
-    : route.startsWith('algo') ? 'algo' : /^(glossary|term-|guide|start|daily|tracks|pulse|careers|interview|project)/.test(route) ? 'learn' : route
+    : route.startsWith('algo') ? 'algo' : /^(glossary|term-|guide|start|daily|track|pulse|careers|interview|project)/.test(route) ? 'learn' : route
   const num = (prefix: string) => Number(route.slice(prefix.length)) || undefined
 
   let view
@@ -104,6 +104,7 @@ export default function App() {
   else if (route === 'plans' || route === 'pricing') view = <PlansPage />
   else if (route === 'about' || route === 'privacy' || route === 'terms' || route === 'refunds' || route === 'contact') view = <LegalPage key={route} kind={route} />
   else if (route === 'tracks') view = <TracksPage />
+  else if (route.startsWith('track-')) view = <TracksPage key={route} focus={route.slice(6)} />
   else if (route === 'pulse') view = <PulsePage />
   else if (route === 'progress') view = <ProgressPage />
   else if (route === 'login') view = <LoginPage />
