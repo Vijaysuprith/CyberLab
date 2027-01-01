@@ -21,7 +21,7 @@
     "@electric-sql/pglite": "^0.6.4",
     "@lezer/highlight": "^1.2.5",
     "@supabase/supabase-js": "^2.120.0",
-    "@uiw/react-codemirror": "^4.25.14",
+    "@uiw/react-codemirror": "^4.25.18",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
