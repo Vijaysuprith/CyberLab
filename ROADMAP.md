@@ -215,8 +215,9 @@ Each run builds the next batch from plan.ts (first unbuilt rows per field), in p
       (razorpay-order), signature-checked verify and webhook Edge Functions, apply_payment (service_role only, safe to
       repeat, extends from the current end), payments list and revenue on the Subscribers tab, "Online payments" switch,
       refund/terms/privacy pages updated, CSP allows Razorpay. Migration 0018, docs/PAYMENTS.md (2026-12-31)
+- [x] **(needs Vijay)** Run migration 0018; branch `payments-0018` merged (2027-01-01)
 - [ ] **(needs Vijay)** Razorpay Test-mode account and keys, Supabase function secrets, SUPABASE_ACCESS_TOKEN repo secret,
-      webhook, migration 0018 (docs/PAYMENTS.md steps 1-7); then live keys after Razorpay activation (step 8)
+      webhook (docs/PAYMENTS.md steps 1-5, 7); then live keys after Razorpay activation (step 8)
 
 ## Industry Projects and Team Up (new plans, see docs/PREMIUM_PLANS.md)
 
